@@ -33,10 +33,31 @@ export function skinFromCarnation(carnation = '') {
 export function roleEntries(role) {
   const files = PORTRAIT_FOLDERS[role] || [];
   const meta = PORTRAIT_META[role] || {};
-  return files.map((url) => {
+  const entries = files.map((url) => {
     const file = url.split('/').pop();
-    return { file, url, meta: meta[file] || {} };
+    const jsonName = file.replace(/\.[^.]+$/, '') + '.json';
+    return { file, url, meta: meta[jsonName] || {} };
   });
+  const imageBases = new Set(files.map((f) => f.split('/').pop().replace(/\.[^.]+$/, '')));
+  for (const [jsonName, m] of Object.entries(meta)) {
+    const base = jsonName.replace(/\.json$/, '');
+    if (!imageBases.has(base)) entries.push({ file: null, url: null, meta: m, fiche: jsonName });
+  }
+  return entries;
+}
+
+const ORIGIN_SKIN = {
+  'africain-americain': ['foncee', 'brune'],
+  africain: ['foncee', 'brune'],
+  antillaise: ['foncee', 'brune', 'halee'],
+  caucasien: ['porcelaine', 'claire'],
+  hispanique: ['halee', 'medium', 'brune'],
+  asiatique: ['medium', 'claire', 'halee'],
+  mixte: ['medium', 'halee', 'brune', 'claire'],
+};
+
+export function originDefaultSkin(origin, tmp) {
+  return pick(tmp, ORIGIN_SKIN[origin] || ['medium', 'halee']);
 }
 
 function generateName(originId, gender, tmp) {
@@ -60,7 +81,7 @@ export function buildIdentity(role, seed, existingName = null, entriesOverride =
   const gender = meta.genre === 'femme' ? 'femme' : meta.genre === 'homme' ? 'homme' : pick(tmp, ['homme', 'femme']);
   const origin = meta.ethnie ? originFromEthnie(meta.ethnie) : pick(tmp, ORIGINS).id;
   const age = meta.age || (role === 'parents' ? randInt(tmp, 45, 65) : role === 'coach' ? randInt(tmp, 40, 63) : randInt(tmp, 24, 50));
-  const skinTone = meta.carnation ? skinFromCarnation(meta.carnation) : pick(tmp, SKIN_TONES).id;
+  const skinTone = meta.carnation ? skinFromCarnation(meta.carnation) : originDefaultSkin(origin, tmp);
   return {
     role,
     name: existingName || generateName(origin, gender, tmp),
@@ -69,7 +90,7 @@ export function buildIdentity(role, seed, existingName = null, entriesOverride =
     origin,
     skinTone,
     description: meta.description || defaultDescription(role, gender, age, origin),
-    photoFile: entry?.file || null,
+    photoFile: entry?.url ? entry.file : null,
     hasCustomMeta: Boolean(entry && Object.keys(meta).length),
   };
 }

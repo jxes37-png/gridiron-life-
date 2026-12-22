@@ -39,11 +39,10 @@ export function scanPortraits(absDir, publicPrefix = 'assets/portraits') {
     folders[role.name] = files.map((f) => `${publicPrefix}/${role.name}/${f}`);
     data[role.name] = files.map((f) => `data:${IMAGE_EXT[extname(f).toLowerCase()]};base64,${readFileSync(join(absDir, role.name, f)).toString('base64')}`);
     meta[role.name] = {};
-    for (const f of files) {
-      const sidecar = join(absDir, role.name, f.replace(/\.[^.]+$/, '.json'));
-      if (!existsSync(sidecar)) continue;
+    const allFiles = readdirSync(join(absDir, role.name));
+    for (const f of allFiles.filter((x) => extname(x).toLowerCase() === '.json')) {
       try {
-        meta[role.name][f] = JSON.parse(readFileSync(sidecar, 'utf8'));
+        meta[role.name][f] = JSON.parse(readFileSync(join(absDir, role.name, f), 'utf8'));
       } catch {
         meta[role.name][f] = {};
       }

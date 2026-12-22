@@ -15,13 +15,15 @@ test('scanPortraits : dossiers par rôle et data URLs', () => {
   writeFileSync(join(dir, 'coach', 'a.json'), JSON.stringify({ genre: 'femme', age: 35, ethnie: 'antillaise-americaine', carnation: 'ébène', description: 'Test' }));
   writeFileSync(join(dir, 'coach', 'ignore.txt'), 'x');
   writeFileSync(join(dir, 'agent', 'b.jpg'), Buffer.from([255, 216, 255]));
+  writeFileSync(join(dir, 'agent', 'solo.json'), JSON.stringify({ genre: 'homme', age: 50 }));
   const { folders, data, meta } = scanPortraits(dir);
   assert.deepEqual(folders.coach, ['assets/portraits/coach/a.png']);
   assert.deepEqual(folders.agent, ['assets/portraits/agent/b.jpg']);
   assert.ok(data.coach[0].startsWith('data:image/png;base64,'));
   assert.ok(data.agent[0].startsWith('data:image/jpeg;base64,'));
-  assert.equal(meta.coach['a.png'].age, 35);
-  assert.equal(meta.coach['a.png'].genre, 'femme');
+  assert.equal(meta.coach['a.json'].age, 35);
+  assert.equal(meta.coach['a.json'].genre, 'femme');
+  assert.equal(meta.agent['solo.json'].age, 50, 'fiche JSON sans photo bien lue');
   assert.deepEqual(scanPortraits(join(dir, 'inexistant')).folders, {});
   rmSync(dir, { recursive: true, force: true });
 });

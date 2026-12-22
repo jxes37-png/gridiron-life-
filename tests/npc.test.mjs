@@ -25,6 +25,17 @@ test('identité héritée de la photo : genre, âge, origine, carnation, prénom
   assert.ok(FEMALE_FIRST.antillaise.includes(firstName), `prénom ${firstName} non antillais féminin`);
 });
 
+test('fiche sans photo : identité vectorielle cohérente', () => {
+  const entries = [{ file: null, url: null, fiche: 'agent_3.json', meta: { genre: 'homme', age: 50, ethnie: 'afro-américain', description: 'Rigoureux et chaleureux.' } }];
+  const id = buildIdentity('agent', 7, null, entries);
+  assert.equal(id.gender, 'homme');
+  assert.equal(id.age, 50);
+  assert.equal(id.origin, 'africain-americain');
+  assert.equal(id.photoFile, null);
+  assert.ok(['foncee', 'brune'].includes(id.skinTone));
+  assert.equal(id.description, 'Rigoureux et chaleureux.');
+});
+
 test('mapping ethnie et carnation', () => {
   assert.equal(originFromEthnie('afro-américain'), 'africain-americain');
   assert.equal(originFromEthnie('caucasienne américaine'), 'caucasien');
