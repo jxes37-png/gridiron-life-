@@ -2,7 +2,7 @@ import { chance, pick, pickWeighted, randInt, rand, clamp, shuffle } from '../co
 import { resolveIdentity, resolveParents, partnerForPlayer, familyStatusText } from '../core/npc.js';
 import { effectiveStat, overall, idealBMIRange, bmi } from '../core/physical.js';
 import { age, addHistory, applyEffects, fullName } from '../core/state.js';
-import { eligiblePositions, getPosition } from './positions.js';
+import { POSITION_SIDES, POSITION_TRACKS, getPosition, getPositionTrack } from './positions.js';
 import { getCollege, COLLEGES } from './colleges.js';
 import { getTeam, teamFullName } from './teams.js';
 import { getCity } from './cities.js';
@@ -487,17 +487,58 @@ def({ id: 'reconversion_year', stages: ['retired', 'reconversion'], offseason: t
 const DYNAMIC = {
   position_choice: (s) => {
     const p = s.player;
-    const eligible = shuffle(s, eligiblePositions(p.heightCm)).slice(0, 5);
+    const early = ['junior', 'middle'].includes(p.stage);
     return {
-      id: 'position_choice', offseason: true, speaker: 'coach', title: 'Choix de ton poste au lycée',
-      text: `Ta taille (${p.heightCm} cm) et ton physique orientent les coaches. Quel poste veux-tu tenter ?`,
-      options: eligible.map((pos) => ({
+      id: 'position_choice', offseason: true, speaker: 'coach',
+      title: early ? 'Choisis ta filière dès les premiers entraîns' : 'Choix de ton poste',
+      text: `Toutes les filières sont affichées, sans tirage au sort. Les options avec « / » sont hybrides : tu joueras plusieurs rôles jusqu’à 18 ans, puis tu choisiras ton poste définitif. Ta taille actuelle : ${p.heightCm} cm.`,
+      options: POSITION_TRACKS.map((track) => {
+        const side = POSITION_SIDES[track.side];
+        const positions = track.options.map((id) => getPosition(id));
+        const minHeight = Math.min(...positions.map((pos) => pos.minHeight));
+        const maxHeight = Math.max(...positions.map((pos) => pos.maxHeight));
+        const fit = p.heightCm >= minHeight - 12 && p.heightCm <= maxHeight + 12 ? 'Physique compatible' : 'Défi physique, mais possible';
+        const hybrid = track.options.length > 1;
+        return {
+          id: track.id,
+          label: `${side.icon} ${side.label} — ${track.name}${hybrid ? ' (hybride)' : ''}`,
+          hint: `${track.desc} Postes : ${positions.map((pos) => pos.name).join(' / ')}. ${fit}.`,
+          run: (st) => {
+            st.player.position = track.options[0];
+            st.player.positionOptions = hybrid ? [...track.options] : [];
+            st.player.positionTrack = track.id;
+            st.player.flags.positionChosen = true;
+            st.player.flags.positionSpecialized = !hybrid;
+            addHistory(st, hybrid ? `Filière hybride choisie : ${track.name}. Spécialisation prévue à 18 ans.` : `Poste choisi : ${positions[0].name}.`);
+            return {
+              text: hybrid
+                ? `Tu commences en ${track.name}. Tu pourras jouer ${positions.map((pos) => pos.name).join(' ou ')}. À 18 ans, le coach te demandera de choisir ton poste définitif.`
+                : `Tu es maintenant annoncé comme ${positions[0].name}. Le coach adapte ton entraînement à ce poste.`,
+              effects: { morale: 5, rel: { coach: 5 } },
+            };
+          },
+        };
+      }),
+    };
+  },
+
+  position_specialization: (s) => {
+    const p = s.player;
+    const track = getPositionTrack(p.positionTrack);
+    const positions = (p.positionOptions || []).map((id) => getPosition(id)).filter(Boolean);
+    return {
+      id: 'position_specialization', offseason: true, speaker: 'coach', title: 'Choisis ton poste définitif',
+      text: `Tu as joué en ${track?.name || 'filière hybride'}. À ${p.age} ans, les prochains coaches attendent un poste précis. Lequel veux-tu devenir ?`,
+      options: positions.map((pos) => ({
+        id: pos.id,
         label: `${pos.name} (${pos.id})`,
         hint: `${pos.desc} Poids idéal : IMC ${pos.idealBMI[0]}-${pos.idealBMI[1]}.`,
         run: (st) => {
           st.player.position = pos.id;
-          st.player.flags.positionChosen = true;
-          return { text: `Annoncé comme ${pos.name}. Le coach ajuste ton programme en conséquence.`, effects: { morale: 5, rel: { coach: 5 } } };
+          st.player.positionOptions = [];
+          st.player.flags.positionSpecialized = true;
+          addHistory(st, `Poste définitif choisi à ${st.player.age} ans : ${pos.name}.`);
+          return { text: `C’est décidé : tu seras ${pos.name}. Ta filière hybride est terminée et ton entraînement est maintenant spécialisé.`, effects: { morale: 4, rel: { coach: 3 } } };
         },
       })),
     };
@@ -747,7 +788,7 @@ export function getEventView(state) {
     title: typeof d.title === 'function' ? d.title(state) : d.title,
     text: typeof d.text === 'function' ? d.text(state) : d.text,
     speaker,
-    options: options.map((o) => ({ label: o.label, hint: o.hint || '' })),
+    options: options.map((o) => ({ id: o.id || '', label: o.label, hint: o.hint || '' })),
   };
 }
 
@@ -791,6 +832,7 @@ export function resolveEventOption(state, optionIndex) {
   if (p.stage === 'childhood') next = 'childhood';
   else if (d.offseason || state.offseasonQueue.length > 0) next = 'offseason';
   if (d.id === 'npc_intro' && state.introReturnNext) { next = state.introReturnNext; state.introReturnNext = null; }
+  if (['position_choice', 'position_specialization'].includes(d.id) && state.positionReturnNext) { next = state.positionReturnNext; state.positionReturnNext = null; }
   if (p.legacy) next = 'end';
 
   state.pendingResult = { title: d.title, text, summary, next };

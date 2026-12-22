@@ -38,11 +38,11 @@ function chooseEventOption(view) {
     });
     return best;
   }
-  if (id === 'position_choice') {
+  if (id === 'position_choice' || id === 'position_specialization') {
     let best = 0; let bestScore = -1;
     view.options.forEach((o, i) => {
-      const posId = o.label.match(/\(([A-Z]+)\)/)?.[1];
-      const keyScore = { QB: p.stats.footballIQ, RB: p.stats.speed, WR: p.stats.speed, TE: p.stats.strength, OL: p.stats.strength, DL: p.stats.strength, LB: p.stats.agility, CB: p.stats.speed, S: p.stats.footballIQ, K: p.stats.composure }[posId] || 0;
+      const posId = (o.id || '').split('_')[0];
+      const keyScore = { QB: p.stats.footballIQ, RB: p.stats.speed, WR: p.stats.speed, TE: p.stats.strength, OL: p.stats.strength, DL: p.stats.strength, LB: p.stats.agility, CB: p.stats.speed, DB: p.stats.speed, S: p.stats.footballIQ, K: p.stats.composure }[posId] || 0;
       if (keyScore > bestScore) { bestScore = keyScore; best = i; }
     });
     return best;

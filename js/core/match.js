@@ -4,9 +4,15 @@ import { age, addHistory, applyEffects, fullName } from './state.js';
 import { NFL_TEAMS, teamFullName } from '../data/teams.js';
 import { COLLEGES } from '../data/colleges.js';
 import { getCity } from '../data/cities.js';
+import { playerPositionIds } from '../data/positions.js';
 
 const OFF_SKILL = ['QB', 'RB', 'WR', 'TE'];
 const DEF_POSITIONS = ['DL', 'LB', 'CB', 'S'];
+
+function hasPosition(player, ...ids) {
+  const current = playerPositionIds(player);
+  return ids.some((id) => current.includes(id));
+}
 const KEY_MOMENTS = [3, 6, 9];
 const TOTAL_MOMENTS = 12;
 
@@ -87,7 +93,6 @@ function simulateMoment(state) {
   const fgProb = clamp(0.12 + edge * 0.002, 0.04, 0.22);
   const turnoverProb = clamp(0.09 - edge * 0.002 + m.turnoverMod, 0.03, 0.2);
   const share = playerShare(state);
-  const pos = p.position;
   const offName = offense === 'us' ? m.teamName : m.opp.name;
 
   if (chance(state, tdProb)) {
@@ -95,9 +100,9 @@ function simulateMoment(state) {
     if (offense === 'us') m.scoreUs += points; else m.scoreThem += points;
     const yards = randInt(state, 15, 55);
     let who = '';
-    if (offense === 'us' && OFF_SKILL.includes(pos) && chance(state, share * 1.6)) {
+    if (offense === 'us' && hasPosition(p, ...OFF_SKILL) && chance(state, share * 1.6)) {
       m.stats.yards += yards; m.stats.tds += 1;
-      who = ` — ${fullName(p)} ${pos === 'QB' ? 'trouve une passe de' : 'marche sur'} ${yards} yards, TOUCHDOWN !`;
+      who = ` — ${fullName(p)} ${hasPosition(p, 'QB') ? 'trouve une passe de' : 'marche sur'} ${yards} yards, TOUCHDOWN !`;
     }
     log(m, `🎯 Touchdown ${offName} (${yards} yards)${who} [${m.scoreUs}-${m.scoreThem}]`);
     m.possession = offense === 'us' ? 'them' : 'us';
@@ -106,7 +111,7 @@ function simulateMoment(state) {
   if (chance(state, fgProb)) {
     if (offense === 'us') {
       m.scoreUs += 3;
-      if (pos === 'K') m.stats.fg += 1;
+      if (hasPosition(p, 'K')) m.stats.fg += 1;
     } else m.scoreThem += 3;
     log(m, `🥅 Field goal ${offName} [${m.scoreUs}-${m.scoreThem}]`);
     m.possession = offense === 'us' ? 'them' : 'us';
@@ -115,20 +120,20 @@ function simulateMoment(state) {
   if (chance(state, turnoverProb)) {
     const isInt = chance(state, 0.55);
     log(m, isInt ? `⚠️ Interception de ${offense === 'us' ? m.opp.name : m.teamName} !` : `⚠️ Fumble récupéré par ${offense === 'us' ? m.opp.name : m.teamName} !`);
-    if (offense === 'them' && DEF_POSITIONS.includes(pos)) {
-      if (isInt && (pos === 'CB' || pos === 'S') && chance(state, 0.35)) { m.stats.ints += 1; log(m, `   → Interception de ${fullName(p)} !`); }
+    if (offense === 'them' && hasPosition(p, ...DEF_POSITIONS)) {
+      if (isInt && (hasPosition(p, 'CB', 'S')) && chance(state, 0.35)) { m.stats.ints += 1; log(m, `   → Interception de ${fullName(p)} !`); }
       else if (chance(state, 0.3)) m.stats.tackles += 1;
     }
     m.possession = offense === 'us' ? 'them' : 'us';
     return;
   }
   const yards = randInt(state, 2, 18);
-  if (offense === 'us' && OFF_SKILL.includes(pos) && chance(state, share)) {
-    m.stats.yards += Math.round(yards * (pos === 'QB' ? 1.4 : 1));
+  if (offense === 'us' && hasPosition(p, ...OFF_SKILL) && chance(state, share)) {
+    m.stats.yards += Math.round(yards * (hasPosition(p, 'QB') ? 1.4 : 1));
   }
-  if (offense === 'them' && DEF_POSITIONS.includes(pos) && chance(state, 0.3)) {
+  if (offense === 'them' && hasPosition(p, ...DEF_POSITIONS) && chance(state, 0.3)) {
     m.stats.tackles += 1;
-    if ((pos === 'DL' || pos === 'LB') && chance(state, 0.06)) { m.stats.sacks += 1; log(m, `💥 Sack de ${fullName(p)} !`); }
+    if ((hasPosition(p, 'DL', 'LB')) && chance(state, 0.06)) { m.stats.sacks += 1; log(m, `💥 Sack de ${fullName(p)} !`); }
   }
   if (chance(state, 0.5)) log(m, `${offName} gagne ${yards} yards.`);
   if (chance(state, 0.7)) m.possession = offense === 'us' ? 'them' : 'us';
@@ -212,7 +217,6 @@ export function resolveMatchChoice(state, optionId) {
   if (!choice) return;
   m.awaitChoice = null;
   const name = fullName(p);
-  const pos = p.position;
 
   if (choice.type === 'final') {
     if (optionId === 'kneel') {
@@ -234,7 +238,7 @@ export function resolveMatchChoice(state, optionId) {
     } else if (optionId === 'fg') {
       if (chance(state, clamp(0.75 + p.stats.composure * 0.002, 0.5, 0.95))) {
         m.scoreUs += 3;
-        if (pos === 'K') m.stats.fg += 1;
+        if (hasPosition(p, 'K')) m.stats.fg += 1;
         log(m, `🥅 Field goal réussi ! [${m.scoreUs}-${m.scoreThem}]`);
       } else log(m, '❌ Field goal manqué !');
       m.possession = 'them';
@@ -243,7 +247,7 @@ export function resolveMatchChoice(state, optionId) {
       if (chance(state, prob)) {
         const yards = randInt(state, 4, 14);
         log(m, `✅ 4e down converti ! ${yards} yards gagnés.`);
-        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
+        if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
       } else {
         log(m, '❌ 4e down échoué, turnover on downs !');
         m.possession = 'them';
@@ -255,7 +259,7 @@ export function resolveMatchChoice(state, optionId) {
 
   const offense = choice.type === 'offense';
   const skillMap = offense
-    ? { run: 'strength', short: 'footballIQ', deep: pos === 'QB' ? 'composure' : 'speed', playaction: 'composure' }
+    ? { run: 'strength', short: 'footballIQ', deep: hasPosition(p, 'QB') ? 'composure' : 'speed', playaction: 'composure' }
     : { blitz: 'strength', coverage: 'agility', runstop: 'endurance' };
   const skill = skillMap[optionId] || 'footballIQ';
   const prob = successProbability(state, skill, offense);
@@ -266,23 +270,23 @@ export function resolveMatchChoice(state, optionId) {
     if (optionId === 'run') {
       if (success) {
         const yards = randInt(state, 8, 26);
-        log(m, `✅ Course réussie : ${yards} yards${OFF_SKILL.includes(pos) ? ` pour ${name}` : ''}.`);
-        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
-        if (chance(state, 0.22)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) { m.stats.tds += 1; } log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+        log(m, `✅ Course réussie : ${yards} yards${hasPosition(p, ...OFF_SKILL) ? ` pour ${name}` : ''}.`);
+        if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
+        if (chance(state, 0.22)) { m.scoreUs += 7; if (hasPosition(p, ...OFF_SKILL)) { m.stats.tds += 1; } log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
       } else log(m, '❌ Course stoppée pour un petit gain.');
     } else if (optionId === 'short') {
       if (success) {
         const yards = randInt(state, 6, 19);
         log(m, `✅ Passe courte complétée, ${yards} yards.`);
-        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
-        if (chance(state, 0.12)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+        if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
+        if (chance(state, 0.12)) { m.scoreUs += 7; if (hasPosition(p, ...OFF_SKILL)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
       } else log(m, '❌ Passe incomplète.');
     } else if (optionId === 'deep') {
       if (success) {
         const yards = randInt(state, 25, 55);
         log(m, `🚀 Bombe réussie : ${yards} yards !`);
-        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
-        if (chance(state, 0.45)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+        if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
+        if (chance(state, 0.45)) { m.scoreUs += 7; if (hasPosition(p, ...OFF_SKILL)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
       } else if (chance(state, 0.35)) {
         log(m, '🚨 INTERCEPTION sur la passe profonde !');
         m.possession = 'them';
@@ -291,8 +295,8 @@ export function resolveMatchChoice(state, optionId) {
       if (success) {
         const yards = randInt(state, 15, 40);
         log(m, `🎭 Play-action payante : ${yards} yards.`);
-        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
-        if (chance(state, 0.3)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+        if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
+        if (chance(state, 0.3)) { m.scoreUs += 7; if (hasPosition(p, ...OFF_SKILL)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
       } else if (chance(state, 0.25)) {
         log(m, '💥 Sack sur la play-action !');
         m.possession = chance(state, 0.3) ? 'them' : 'us';
@@ -301,8 +305,8 @@ export function resolveMatchChoice(state, optionId) {
   } else {
     if (optionId === 'blitz') {
       if (success) {
-        log(m, `💥 Blitz payant : sack dans le backfield${DEF_POSITIONS.includes(pos) ? ` de ${name}` : ''} !`);
-        if ((pos === 'DL' || pos === 'LB')) m.stats.sacks += 1;
+        log(m, `💥 Blitz payant : sack dans le backfield${hasPosition(p, ...DEF_POSITIONS) ? ` de ${name}` : ''} !`);
+        if ((hasPosition(p, 'DL', 'LB'))) m.stats.sacks += 1;
         if (chance(state, 0.15)) { log(m, '   → Fumble récupéré !'); m.possession = 'us'; }
       } else {
         const yards = randInt(state, 15, 35);
@@ -312,15 +316,15 @@ export function resolveMatchChoice(state, optionId) {
     } else if (optionId === 'coverage') {
       if (success) {
         if (chance(state, 0.3)) {
-          log(m, `🙌 Interception${(pos === 'CB' || pos === 'S') ? ` de ${name}` : ''} !`);
-          if (pos === 'CB' || pos === 'S') m.stats.ints += 1;
+          log(m, `🙌 Interception${(hasPosition(p, 'CB', 'S')) ? ` de ${name}` : ''} !`);
+          if (hasPosition(p, 'CB', 'S')) m.stats.ints += 1;
           m.possession = 'us';
         } else log(m, '✅ Couverture parfaite, passe incomplète.');
       } else log(m, '❌ Réception adverse sur ta couverture.');
     } else {
       if (success) {
-        log(m, `🛡️ Course stoppée${DEF_POSITIONS.includes(pos) ? `, plaquage de ${name}` : ''} pour perte de yards.`);
-        if (DEF_POSITIONS.includes(pos)) m.stats.tackles += 1;
+        log(m, `🛡️ Course stoppée${hasPosition(p, ...DEF_POSITIONS) ? `, plaquage de ${name}` : ''} pour perte de yards.`);
+        if (hasPosition(p, ...DEF_POSITIONS)) m.stats.tackles += 1;
       } else log(m, '❌ Grosse course adverse entre les tackles.');
     }
   }

@@ -125,6 +125,9 @@ test('12 carrières complètes aléatoires sans erreur', () => {
     assert.equal(state.phase, 'end', `carrière ${i} non terminée`);
     assert.ok(p.legacy, `carrière ${i} sans héritage`);
     assert.ok(p.age >= 18, `carrière ${i} terminée trop tôt (${p.age} ans)`);
+    assert.ok(p.position, `carrière ${i} sans poste`);
+    assert.equal(p.positionOptions.length, 0, `carrière ${i} avec hybride non spécialisé`);
+    assert.equal(p.flags.positionSpecialized, true, `carrière ${i} sans poste définitif`);
     checkInvariants(state);
   }
 });

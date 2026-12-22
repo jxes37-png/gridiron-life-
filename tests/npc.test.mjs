@@ -63,6 +63,7 @@ test('migration : une vieille sauvegarde garde ses noms de PNJ', () => {
 test('première rencontre : intro coach puis retour à l’action', () => {
   const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 13 });
   state.player.stage = 'junior';
+  state.player.position = 'WR';
   state.phase = 'action';
   assert.equal(engine.maybeNpcIntro(state, 'action'), true);
   assert.equal(state.pendingEvent.id, 'npc_intro');

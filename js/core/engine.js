@@ -9,6 +9,7 @@ import {
 import { startMatch } from './match.js';
 import { drawEvent, drawChildhoodEvent, resolveEventOption, getEventView } from '../data/events.js';
 import { getCity } from '../data/cities.js';
+import { hasHybridPosition } from '../data/positions.js';
 
 const MASCOTS = ['Tigers', 'Eagles', 'Wolves', 'Bears', 'Sharks', 'Bulldogs', 'Panthers', 'Falcons', 'Hawks', 'Bison', 'Comets', 'Giants'];
 
@@ -76,13 +77,15 @@ function beginJunior(state) {
   state.pendingEvent = null;
   state.pendingResult = null;
   state.phase = 'action';
-  maybeNpcIntro(state, 'action');
+  if (!maybeNpcIntro(state, 'action')) maybePositionChoice(state, 'action');
 }
 
 export function applyAction(state, actionId) {
   const p = state.player;
   const action = ACTIONS.find((a) => a.id === actionId);
   if (!action || state.phase !== 'action') return;
+  if (maybePositionChoice(state, 'action')) return;
+  if (maybePositionSpecialization(state, 'action')) return;
   if (p.injury && action.physical) return;
   if (action.minAge && p.age < action.minAge) return;
 
@@ -135,10 +138,33 @@ export function maybeNpcIntro(state, returnNext = 'action') {
   return true;
 }
 
+export function maybePositionChoice(state, returnNext = 'action') {
+  const p = state.player;
+  const sportStages = ['junior', 'middle', 'high', 'college', 'nfl'];
+  if (p.legacy || p.position || !sportStages.includes(p.stage) || returnNext === 'end') return false;
+  state.positionReturnNext = returnNext;
+  state.pendingEvent = { id: 'position_choice' };
+  state.phase = 'event';
+  return true;
+}
+
+export function maybePositionSpecialization(state, returnNext = 'action') {
+  const p = state.player;
+  const sportStages = ['junior', 'middle', 'high', 'college', 'nfl'];
+  if (p.legacy || !hasHybridPosition(p) || p.age < 18 || !sportStages.includes(p.stage) || returnNext === 'end') return false;
+  state.positionReturnNext = returnNext;
+  state.pendingEvent = { id: 'position_specialization' };
+  state.phase = 'event';
+  return true;
+}
+
 export function continueAfterResult(state) {
   const next = state.pendingResult?.next;
+  const returnNext = next || 'action';
   state.pendingResult = null;
-  if (maybeNpcIntro(state, next || 'action')) return;
+  if (maybeNpcIntro(state, returnNext)) return;
+  if (maybePositionChoice(state, returnNext)) return;
+  if (maybePositionSpecialization(state, returnNext)) return;
   switch (next) {
     case 'childhood': {
       state.childhoodStep += 1;
@@ -262,6 +288,7 @@ export function processOffseason(state) {
       break;
     case 'high':
       if (nextAge >= 18) {
+        if (hasHybridPosition(p)) q.push('position_specialization');
         if (!p.scholarship) {
           if (p.offers.length === 0) generateCollegeOffers(state);
           if (p.offers.length > 0) q.push('college_choice');
@@ -375,7 +402,7 @@ function finalizeNewYear(state) {
   state.pendingResult = null;
   state.match = null;
   state.phase = 'action';
-  maybeNpcIntro(state, 'action');
+  if (!maybeNpcIntro(state, 'action') && !maybePositionChoice(state, 'action')) maybePositionSpecialization(state, 'action');
 }
 
 export function invest(state, amount) {

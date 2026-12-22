@@ -1,6 +1,7 @@
 import { SKIN_TONES, HAIR_COLORS, OUTFITS } from '../data/names.js';
 import { getCity } from '../data/cities.js';
 import { bmi } from '../core/physical.js';
+import { positionLabel } from '../data/positions.js';
 import { clamp } from '../core/rng.js';
 
 const W = 260;
@@ -270,7 +271,7 @@ function drawTorso(ctx, player, cx, shoulder, main, second, jersey, outfitId) {
     ctx.fillStyle = second;
     ctx.fillText(String(number), cx, 261);
     ctx.font = '600 11px sans-serif';
-    ctx.fillText(player.position || '', cx, 282);
+    ctx.fillText(positionLabel(player), cx, 282);
   } else if (outfitId === 'luxe') {
     ctx.fillStyle = '#f5f5f5';
     ctx.beginPath();

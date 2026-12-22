@@ -77,6 +77,7 @@ tests/                Tests unitaires, simulations et outils d'équilibrage (Nod
 - Re-personnalisation à tout moment : coiffure, barbe, tatouages (motif + zone), tenue, accessoires, avec prix.
 - Croissance de la taille et **poids évolutif** (musculation, prise de masse, diète, blessures, retraite) avec IMC idéal par poste et modificateurs de stats.
 - Étapes : enfance → junior → collège → lycée → université → NFL → retraite → reconversion → héritage.
+- Choix de poste dès le junior : 15 filières explicites en attaque, défense et équipes spéciales. Les filières hybrides (TE/WR, RB/WR, QB/RB, DL/LB, LB/DB, DB) utilisent plusieurs postes pendant les matchs, puis demandent une spécialisation définitive à 18 ans.
 - Recrutement à étoiles, offres de bourses, NIL, combine, draft, contrats, Pro Bowl, All-Pro, Super Bowl, Hall of Fame.
 - Matchs play-by-play avec choix clés (attaque, défense, 4e down, dernière possession).
 - Relations avec PNJ qui se souviennent, sponsors, médias, finances, investissements, faillite possible.

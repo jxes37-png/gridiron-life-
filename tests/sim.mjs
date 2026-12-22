@@ -68,6 +68,8 @@ export function checkInvariants(state) {
   assert(Number.isFinite(p.morale) && p.morale >= 0 && p.morale <= 100, `moral ${p.morale}`);
   assert(Number.isFinite(p.health) && p.health >= 0 && p.health <= 100, `santé ${p.health}`);
   assert(p.history.length <= 400, 'historique trop long');
+  if (p.positionOptions?.length) assert(p.positionOptions.includes(p.position), 'poste principal absent des options hybrides');
+  if (p.flags.positionSpecialized) assert(!p.positionOptions?.length, 'poste définitif avec options hybrides restantes');
   const parents = p.npcs.parents || [];
   assert(parents.length >= 1 && parents.length <= 2, `nombre de parents invalide : ${parents.length}`);
   if (p.npcs.familyStatus?.type === 'monoparental') {

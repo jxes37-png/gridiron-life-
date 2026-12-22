@@ -1,5 +1,5 @@
 import { clamp } from './rng.js';
-import { getPosition } from '../data/positions.js';
+import { playerPositions } from '../data/positions.js';
 
 export const STAT_KEYS = ['strength', 'speed', 'agility', 'endurance', 'footballIQ', 'composure', 'charisma', 'reputation'];
 export const PHYSICAL_STATS = ['strength', 'speed', 'agility', 'endurance'];
@@ -22,8 +22,8 @@ export const healthyWeight = (heightCm, bmiValue) => Math.round(bmiValue * ((hei
 export const round1 = (v) => Math.round(v * 10) / 10;
 
 export function idealBMIRange(player) {
-  const pos = getPosition(player.position);
-  if (pos) return pos.idealBMI;
+  const positions = playerPositions(player);
+  if (positions.length) return [Math.min(...positions.map((pos) => pos.idealBMI[0])), Math.max(...positions.map((pos) => pos.idealBMI[1]))];
   return player.age >= 18 ? [20, 25] : [16, 21];
 }
 
@@ -62,8 +62,8 @@ export function effectiveStat(player, key) {
 }
 
 export function overall(player) {
-  const pos = getPosition(player.position);
-  const keys = pos ? pos.key : ['strength', 'speed', 'agility', 'footballIQ'];
+  const positions = playerPositions(player);
+  const keys = positions.length ? [...new Set(positions.flatMap((pos) => pos.key))] : ['strength', 'speed', 'agility', 'footballIQ'];
   const avg = keys.reduce((acc, k) => acc + effectiveStat(player, k), 0) / keys.length;
   return clamp(Math.round(avg * 0.85 + player.stats.reputation * 0.15), 1, 99);
 }

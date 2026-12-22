@@ -11,7 +11,7 @@ import {
   ORIGINS, SKIN_TONES, HAIR_STYLES, HAIR_COLORS, BEARDS, TATTOOS, TATTOO_ZONES,
   OUTFITS, ACCESSORIES, getOrigin,
 } from '../data/names.js';
-import { getPosition } from '../data/positions.js';
+import { positionLabel } from '../data/positions.js';
 import { getTeam } from '../data/teams.js';
 import { drawAvatar, drawField } from './avatar.js';
 import { portraitHTML, drawPortraitCanvas, npcPortraitHTML, npcIdentity, npcFamilyPortraitHTML } from './portraits.js';
@@ -359,9 +359,9 @@ function postRender() {
 
 function badgesHTML() {
   const p = state.player;
-  const pos = getPosition(p.position);
+  const positionText = positionLabel(p);
   const badges = [
-    pos ? `<span class="badge gold">${esc(pos.name)}</span>` : '',
+    positionText ? `<span class="badge gold">${esc(positionText)}</span>` : '',
     `<span class="badge">OVR ${overall(p)}</span>`,
     p.stage === 'high' || p.stage === 'college' ? `<span class="badge gold">${'★'.repeat(computeStars(state))}${'☆'.repeat(5 - computeStars(state))}</span>` : '',
     p.team ? `<span class="badge green">${esc(p.team.name)}</span>` : '',
@@ -609,7 +609,7 @@ function matchHTML() {
     </div>
     <div class="row" style="gap:10px;margin-bottom:10px">
       ${portraitHTML({ player: state.player, size: 42, jersey: true })}
-      <div><strong>Toi</strong><div class="small muted">${esc(getPosition(state.player.position)?.name || '')} · OVR ${overall(state.player)}</div></div>
+      <div><strong>Toi</strong><div class="small muted">${esc(positionLabel(state.player))} · OVR ${overall(state.player)}</div></div>
     </div>
     <canvas id="field" class="field"></canvas>
     <div class="log mt">${m.log.slice(-9).reverse().map((l) => `<div>${esc(l)}</div>`).join('')}</div>

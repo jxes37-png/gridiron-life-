@@ -69,6 +69,8 @@ export function createInitialState(creation, meta = null) {
       weightKg: birthWeight,
       stage: 'childhood',
       position: null,
+      positionOptions: [],
+      positionTrack: null,
       stats,
       potential: clamp(randInt(tmp, 62, 92) + metaBonus, 20, 99),
       morale: 70,
@@ -113,6 +115,7 @@ export function createInitialState(creation, meta = null) {
     pendingEvent: null,
     pendingResult: null,
     introReturnNext: null,
+    positionReturnNext: null,
     match: null,
     offseasonQueue: [],
   };
@@ -124,6 +127,9 @@ export function createInitialState(creation, meta = null) {
 export function updateDerived(state) {
   const p = state.player;
   if (!p.portrait) p.portrait = { type: 'avatar', photoDataUrl: null };
+  if (!Array.isArray(p.positionOptions)) p.positionOptions = [];
+  if (p.positionTrack === undefined) p.positionTrack = null;
+  if (p.position && p.flags.positionSpecialized === undefined) p.flags.positionSpecialized = !p.positionOptions.length;
   if (state.familySeed === undefined) state.familySeed = hashString(`${p.firstName}:${p.lastName}:${p.birthYear}`);
   ensureIdentities(state);
   p.age = age(state);
@@ -164,7 +170,11 @@ export function applyEffects(state, effects = {}) {
   if (effects.flags) Object.assign(p.flags, effects.flags);
   if (effects.unflag) delete p.flags[effects.unflag];
   if (effects.lifestyle) p.finances.lifestyle = effects.lifestyle;
-  if (effects.position) p.position = effects.position;
+  if (effects.position) {
+    p.position = effects.position;
+    p.positionOptions = [];
+    p.flags.positionSpecialized = true;
+  }
   if (effects.sponsor) p.sponsors.push(effects.sponsor);
   if (effects.partnerName) p.npcs.partnerName = effects.partnerName;
   return summary;

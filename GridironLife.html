@@ -317,7 +317,51 @@ const POSITIONS = [
   { id: 'K', name: 'Kicker', idealBMI: [24, 27], minHeight: 170, maxHeight: 193, key: ['composure', 'footballIQ', 'agility'], desc: 'Botteur, décide des field goals et des points bonus.' },
 ];
 
+const POSITION_SIDES = {
+  offense: { label: 'Attaque', icon: '🏈' },
+  defense: { label: 'Défense', icon: '🛡️' },
+  special: { label: 'Équipes spéciales', icon: '🎯' },
+};
+
+const POSITION_TRACKS = [
+  { id: 'OL', side: 'offense', name: 'Ligne offensive', options: ['OL'], desc: 'Tu bloques pour protéger le quarterback et ouvrir les courses.' },
+  { id: 'TE_WR', side: 'offense', name: 'Tight end / receveur', options: ['TE', 'WR'], desc: 'Tu bloques et tu attrapes des passes. À 18 ans : tight end ou wide receiver.' },
+  { id: 'WR', side: 'offense', name: 'Pur receveur', options: ['WR'], desc: 'Tu es spécialisé dans la réception et les routes de passe.' },
+  { id: 'RB_WR', side: 'offense', name: 'Running back / receveur', options: ['RB', 'WR'], desc: 'Tu portes le ballon et tu reçois des passes. À 18 ans : running back ou wide receiver.' },
+  { id: 'RB', side: 'offense', name: 'Pur running back', options: ['RB'], desc: 'Tu es spécialisé dans la course et les gains après contact.' },
+  { id: 'QB_RB', side: 'offense', name: 'Quarterback / running back', options: ['QB', 'RB'], desc: 'Tu distribues les passes et tu portes aussi le ballon. À 18 ans : quarterback ou running back.' },
+  { id: 'QB', side: 'offense', name: 'Pur quarterback', options: ['QB'], desc: 'Tu es spécialisé dans la lecture du jeu et la distribution des passes.' },
+  { id: 'DL', side: 'defense', name: 'Ligne défensive', options: ['DL'], desc: 'Tu plaques le porteur et tu mets la pression sur le quarterback.' },
+  { id: 'DL_LB', side: 'defense', name: 'Ligne défensive / linebacker', options: ['DL', 'LB'], desc: 'Tu presses le quarterback et tu plaques. À 18 ans : ligne défensive ou linebacker.' },
+  { id: 'LB', side: 'defense', name: 'Pur linebacker', options: ['LB'], desc: 'Tu es spécialisé dans les plaquages contre la course et la passe.' },
+  { id: 'LB_DB', side: 'defense', name: 'Linebacker / defensive back', options: ['LB', 'CB', 'S'], desc: 'Tu plaques et tu couvres. À 18 ans : linebacker, cornerback ou safety.' },
+  { id: 'DB', side: 'defense', name: 'Cornerback / safety', options: ['CB', 'S'], desc: 'Tu couvres les receveurs depuis l’arrière. À 18 ans : cornerback ou safety.' },
+  { id: 'CB', side: 'defense', name: 'Pur cornerback', options: ['CB'], desc: 'Tu es spécialisé dans la couverture rapide des receveurs.' },
+  { id: 'S', side: 'defense', name: 'Pur safety', options: ['S'], desc: 'Tu es spécialisé dans la lecture du jeu et la dernière ligne de défense.' },
+  { id: 'K', side: 'special', name: 'Kicker', options: ['K'], desc: 'Tu es spécialisé dans les field goals et les points bonus.' },
+];
+
 const getPosition = (id) => POSITIONS.find((p) => p.id === id) || null;
+const getPositionTrack = (id) => POSITION_TRACKS.find((track) => track.id === id) || null;
+const hasHybridPosition = (player) => Array.isArray(player.positionOptions) && player.positionOptions.length > 1;
+
+function playerPositionIds(player) {
+  if (hasHybridPosition(player)) return player.positionOptions;
+  return player.position ? [player.position] : [];
+}
+
+function playerPositions(player) {
+  return playerPositionIds(player).map((id) => getPosition(id)).filter(Boolean);
+}
+
+function positionLabel(player) {
+  const base = getPosition(player.position);
+  if (hasHybridPosition(player)) {
+    const track = getPositionTrack(player.positionTrack);
+    return `${track?.name || player.positionOptions.join(' / ')} (à préciser)`;
+  }
+  return base?.name || '';
+}
 
 function eligiblePositions(heightCm) {
   const eligible = POSITIONS.filter((p) => heightCm >= p.minHeight - 12 && heightCm <= p.maxHeight + 12);
@@ -351,8 +395,8 @@ const healthyWeight = (heightCm, bmiValue) => Math.round(bmiValue * ((heightCm /
 const round1 = (v) => Math.round(v * 10) / 10;
 
 function idealBMIRange(player) {
-  const pos = getPosition(player.position);
-  if (pos) return pos.idealBMI;
+  const positions = playerPositions(player);
+  if (positions.length) return [Math.min(...positions.map((pos) => pos.idealBMI[0])), Math.max(...positions.map((pos) => pos.idealBMI[1]))];
   return player.age >= 18 ? [20, 25] : [16, 21];
 }
 
@@ -391,8 +435,8 @@ function effectiveStat(player, key) {
 }
 
 function overall(player) {
-  const pos = getPosition(player.position);
-  const keys = pos ? pos.key : ['strength', 'speed', 'agility', 'footballIQ'];
+  const positions = playerPositions(player);
+  const keys = positions.length ? [...new Set(positions.flatMap((pos) => pos.key))] : ['strength', 'speed', 'agility', 'footballIQ'];
   const avg = keys.reduce((acc, k) => acc + effectiveStat(player, k), 0) / keys.length;
   return clamp(Math.round(avg * 0.85 + player.stats.reputation * 0.15), 1, 99);
 }
@@ -1700,6 +1744,8 @@ function createInitialState(creation, meta = null) {
       weightKg: birthWeight,
       stage: 'childhood',
       position: null,
+      positionOptions: [],
+      positionTrack: null,
       stats,
       potential: clamp(randInt(tmp, 62, 92) + metaBonus, 20, 99),
       morale: 70,
@@ -1744,6 +1790,7 @@ function createInitialState(creation, meta = null) {
     pendingEvent: null,
     pendingResult: null,
     introReturnNext: null,
+    positionReturnNext: null,
     match: null,
     offseasonQueue: [],
   };
@@ -1755,6 +1802,9 @@ function createInitialState(creation, meta = null) {
 function updateDerived(state) {
   const p = state.player;
   if (!p.portrait) p.portrait = { type: 'avatar', photoDataUrl: null };
+  if (!Array.isArray(p.positionOptions)) p.positionOptions = [];
+  if (p.positionTrack === undefined) p.positionTrack = null;
+  if (p.position && p.flags.positionSpecialized === undefined) p.flags.positionSpecialized = !p.positionOptions.length;
   if (state.familySeed === undefined) state.familySeed = hashString(`${p.firstName}:${p.lastName}:${p.birthYear}`);
   ensureIdentities(state);
   p.age = age(state);
@@ -2049,7 +2099,11 @@ canvas.avatar {
   if (effects.flags) Object.assign(p.flags, effects.flags);
   if (effects.unflag) delete p.flags[effects.unflag];
   if (effects.lifestyle) p.finances.lifestyle = effects.lifestyle;
-  if (effects.position) p.position = effects.position;
+  if (effects.position) {
+    p.position = effects.position;
+    p.positionOptions = [];
+    p.flags.positionSpecialized = true;
+  }
   if (effects.sponsor) p.sponsors.push(effects.sponsor);
   if (effects.partnerName) p.npcs.partnerName = effects.partnerName;
   return summary;
@@ -2298,8 +2352,14 @@ const salaryPerWeek = (state) => (state.player.contract && state.player.contract
 
 
 
+
 const OFF_SKILL = ['QB', 'RB', 'WR', 'TE'];
 const DEF_POSITIONS = ['DL', 'LB', 'CB', 'S'];
+
+function hasPosition(player, ...ids) {
+  const current = playerPositionIds(player);
+  return ids.some((id) => current.includes(id));
+}
 const KEY_MOMENTS = [3, 6, 9];
 const TOTAL_MOMENTS = 12;
 
@@ -2380,7 +2440,6 @@ function simulateMoment(state) {
   const fgProb = clamp(0.12 + edge * 0.002, 0.04, 0.22);
   const turnoverProb = clamp(0.09 - edge * 0.002 + m.turnoverMod, 0.03, 0.2);
   const share = playerShare(state);
-  const pos = p.position;
   const offName = offense === 'us' ? m.teamName : m.opp.name;
 
   if (chance(state, tdProb)) {
@@ -2388,9 +2447,9 @@ function simulateMoment(state) {
     if (offense === 'us') m.scoreUs += points; else m.scoreThem += points;
     const yards = randInt(state, 15, 55);
     let who = '';
-    if (offense === 'us' && OFF_SKILL.includes(pos) && chance(state, share * 1.6)) {
+    if (offense === 'us' && hasPosition(p, ...OFF_SKILL) && chance(state, share * 1.6)) {
       m.stats.yards += yards; m.stats.tds += 1;
-      who = ` — ${fullName(p)} ${pos === 'QB' ? 'trouve une passe de' : 'marche sur'} ${yards} yards, TOUCHDOWN !`;
+      who = ` — ${fullName(p)} ${hasPosition(p, 'QB') ? 'trouve une passe de' : 'marche sur'} ${yards} yards, TOUCHDOWN !`;
     }
     log(m, `🎯 Touchdown ${offName} (${yards} yards)${who} [${m.scoreUs}-${m.scoreThem}]`);
     m.possession = offense === 'us' ? 'them' : 'us';
@@ -2399,7 +2458,7 @@ function simulateMoment(state) {
   if (chance(state, fgProb)) {
     if (offense === 'us') {
       m.scoreUs += 3;
-      if (pos === 'K') m.stats.fg += 1;
+      if (hasPosition(p, 'K')) m.stats.fg += 1;
     } else m.scoreThem += 3;
     log(m, `🥅 Field goal ${offName} [${m.scoreUs}-${m.scoreThem}]`);
     m.possession = offense === 'us' ? 'them' : 'us';
@@ -2408,20 +2467,20 @@ function simulateMoment(state) {
   if (chance(state, turnoverProb)) {
     const isInt = chance(state, 0.55);
     log(m, isInt ? `⚠️ Interception de ${offense === 'us' ? m.opp.name : m.teamName} !` : `⚠️ Fumble récupéré par ${offense === 'us' ? m.opp.name : m.teamName} !`);
-    if (offense === 'them' && DEF_POSITIONS.includes(pos)) {
-      if (isInt && (pos === 'CB' || pos === 'S') && chance(state, 0.35)) { m.stats.ints += 1; log(m, `   → Interception de ${fullName(p)} !`); }
+    if (offense === 'them' && hasPosition(p, ...DEF_POSITIONS)) {
+      if (isInt && (hasPosition(p, 'CB', 'S')) && chance(state, 0.35)) { m.stats.ints += 1; log(m, `   → Interception de ${fullName(p)} !`); }
       else if (chance(state, 0.3)) m.stats.tackles += 1;
     }
     m.possession = offense === 'us' ? 'them' : 'us';
     return;
   }
   const yards = randInt(state, 2, 18);
-  if (offense === 'us' && OFF_SKILL.includes(pos) && chance(state, share)) {
-    m.stats.yards += Math.round(yards * (pos === 'QB' ? 1.4 : 1));
+  if (offense === 'us' && hasPosition(p, ...OFF_SKILL) && chance(state, share)) {
+    m.stats.yards += Math.round(yards * (hasPosition(p, 'QB') ? 1.4 : 1));
   }
-  if (offense === 'them' && DEF_POSITIONS.includes(pos) && chance(state, 0.3)) {
+  if (offense === 'them' && hasPosition(p, ...DEF_POSITIONS) && chance(state, 0.3)) {
     m.stats.tackles += 1;
-    if ((pos === 'DL' || pos === 'LB') && chance(state, 0.06)) { m.stats.sacks += 1; log(m, `💥 Sack de ${fullName(p)} !`); }
+    if ((hasPosition(p, 'DL', 'LB')) && chance(state, 0.06)) { m.stats.sacks += 1; log(m, `💥 Sack de ${fullName(p)} !`); }
   }
   if (chance(state, 0.5)) log(m, `${offName} gagne ${yards} yards.`);
   if (chance(state, 0.7)) m.possession = offense === 'us' ? 'them' : 'us';
@@ -2505,7 +2564,6 @@ function resolveMatchChoice(state, optionId) {
   if (!choice) return;
   m.awaitChoice = null;
   const name = fullName(p);
-  const pos = p.position;
 
   if (choice.type === 'final') {
     if (optionId === 'kneel') {
@@ -2527,7 +2585,7 @@ function resolveMatchChoice(state, optionId) {
     } else if (optionId === 'fg') {
       if (chance(state, clamp(0.75 + p.stats.composure * 0.002, 0.5, 0.95))) {
         m.scoreUs += 3;
-        if (pos === 'K') m.stats.fg += 1;
+        if (hasPosition(p, 'K')) m.stats.fg += 1;
         log(m, `🥅 Field goal réussi ! [${m.scoreUs}-${m.scoreThem}]`);
       } else log(m, '❌ Field goal manqué !');
       m.possession = 'them';
@@ -2536,7 +2594,7 @@ function resolveMatchChoice(state, optionId) {
       if (chance(state, prob)) {
         const yards = randInt(state, 4, 14);
         log(m, `✅ 4e down converti ! ${yards} yards gagnés.`);
-        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
+        if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
       } else {
         log(m, '❌ 4e down échoué, turnover on downs !');
         m.possession = 'them';
@@ -2548,7 +2606,7 @@ function resolveMatchChoice(state, optionId) {
 
   const offense = choice.type === 'offense';
   const skillMap = offense
-    ? { run: 'strength', short: 'footballIQ', deep: pos === 'QB' ? 'composure' : 'speed', playaction: 'composure' }
+    ? { run: 'strength', short: 'footballIQ', deep: hasPosition(p, 'QB') ? 'composure' : 'speed', playaction: 'composure' }
     : { blitz: 'strength', coverage: 'agility', runstop: 'endurance' };
   const skill = skillMap[optionId] || 'footballIQ';
   const prob = successProbability(state, skill, offense);
@@ -2559,23 +2617,23 @@ function resolveMatchChoice(state, optionId) {
     if (optionId === 'run') {
       if (success) {
         const yards = randInt(state, 8, 26);
-        log(m, `✅ Course réussie : ${yards} yards${OFF_SKILL.includes(pos) ? ` pour ${name}` : ''}.`);
-        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
-        if (chance(state, 0.22)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) { m.stats.tds += 1; } log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+        log(m, `✅ Course réussie : ${yards} yards${hasPosition(p, ...OFF_SKILL) ? ` pour ${name}` : ''}.`);
+        if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
+        if (chance(state, 0.22)) { m.scoreUs += 7; if (hasPosition(p, ...OFF_SKILL)) { m.stats.tds += 1; } log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
       } else log(m, '❌ Course stoppée pour un petit gain.');
     } else if (optionId === 'short') {
       if (success) {
         const yards = randInt(state, 6, 19);
         log(m, `✅ Passe courte complétée, ${yards} yards.`);
-        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
-        if (chance(state, 0.12)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+        if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
+        if (chance(state, 0.12)) { m.scoreUs += 7; if (hasPosition(p, ...OFF_SKILL)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
       } else log(m, '❌ Passe incomplète.');
     } else if (optionId === 'deep') {
       if (success) {
         const yards = randInt(state, 25, 55);
         log(m, `🚀 Bombe réussie : ${yards} yards !`);
-        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
-        if (chance(state, 0.45)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+        if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
+        if (chance(state, 0.45)) { m.scoreUs += 7; if (hasPosition(p, ...OFF_SKILL)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
       } else if (chance(state, 0.35)) {
         log(m, '🚨 INTERCEPTION sur la passe profonde !');
         m.possession = 'them';
@@ -2584,8 +2642,8 @@ function resolveMatchChoice(state, optionId) {
       if (success) {
         const yards = randInt(state, 15, 40);
         log(m, `🎭 Play-action payante : ${yards} yards.`);
-        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
-        if (chance(state, 0.3)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+        if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
+        if (chance(state, 0.3)) { m.scoreUs += 7; if (hasPosition(p, ...OFF_SKILL)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
       } else if (chance(state, 0.25)) {
         log(m, '💥 Sack sur la play-action !');
         m.possession = chance(state, 0.3) ? 'them' : 'us';
@@ -2594,8 +2652,8 @@ function resolveMatchChoice(state, optionId) {
   } else {
     if (optionId === 'blitz') {
       if (success) {
-        log(m, `💥 Blitz payant : sack dans le backfield${DEF_POSITIONS.includes(pos) ? ` de ${name}` : ''} !`);
-        if ((pos === 'DL' || pos === 'LB')) m.stats.sacks += 1;
+        log(m, `💥 Blitz payant : sack dans le backfield${hasPosition(p, ...DEF_POSITIONS) ? ` de ${name}` : ''} !`);
+        if ((hasPosition(p, 'DL', 'LB'))) m.stats.sacks += 1;
         if (chance(state, 0.15)) { log(m, '   → Fumble récupéré !'); m.possession = 'us'; }
       } else {
         const yards = randInt(state, 15, 35);
@@ -2605,15 +2663,15 @@ function resolveMatchChoice(state, optionId) {
     } else if (optionId === 'coverage') {
       if (success) {
         if (chance(state, 0.3)) {
-          log(m, `🙌 Interception${(pos === 'CB' || pos === 'S') ? ` de ${name}` : ''} !`);
-          if (pos === 'CB' || pos === 'S') m.stats.ints += 1;
+          log(m, `🙌 Interception${(hasPosition(p, 'CB', 'S')) ? ` de ${name}` : ''} !`);
+          if (hasPosition(p, 'CB', 'S')) m.stats.ints += 1;
           m.possession = 'us';
         } else log(m, '✅ Couverture parfaite, passe incomplète.');
       } else log(m, '❌ Réception adverse sur ta couverture.');
     } else {
       if (success) {
-        log(m, `🛡️ Course stoppée${DEF_POSITIONS.includes(pos) ? `, plaquage de ${name}` : ''} pour perte de yards.`);
-        if (DEF_POSITIONS.includes(pos)) m.stats.tackles += 1;
+        log(m, `🛡️ Course stoppée${hasPosition(p, ...DEF_POSITIONS) ? `, plaquage de ${name}` : ''} pour perte de yards.`);
+        if (hasPosition(p, ...DEF_POSITIONS)) m.stats.tackles += 1;
       } else log(m, '❌ Grosse course adverse entre les tackles.');
     }
   }
@@ -3178,17 +3236,58 @@ def({ id: 'reconversion_year', stages: ['retired', 'reconversion'], offseason: t
 const DYNAMIC = {
   position_choice: (s) => {
     const p = s.player;
-    const eligible = shuffle(s, eligiblePositions(p.heightCm)).slice(0, 5);
+    const early = ['junior', 'middle'].includes(p.stage);
     return {
-      id: 'position_choice', offseason: true, speaker: 'coach', title: 'Choix de ton poste au lycée',
-      text: `Ta taille (${p.heightCm} cm) et ton physique orientent les coaches. Quel poste veux-tu tenter ?`,
-      options: eligible.map((pos) => ({
+      id: 'position_choice', offseason: true, speaker: 'coach',
+      title: early ? 'Choisis ta filière dès les premiers entraîns' : 'Choix de ton poste',
+      text: `Toutes les filières sont affichées, sans tirage au sort. Les options avec « / » sont hybrides : tu joueras plusieurs rôles jusqu’à 18 ans, puis tu choisiras ton poste définitif. Ta taille actuelle : ${p.heightCm} cm.`,
+      options: POSITION_TRACKS.map((track) => {
+        const side = POSITION_SIDES[track.side];
+        const positions = track.options.map((id) => getPosition(id));
+        const minHeight = Math.min(...positions.map((pos) => pos.minHeight));
+        const maxHeight = Math.max(...positions.map((pos) => pos.maxHeight));
+        const fit = p.heightCm >= minHeight - 12 && p.heightCm <= maxHeight + 12 ? 'Physique compatible' : 'Défi physique, mais possible';
+        const hybrid = track.options.length > 1;
+        return {
+          id: track.id,
+          label: `${side.icon} ${side.label} — ${track.name}${hybrid ? ' (hybride)' : ''}`,
+          hint: `${track.desc} Postes : ${positions.map((pos) => pos.name).join(' / ')}. ${fit}.`,
+          run: (st) => {
+            st.player.position = track.options[0];
+            st.player.positionOptions = hybrid ? [...track.options] : [];
+            st.player.positionTrack = track.id;
+            st.player.flags.positionChosen = true;
+            st.player.flags.positionSpecialized = !hybrid;
+            addHistory(st, hybrid ? `Filière hybride choisie : ${track.name}. Spécialisation prévue à 18 ans.` : `Poste choisi : ${positions[0].name}.`);
+            return {
+              text: hybrid
+                ? `Tu commences en ${track.name}. Tu pourras jouer ${positions.map((pos) => pos.name).join(' ou ')}. À 18 ans, le coach te demandera de choisir ton poste définitif.`
+                : `Tu es maintenant annoncé comme ${positions[0].name}. Le coach adapte ton entraînement à ce poste.`,
+              effects: { morale: 5, rel: { coach: 5 } },
+            };
+          },
+        };
+      }),
+    };
+  },
+
+  position_specialization: (s) => {
+    const p = s.player;
+    const track = getPositionTrack(p.positionTrack);
+    const positions = (p.positionOptions || []).map((id) => getPosition(id)).filter(Boolean);
+    return {
+      id: 'position_specialization', offseason: true, speaker: 'coach', title: 'Choisis ton poste définitif',
+      text: `Tu as joué en ${track?.name || 'filière hybride'}. À ${p.age} ans, les prochains coaches attendent un poste précis. Lequel veux-tu devenir ?`,
+      options: positions.map((pos) => ({
+        id: pos.id,
         label: `${pos.name} (${pos.id})`,
         hint: `${pos.desc} Poids idéal : IMC ${pos.idealBMI[0]}-${pos.idealBMI[1]}.`,
         run: (st) => {
           st.player.position = pos.id;
-          st.player.flags.positionChosen = true;
-          return { text: `Annoncé comme ${pos.name}. Le coach ajuste ton programme en conséquence.`, effects: { morale: 5, rel: { coach: 5 } } };
+          st.player.positionOptions = [];
+          st.player.flags.positionSpecialized = true;
+          addHistory(st, `Poste définitif choisi à ${st.player.age} ans : ${pos.name}.`);
+          return { text: `C’est décidé : tu seras ${pos.name}. Ta filière hybride est terminée et ton entraînement est maintenant spécialisé.`, effects: { morale: 4, rel: { coach: 3 } } };
         },
       })),
     };
@@ -3438,7 +3537,7 @@ function getEventView(state) {
     title: typeof d.title === 'function' ? d.title(state) : d.title,
     text: typeof d.text === 'function' ? d.text(state) : d.text,
     speaker,
-    options: options.map((o) => ({ label: o.label, hint: o.hint || '' })),
+    options: options.map((o) => ({ id: o.id || '', label: o.label, hint: o.hint || '' })),
   };
 }
 
@@ -3482,6 +3581,7 @@ function resolveEventOption(state, optionIndex) {
   if (p.stage === 'childhood') next = 'childhood';
   else if (d.offseason || state.offseasonQueue.length > 0) next = 'offseason';
   if (d.id === 'npc_intro' && state.introReturnNext) { next = state.introReturnNext; state.introReturnNext = null; }
+  if (['position_choice', 'position_specialization'].includes(d.id) && state.positionReturnNext) { next = state.positionReturnNext; state.positionReturnNext = null; }
   if (p.legacy) next = 'end';
 
   state.pendingResult = { title: d.title, text, summary, next };
@@ -3490,6 +3590,7 @@ function resolveEventOption(state, optionIndex) {
 }
 
 // ==== js/core/engine.js ====
+
 
 
 
@@ -3564,13 +3665,15 @@ function beginJunior(state) {
   state.pendingEvent = null;
   state.pendingResult = null;
   state.phase = 'action';
-  maybeNpcIntro(state, 'action');
+  if (!maybeNpcIntro(state, 'action')) maybePositionChoice(state, 'action');
 }
 
 function applyAction(state, actionId) {
   const p = state.player;
   const action = ACTIONS.find((a) => a.id === actionId);
   if (!action || state.phase !== 'action') return;
+  if (maybePositionChoice(state, 'action')) return;
+  if (maybePositionSpecialization(state, 'action')) return;
   if (p.injury && action.physical) return;
   if (action.minAge && p.age < action.minAge) return;
 
@@ -3623,10 +3726,33 @@ function maybeNpcIntro(state, returnNext = 'action') {
   return true;
 }
 
+function maybePositionChoice(state, returnNext = 'action') {
+  const p = state.player;
+  const sportStages = ['junior', 'middle', 'high', 'college', 'nfl'];
+  if (p.legacy || p.position || !sportStages.includes(p.stage) || returnNext === 'end') return false;
+  state.positionReturnNext = returnNext;
+  state.pendingEvent = { id: 'position_choice' };
+  state.phase = 'event';
+  return true;
+}
+
+function maybePositionSpecialization(state, returnNext = 'action') {
+  const p = state.player;
+  const sportStages = ['junior', 'middle', 'high', 'college', 'nfl'];
+  if (p.legacy || !hasHybridPosition(p) || p.age < 18 || !sportStages.includes(p.stage) || returnNext === 'end') return false;
+  state.positionReturnNext = returnNext;
+  state.pendingEvent = { id: 'position_specialization' };
+  state.phase = 'event';
+  return true;
+}
+
 function continueAfterResult(state) {
   const next = state.pendingResult?.next;
+  const returnNext = next || 'action';
   state.pendingResult = null;
-  if (maybeNpcIntro(state, next || 'action')) return;
+  if (maybeNpcIntro(state, returnNext)) return;
+  if (maybePositionChoice(state, returnNext)) return;
+  if (maybePositionSpecialization(state, returnNext)) return;
   switch (next) {
     case 'childhood': {
       state.childhoodStep += 1;
@@ -3750,6 +3876,7 @@ function processOffseason(state) {
       break;
     case 'high':
       if (nextAge >= 18) {
+        if (hasHybridPosition(p)) q.push('position_specialization');
         if (!p.scholarship) {
           if (p.offers.length === 0) generateCollegeOffers(state);
           if (p.offers.length > 0) q.push('college_choice');
@@ -3863,7 +3990,7 @@ function finalizeNewYear(state) {
   state.pendingResult = null;
   state.match = null;
   state.phase = 'action';
-  maybeNpcIntro(state, 'action');
+  if (!maybeNpcIntro(state, 'action') && !maybePositionChoice(state, 'action')) maybePositionSpecialization(state, 'action');
 }
 
 function invest(state, amount) {
@@ -3900,6 +4027,7 @@ const isOffseasonWeek = (state) => state.time.week > SEASON_WEEKS;
 
 
 // ==== js/ui/avatar.js ====
+
 
 
 
@@ -4172,7 +4300,7 @@ function drawTorso(ctx, player, cx, shoulder, main, second, jersey, outfitId) {
     ctx.fillStyle = second;
     ctx.fillText(String(number), cx, 261);
     ctx.font = '600 11px sans-serif';
-    ctx.fillText(player.position || '', cx, 282);
+    ctx.fillText(positionLabel(player), cx, 282);
   } else if (outfitId === 'luxe') {
     ctx.fillStyle = '#f5f5f5';
     ctx.beginPath();
@@ -5188,9 +5316,9 @@ function postRender() {
 
 function badgesHTML() {
   const p = state.player;
-  const pos = getPosition(p.position);
+  const positionText = positionLabel(p);
   const badges = [
-    pos ? `<span class="badge gold">${esc(pos.name)}</span>` : '',
+    positionText ? `<span class="badge gold">${esc(positionText)}</span>` : '',
     `<span class="badge">OVR ${overall(p)}</span>`,
     p.stage === 'high' || p.stage === 'college' ? `<span class="badge gold">${'★'.repeat(computeStars(state))}${'☆'.repeat(5 - computeStars(state))}</span>` : '',
     p.team ? `<span class="badge green">${esc(p.team.name)}</span>` : '',
@@ -5692,7 +5820,7 @@ function matchHTML() {
     </div>
     <div class="row" style="gap:10px;margin-bottom:10px">
       ${portraitHTML({ player: state.player, size: 42, jersey: true })}
-      <div><strong>Toi</strong><div class="small muted">${esc(getPosition(state.player.position)?.name || '')} · OVR ${overall(state.player)}</div></div>
+      <div><strong>Toi</strong><div class="small muted">${esc(positionLabel(state.player))} · OVR ${overall(state.player)}</div></div>
     </div>
     <canvas id="field" class="field"></canvas>
     <div class="log mt">${m.log.slice(-9).reverse().map((l) => `<div>${esc(l)}</div>`).join('')}</div>

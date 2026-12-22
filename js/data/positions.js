@@ -11,7 +11,51 @@ export const POSITIONS = [
   { id: 'K', name: 'Kicker', idealBMI: [24, 27], minHeight: 170, maxHeight: 193, key: ['composure', 'footballIQ', 'agility'], desc: 'Botteur, décide des field goals et des points bonus.' },
 ];
 
+export const POSITION_SIDES = {
+  offense: { label: 'Attaque', icon: '🏈' },
+  defense: { label: 'Défense', icon: '🛡️' },
+  special: { label: 'Équipes spéciales', icon: '🎯' },
+};
+
+export const POSITION_TRACKS = [
+  { id: 'OL', side: 'offense', name: 'Ligne offensive', options: ['OL'], desc: 'Tu bloques pour protéger le quarterback et ouvrir les courses.' },
+  { id: 'TE_WR', side: 'offense', name: 'Tight end / receveur', options: ['TE', 'WR'], desc: 'Tu bloques et tu attrapes des passes. À 18 ans : tight end ou wide receiver.' },
+  { id: 'WR', side: 'offense', name: 'Pur receveur', options: ['WR'], desc: 'Tu es spécialisé dans la réception et les routes de passe.' },
+  { id: 'RB_WR', side: 'offense', name: 'Running back / receveur', options: ['RB', 'WR'], desc: 'Tu portes le ballon et tu reçois des passes. À 18 ans : running back ou wide receiver.' },
+  { id: 'RB', side: 'offense', name: 'Pur running back', options: ['RB'], desc: 'Tu es spécialisé dans la course et les gains après contact.' },
+  { id: 'QB_RB', side: 'offense', name: 'Quarterback / running back', options: ['QB', 'RB'], desc: 'Tu distribues les passes et tu portes aussi le ballon. À 18 ans : quarterback ou running back.' },
+  { id: 'QB', side: 'offense', name: 'Pur quarterback', options: ['QB'], desc: 'Tu es spécialisé dans la lecture du jeu et la distribution des passes.' },
+  { id: 'DL', side: 'defense', name: 'Ligne défensive', options: ['DL'], desc: 'Tu plaques le porteur et tu mets la pression sur le quarterback.' },
+  { id: 'DL_LB', side: 'defense', name: 'Ligne défensive / linebacker', options: ['DL', 'LB'], desc: 'Tu presses le quarterback et tu plaques. À 18 ans : ligne défensive ou linebacker.' },
+  { id: 'LB', side: 'defense', name: 'Pur linebacker', options: ['LB'], desc: 'Tu es spécialisé dans les plaquages contre la course et la passe.' },
+  { id: 'LB_DB', side: 'defense', name: 'Linebacker / defensive back', options: ['LB', 'CB', 'S'], desc: 'Tu plaques et tu couvres. À 18 ans : linebacker, cornerback ou safety.' },
+  { id: 'DB', side: 'defense', name: 'Cornerback / safety', options: ['CB', 'S'], desc: 'Tu couvres les receveurs depuis l’arrière. À 18 ans : cornerback ou safety.' },
+  { id: 'CB', side: 'defense', name: 'Pur cornerback', options: ['CB'], desc: 'Tu es spécialisé dans la couverture rapide des receveurs.' },
+  { id: 'S', side: 'defense', name: 'Pur safety', options: ['S'], desc: 'Tu es spécialisé dans la lecture du jeu et la dernière ligne de défense.' },
+  { id: 'K', side: 'special', name: 'Kicker', options: ['K'], desc: 'Tu es spécialisé dans les field goals et les points bonus.' },
+];
+
 export const getPosition = (id) => POSITIONS.find((p) => p.id === id) || null;
+export const getPositionTrack = (id) => POSITION_TRACKS.find((track) => track.id === id) || null;
+export const hasHybridPosition = (player) => Array.isArray(player.positionOptions) && player.positionOptions.length > 1;
+
+export function playerPositionIds(player) {
+  if (hasHybridPosition(player)) return player.positionOptions;
+  return player.position ? [player.position] : [];
+}
+
+export function playerPositions(player) {
+  return playerPositionIds(player).map((id) => getPosition(id)).filter(Boolean);
+}
+
+export function positionLabel(player) {
+  const base = getPosition(player.position);
+  if (hasHybridPosition(player)) {
+    const track = getPositionTrack(player.positionTrack);
+    return `${track?.name || player.positionOptions.join(' / ')} (à préciser)`;
+  }
+  return base?.name || '';
+}
 
 export function eligiblePositions(heightCm) {
   const eligible = POSITIONS.filter((p) => heightCm >= p.minHeight - 12 && heightCm <= p.maxHeight + 12);
