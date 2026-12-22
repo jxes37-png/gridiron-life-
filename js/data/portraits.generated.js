@@ -5,7 +5,8 @@ export const PORTRAIT_FOLDERS = {
   ],
   "partner": [
     "assets/portraits/partner/partner_1.jpg",
-    "assets/portraits/partner/partner_2.jpg"
+    "assets/portraits/partner/partner_2.jpg",
+    "assets/portraits/partner/partner_3.jpg"
   ]
 };
 export const PORTRAIT_META = {
@@ -51,6 +52,14 @@ export const PORTRAIT_META = {
       "ethnie": "afro-latine, originaire de Porto Rico",
       "background": "Fille d’un coach.",
       "style": "tenue jaune coordonnée"
+    },
+    "partner_3.json": {
+      "nom": "Lahani Lucksum",
+      "genre": "femme",
+      "ageMode": "joueur",
+      "ethnie": "amérindienne",
+      "background": "Fille d’un coach.",
+      "style": "haut marron asymétrique, jean, ambiance billard"
     }
   }
 };

@@ -120,6 +120,17 @@ test('Joy Guerrero : nom imposé, origine afro-latine et background fixe', () =>
   assert.equal(originFromEthnie('afro latina'), 'afro-latine');
 });
 
+test('Lahani Lucksum : origine amérindienne, nom imposé et background fixe', () => {
+  const entries = [{ file: 'partner_3.jpg', url: 'assets/portraits/partner/partner_3.jpg', meta: { nom: 'Lahani Lucksum', genre: 'femme', ageMode: 'joueur', ethnie: 'amérindienne', background: 'Fille d’un coach.' } }];
+  const id = buildIdentity('partner', 9, null, entries);
+  assert.equal(id.name, 'Lahani Lucksum');
+  assert.equal(id.origin, 'amerindienne');
+  assert.equal(id.ageMode, 'joueur');
+  assert.ok(id.description.includes('Fille d’un coach'));
+  assert.ok(['halee', 'brune', 'medium', 'foncee'].includes(id.skinTone));
+  assert.equal(originFromEthnie('amérindienne'), 'amerindienne');
+});
+
 test('buildIdentities produit des identités stables pour une même graine', () => {
   const a = buildIdentities(999, {});
   const b = buildIdentities(999, {});
