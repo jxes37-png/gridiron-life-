@@ -2,7 +2,7 @@ import { PORTRAIT_FOLDERS } from '../data/portraits.generated.js';
 import { hashString, pick, randInt, chance } from '../core/rng.js';
 import { SKIN_TONES, HAIR_COLORS, BEARDS, OUTFITS, ACCESSORIES, TATTOOS } from '../data/names.js';
 import { healthyWeight } from '../core/physical.js';
-import { resolveIdentity, resolveIdentityData } from '../core/npc.js';
+import { resolveIdentity, resolveIdentityData, resolveParents } from '../core/npc.js';
 import { drawAvatar } from './avatar.js';
 
 const DATA = typeof PORTRAIT_DATA !== 'undefined' ? PORTRAIT_DATA : {};
@@ -89,12 +89,17 @@ export function npcPortraitHTML(state, role, size = 44, identityOverride = null)
   return `<span class="portrait" style="width:${size}px;height:${size}px">${inner}</span>`;
 }
 
+export function npcFamilyPortraitHTML(state, size = 52) {
+  return `<div class="row" style="gap:4px">${resolveParents(state).map((parent) => npcPortraitHTML(state, 'parents', size, parent)).join('')}</div>`;
+}
+
 export function drawPortraitCanvas(canvas, state) {
   if (canvas.dataset.portrait === 'player') {
     drawAvatar(canvas, state.player, { jersey: canvas.dataset.jersey === '1' });
   } else {
     const role = canvas.dataset.role;
-    const override = role === 'friend' ? (state.player.npcs.friends || []).find((friend) => friend.name === canvas.dataset.name) : null;
+    const collection = role === 'friend' ? state.player.npcs.friends : role === 'parents' ? state.player.npcs.parents : null;
+    const override = collection?.find((identity) => identity.name === canvas.dataset.name) || null;
     drawAvatar(canvas, npcFakePlayer(npcIdentity(state, role, override)));
   }
 }

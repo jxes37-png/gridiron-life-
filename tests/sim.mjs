@@ -68,6 +68,16 @@ export function checkInvariants(state) {
   assert(Number.isFinite(p.morale) && p.morale >= 0 && p.morale <= 100, `moral ${p.morale}`);
   assert(Number.isFinite(p.health) && p.health >= 0 && p.health <= 100, `santé ${p.health}`);
   assert(p.history.length <= 400, 'historique trop long');
+  const parents = p.npcs.parents || [];
+  assert(parents.length >= 1 && parents.length <= 2, `nombre de parents invalide : ${parents.length}`);
+  if (p.npcs.familyStatus?.type === 'monoparental') {
+    assert(parents.length === 1, 'foyer monoparental avec plusieurs parents actifs');
+    assert(['divorce', 'deces'].includes(p.npcs.familyStatus.reason), 'raison du foyer monoparental manquante');
+    assert(p.npcs.familyStatus.absentParent?.name, 'parent absent non identifié');
+  } else {
+    assert(parents.length === 2, 'foyer avec deux parents incomplet');
+    assert(new Set(parents.map((parent) => parent.gender)).size === 2, 'couple parental sans homme et femme');
+  }
   const friends = p.npcs.friends || [];
   assert(friends.length <= 7, `trop d’amis dans la partie : ${friends.length}`);
   assert(new Set(friends.map((friend) => friend.name)).size === friends.length, 'amis en double dans la partie');

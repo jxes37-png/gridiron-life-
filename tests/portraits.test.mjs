@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { scanPortraits } from '../build-standalone.mjs';
-import { photoUrl, npcFakePlayer, portraitHTML, npcPortraitHTML, drawPortraitCanvas } from '../js/ui/portraits.js';
+import { photoUrl, npcFakePlayer, portraitHTML, npcPortraitHTML, npcFamilyPortraitHTML, drawPortraitCanvas } from '../js/ui/portraits.js';
 import { createInitialState, updateDerived } from '../js/core/state.js';
 
 test('scanPortraits : dossiers par rôle et data URLs', () => {
@@ -61,6 +61,15 @@ test('portrait d’un ami sélectionné parmi les sept amis de la partie', () =>
   const html = npcPortraitHTML(state, 'friend', 38, friend);
   assert.ok(html.includes('<img'));
   assert.ok(html.includes(`alt="${friend.name}"`));
+});
+
+test('portraits de la famille : un ou deux selon le foyer', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    const state = createInitialState({ firstName: 'A', lastName: 'B', seed });
+    const html = npcFamilyPortraitHTML(state, 52);
+    const count = (html.match(/class="portrait"/g) || []).length;
+    assert.equal(count, state.player.npcs.parents.length);
+  }
 });
 
 test('drawPortraitCanvas dessine un PNJ sans erreur', () => {

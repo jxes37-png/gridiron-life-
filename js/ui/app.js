@@ -14,9 +14,9 @@ import {
 import { getPosition } from '../data/positions.js';
 import { getTeam } from '../data/teams.js';
 import { drawAvatar, drawField } from './avatar.js';
-import { portraitHTML, drawPortraitCanvas, npcPortraitHTML, npcIdentity } from './portraits.js';
+import { portraitHTML, drawPortraitCanvas, npcPortraitHTML, npcIdentity, npcFamilyPortraitHTML } from './portraits.js';
 import { pick, randInt, clamp } from '../core/rng.js';
-import { MAX_FRIENDS_PER_GAME } from '../core/npc.js';
+import { MAX_FRIENDS_PER_GAME, familyStatusText, resolveParents } from '../core/npc.js';
 
 const storage = window.localStorage;
 let state = null;
@@ -487,9 +487,10 @@ function financesHTML() {
 function relationsHTML() {
   const p = state.player;
   const ids = p.npcs.identities || {};
+  const parents = resolveParents(state);
   const friends = (p.npcs.friends?.length ? p.npcs.friends : (ids.friend ? [ids.friend] : [])).slice(0, MAX_FRIENDS_PER_GAME);
   const rows = [
-    { name: 'Tes parents', role: 'parents', v: p.relations.parents },
+    ...parents.map((parent) => ({ name: `${parent.gender === 'femme' ? 'Mère' : 'Père'} ${parent.name}`, role: 'parents', v: p.relations.parents, identity: parent })),
     { name: `Coach ${ids.coach?.name || p.npcs.coachName}`, role: 'coach', v: p.relations.coach },
     { name: `Agent ${ids.agent?.name || p.npcs.agentName}`, role: 'agent', v: p.relations.agent },
     { name: p.npcs.partnerName ? `❤ ${p.npcs.partnerName}` : 'Vie amoureuse (célibataire)', role: 'partner', v: p.relations.partner },
@@ -500,6 +501,7 @@ function relationsHTML() {
     <div class="card">
       <h3>Tes relations</h3>
       <p class="small muted">Ils se souviennent de tes choix. Une relation proche de -100 peut fermer des portes.</p>
+      <p class="small">${esc(familyStatusText(state))}</p>
       <p class="small muted">Tes ${friends.length} amis sont tirés au sort parmi les profils disponibles, avec un maximum de ${MAX_FRIENDS_PER_GAME} par partie.</p>
       ${rows.map((r) => `<div class="stat"><div class="row" style="gap:10px">${npcPortraitHTML(state, r.role, 38, r.identity)}<div class="grow"><div class="row spread"><span class="small">${esc(r.name)}</span><span class="small">${Math.round(r.v)}</span></div>${relBar(r.v)}</div></div></div>`).join('')}
     </div>
@@ -566,9 +568,11 @@ function eventHTML() {
   }
   const speakerPortrait = view.speaker.key === 'narrator'
     ? '<div style="width:52px;height:52px;border-radius:50%;background:var(--panel-2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">🏈</div>'
-    : view.speaker.key === 'self'
-      ? portraitHTML({ player: state.player, size: 52 })
-      : npcPortraitHTML(state, view.speaker.key, 52);
+    : view.speaker.key === 'parents'
+      ? npcFamilyPortraitHTML(state, 52)
+      : view.speaker.key === 'self'
+        ? portraitHTML({ player: state.player, size: 52 })
+        : npcPortraitHTML(state, view.speaker.key, 52);
   return `
     <div class="card speaker">
       <div class="row">

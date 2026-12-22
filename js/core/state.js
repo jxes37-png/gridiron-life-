@@ -1,6 +1,6 @@
 import { getCity, cityLabel } from '../data/cities.js';
 import { getOrigin } from '../data/names.js';
-import { buildIdentities, buildFriendIdentities, ensureIdentities } from './npc.js';
+import { buildIdentities, buildFriendIdentities, buildFamily, ensureIdentities, familyStatusText } from './npc.js';
 import { hashString, randInt, pick, clamp } from './rng.js';
 import { heightForAge, STAT_KEYS, STAT_LABELS, round1 } from './physical.js';
 
@@ -44,6 +44,8 @@ export function createInitialState(creation, meta = null) {
   const birthWeight = Math.round(14 * ((birthHeight / 100) ** 2) * 10) / 10;
   const identities = buildIdentities(tmp.rng.s, {});
   const familySeed = tmp.rng.s;
+  const family = buildFamily(familySeed);
+  identities.parents = family.parents[0];
   const friends = buildFriendIdentities(familySeed);
   if (friends.length) identities.friend = friends[0];
 
@@ -92,6 +94,8 @@ export function createInitialState(creation, meta = null) {
         partnerName: null,
         rivalName: identities.rival.name,
         identities,
+        parents: family.parents,
+        familyStatus: family.familyStatus,
         friends,
       },
       sponsors: [],
@@ -113,6 +117,7 @@ export function createInitialState(creation, meta = null) {
     offseasonQueue: [],
   };
   addHistory(state, `Naissance à ${cityLabel(city)}. Taille adulte visée : ${targetHeight} cm.`);
+  addHistory(state, familyStatusText(state));
   return state;
 }
 

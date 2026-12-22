@@ -77,6 +77,8 @@ test('sauvegarde / chargement avec un storage factice', () => {
   const loaded = loadGame(storage);
   assert.equal(loaded.player.finances.cash, 12345);
   assert.equal(loaded.player.firstName, 'Test');
+  assert.deepEqual(loaded.player.npcs.parents, state.player.npcs.parents);
+  assert.deepEqual(loaded.player.npcs.familyStatus, state.player.npcs.familyStatus);
 });
 
 test('match complet : simulation automatique jusqu’au résultat', () => {

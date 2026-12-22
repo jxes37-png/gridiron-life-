@@ -1,6 +1,6 @@
 import { PORTRAIT_FOLDERS, PORTRAIT_META } from '../data/portraits.generated.js';
 import { ORIGINS, FEMALE_FIRST, SKIN_TONES, getOrigin } from '../data/names.js';
-import { hashString, pick, randInt, shuffle } from './rng.js';
+import { hashString, pick, randInt, shuffle, chance } from './rng.js';
 
 export const NPC_ROLES = ['coach', 'agent', 'partner', 'rival', 'parents', 'doctor', 'media', 'sponsor', 'friend'];
 export const MAX_FRIENDS_PER_GAME = 7;
@@ -133,6 +133,51 @@ export function buildFriendIdentities(seed, count = MAX_FRIENDS_PER_GAME) {
     .map((entry, index) => buildIdentity('friend', hashString(`${seed}:${entry.file || entry.fiche}:${index}`), null, [entry]));
 }
 
+export function buildParentPool(seed) {
+  return roleEntries('parents').map((entry) => buildIdentity('parents', hashString(`${seed}:${entry.file || entry.fiche}`), null, [entry]));
+}
+
+export function buildFamily(seed) {
+  const tmp = { rng: { s: hashString(`family:${seed}`) } };
+  const pool = shuffle(tmp, buildParentPool(seed));
+  const father = pool.find((parent) => parent.gender === 'homme');
+  const mother = pool.find((parent) => parent.gender === 'femme');
+  if (!father || !mother) {
+    const parent = pool[0] || buildIdentity('parents', seed, null, []);
+    return { parents: [parent], familyStatus: { type: 'monoparental', reason: 'divorce', absentParent: null } };
+  }
+  if (chance(tmp, 0.2)) {
+    const fatherPresent = chance(tmp, 0.5);
+    const present = fatherPresent ? father : mother;
+    const absent = fatherPresent ? mother : father;
+    const reason = chance(tmp, 0.5) ? 'divorce' : 'deces';
+    return {
+      parents: [present],
+      familyStatus: { type: 'monoparental', reason, absentParent: { name: absent.name, gender: absent.gender } },
+    };
+  }
+  return { parents: [father, mother], familyStatus: { type: 'couple', reason: null, absentParent: null } };
+}
+
+function ensureFamily(state) {
+  const npcs = state.player.npcs;
+  const seed = state.familySeed ?? state.rng.s;
+  if (!Array.isArray(npcs.parents) || !npcs.parents.length || !npcs.familyStatus) {
+    const existing = npcs.identities?.parents;
+    const generated = buildFamily(seed);
+    if (existing && (!Array.isArray(npcs.parents) || !npcs.parents.length)) {
+      const complement = buildParentPool(seed).find((parent) => parent.gender !== existing.gender);
+      npcs.parents = complement ? [existing, complement] : [existing];
+      npcs.familyStatus = complement ? { type: 'couple', reason: null, absentParent: null } : generated.familyStatus;
+    } else {
+      npcs.parents = generated.parents;
+      npcs.familyStatus = generated.familyStatus;
+    }
+  }
+  npcs.parents = npcs.parents.slice(0, 2);
+  npcs.identities.parents = npcs.parents[0];
+}
+
 export function ensureIdentities(state) {
   const p = state.player;
   if (!p.npcs.identities) {
@@ -150,12 +195,18 @@ export function ensureIdentities(state) {
   if (!Array.isArray(p.npcs.friends) || !p.npcs.friends.length) p.npcs.friends = buildFriendIdentities(state.familySeed ?? state.rng.s);
   p.npcs.friends = p.npcs.friends.slice(0, MAX_FRIENDS_PER_GAME);
   if (p.npcs.friends.length) p.npcs.identities.friend = p.npcs.friends[0];
+  ensureFamily(state);
 }
 
 export function partnerForPlayer(state) {
   const p = state.player;
   const all = roleEntries('partner');
-  const eligible = all.filter((e) => (e.meta?.minPlayerAge || 0) <= p.age);
+  const parents = p.npcs.parents?.length ? p.npcs.parents : (p.npcs.identities?.parents ? [p.npcs.identities.parents] : []);
+  const taliaRelated = parents.some((parent) => (parent.photoFile || '').startsWith('parent_4'));
+  const eligible = all.filter((entry) => {
+    const base = entry.file || entry.fiche || '';
+    return (entry.meta?.minPlayerAge || 0) <= p.age && !(taliaRelated && base.startsWith('partner_1'));
+  });
   const pool = eligible.length ? eligible : [{ file: null, url: null, meta: { ageMode: 'joueur' } }];
   const identity = buildIdentity('partner', state.rng.s, null, pool);
   p.npcs.identities.partner = identity;
@@ -174,6 +225,41 @@ export function resolveTokens(state, text) {
   return text
     .replaceAll('{agent1}', ficheName(state, 'agent', 'agent_1'))
     .replaceAll('{partner1}', ficheName(state, 'partner', 'partner_1'));
+}
+
+export function resolveParents(state) {
+  const npcs = state.player.npcs;
+  const parents = npcs.parents?.length ? npcs.parents : (npcs.identities?.parents ? [npcs.identities.parents] : []);
+  return parents.map((parent) => resolveIdentityData(state, parent));
+}
+
+function parentLabel(gender) {
+  return gender === 'femme' ? 'ta mère' : 'ton père';
+}
+
+export function familyStatusText(state) {
+  const npcs = state.player.npcs;
+  const parents = npcs.parents?.length ? npcs.parents : (npcs.identities?.parents ? [npcs.identities.parents] : []);
+  const status = npcs.familyStatus;
+  if (status?.type === 'monoparental') {
+    const present = parents[0];
+    if (!present) return 'Foyer monoparental.';
+    const absent = status.absentParent;
+    const absentLabel = absent ? parentLabel(absent.gender) : 'ton autre parent';
+    const absentName = absent ? ` ${absent.name}` : '';
+    if (status.reason === 'deces') {
+      const deceased = absent?.gender === 'femme' ? 'décédée' : 'décédé';
+      return `Foyer monoparental : ${absentLabel}${absentName} est ${deceased}. Tu vis avec ${parentLabel(present.gender)} ${present.name}.`;
+    }
+    return `Foyer monoparental après le divorce de tes parents. Tu vis avec ${parentLabel(present.gender)} ${present.name} ; ${absentLabel}${absentName} ne vit plus au foyer.`;
+  }
+  if (parents.length > 1) {
+    const father = parents.find((parent) => parent.gender === 'homme');
+    const mother = parents.find((parent) => parent.gender === 'femme');
+    return `Tu vis avec tes deux parents : ${father ? `${father.name} (père)` : 'un père'} et ${mother ? `${mother.name} (mère)` : 'une mère'}.`;
+  }
+  if (parents.length === 1) return `Tu vis avec ${parentLabel(parents[0].gender)} ${parents[0].name}.`;
+  return 'Ta situation familiale est encore incertaine.';
 }
 
 export function resolveIdentityData(state, id) {

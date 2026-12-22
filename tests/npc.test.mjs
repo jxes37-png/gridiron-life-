@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity, resolveIdentityData, partnerForPlayer, roleEntries, MAX_FRIENDS_PER_GAME,
+  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity, resolveIdentityData, resolveParents, partnerForPlayer, roleEntries, MAX_FRIENDS_PER_GAME, familyStatusText,
 } from '../js/core/npc.js';
 import { FEMALE_FIRST } from '../js/data/names.js';
 import { createInitialState, updateDerived } from '../js/core/state.js';
@@ -275,4 +275,68 @@ test('migration des amis : ancienne sauvegarde et maximum de sept', () => {
   state.player.npcs.friends = [...state.player.npcs.friends, ...state.player.npcs.friends];
   updateDerived(state);
   assert.equal(state.player.npcs.friends.length, MAX_FRIENDS_PER_GAME);
+});
+
+test('foyer : deux parents homme/femme ou un parent seul avec une raison stable', () => {
+  const types = new Set();
+  const reasons = new Set();
+  const presentGenders = new Set();
+  for (let seed = 1; seed <= 30; seed++) {
+    const state = createInitialState({ firstName: 'A', lastName: 'B', seed });
+    const npcs = state.player.npcs;
+    const parents = npcs.parents;
+    const status = npcs.familyStatus;
+    const text = familyStatusText(state);
+    assert.ok(parents.length >= 1 && parents.length <= 2);
+    assert.equal(npcs.identities.parents.name, parents[0].name);
+    assert.equal(resolveParents(state).length, parents.length);
+    assert.ok(state.player.history.some((entry) => entry.text === text), 'situation familiale absente de l’historique');
+    types.add(status.type);
+    if (status.type === 'couple') {
+      assert.equal(parents.length, 2);
+      assert.deepEqual(parents.map((parent) => parent.gender).sort(), ['femme', 'homme']);
+      assert.ok(parents.every((parent) => text.includes(parent.name)));
+    } else {
+      assert.equal(parents.length, 1);
+      assert.ok(['divorce', 'deces'].includes(status.reason));
+      assert.ok(status.absentParent?.name);
+      assert.notEqual(status.absentParent.gender, parents[0].gender);
+      assert.ok(text.includes('Foyer monoparental'));
+      assert.ok(text.includes(status.absentParent.name));
+      assert.ok(text.includes(status.reason === 'deces' ? 'décédé' : 'divorce'));
+      reasons.add(status.reason);
+      presentGenders.add(parents[0].gender);
+    }
+    const before = JSON.stringify({ parents, status });
+    state.rng.s += 999;
+    updateDerived(state);
+    assert.equal(JSON.stringify({ parents: npcs.parents, status: npcs.familyStatus }), before, 'foyer stable pendant la partie');
+  }
+  assert.deepEqual([...types].sort(), ['couple', 'monoparental']);
+  assert.deepEqual([...reasons].sort(), ['deces', 'divorce']);
+  assert.deepEqual([...presentGenders].sort(), ['femme', 'homme']);
+});
+
+test('migration famille : parent existant conservé et second parent ajouté', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 5 });
+  const existing = state.player.npcs.identities.parents;
+  delete state.player.npcs.parents;
+  delete state.player.npcs.familyStatus;
+  updateDerived(state);
+  assert.equal(state.player.npcs.parents[0].name, existing.name);
+  assert.equal(state.player.npcs.parents.length, 2);
+  assert.notEqual(state.player.npcs.parents[0].gender, state.player.npcs.parents[1].gender);
+  assert.equal(state.player.npcs.familyStatus.type, 'couple');
+});
+
+test('cohérence familiale : Talia exclue des partenaires si la parent 4 est la mère du joueur', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 2 });
+  const parent4 = buildIdentity('parents', 123, null, roleEntries('parents').filter((entry) => entry.file === 'parent_4.jpg'));
+  state.player.npcs.parents = [parent4];
+  state.player.npcs.identities.parents = parent4;
+  state.player.age = 20;
+  for (let i = 0; i < 20; i++) {
+    state.rng.s += 97;
+    assert.notEqual(partnerForPlayer(state).name, 'Talia Kibasawa');
+  }
 });

@@ -1,5 +1,5 @@
 import { chance, pick, pickWeighted, randInt, rand, clamp, shuffle } from '../core/rng.js';
-import { resolveIdentity, partnerForPlayer } from '../core/npc.js';
+import { resolveIdentity, resolveParents, partnerForPlayer, familyStatusText } from '../core/npc.js';
 import { effectiveStat, overall, idealBMIRange, bmi } from '../core/physical.js';
 import { age, addHistory, applyEffects, fullName } from '../core/state.js';
 import { eligiblePositions, getPosition } from './positions.js';
@@ -15,7 +15,7 @@ import {
 
 const SPEAKERS = {
   coach: (s) => ({ name: s.player.npcs.coachName, role: 'Coach', key: 'coach' }),
-  parents: () => ({ name: 'Tes parents', role: 'Famille', key: 'parents' }),
+  parents: (s) => ({ name: resolveParents(s).map((parent) => parent.name).join(' & ') || 'Ta famille', role: 'Famille', key: 'parents' }),
   agent: (s) => ({ name: s.player.npcs.agentName, role: 'Agent', key: 'agent' }),
   partner: (s) => ({ name: s.player.npcs.partnerName || 'Ta partenaire', role: 'Relation', key: 'partner' }),
   rival: (s) => ({ name: s.player.npcs.rivalName, role: 'Rival', key: 'rival' }),
@@ -31,17 +31,17 @@ const STATIC_MAP = {};
 const def = (o) => { STATIC.push(o); STATIC_MAP[o.id] = o; return o; };
 
 def({ id: 'child_sport', stages: ['childhood'], speaker: 'parents', title: 'Premiers pas sportifs',
-  text: 'À 5 ans, tes parents hésitent : quel sport te faire découvrir ?',
+  text: 'À 5 ans, ta famille hésite : quel sport te faire découvrir ?',
   options: [
-    { label: 'Football américain (flag)', hint: 'Potentiel +, moral +', effects: { potential: 4, morale: 5, flag: 'footballEarly' }, text: 'Dès le premier match de flag football, tu es accro. Tes parents sourient : ils ont créé un monstre.' },
+    { label: 'Football américain (flag)', hint: 'Potentiel +, moral +', effects: { potential: 4, morale: 5, flag: 'footballEarly' }, text: 'Dès le premier match de flag football, tu es accro. Ta famille sourit : elle a créé un monstre.' },
     { label: 'Football (soccer)', hint: 'Agilité +, endurance +', effects: { stats: { agility: 2, endurance: 2 } }, text: 'Tu develops des appuis felins. Peut-être utile, un jour, sur un terrain de foot US.' },
     { label: 'Rien, reste à la maison', hint: 'Moral +, QI Foot + (jeux vidéo)', effects: { morale: 6, stats: { footballIQ: 1 }, weight: 0.4 }, text: 'Manette en main, tu regardes des matchs à la TV. Tu comprends déjà les couvertures défensives.' },
   ] });
 
 def({ id: 'child_family', stages: ['childhood'], speaker: 'parents', title: 'Situation familiale',
-  text: 'La vie à la maison n’est pas toujours simple. Comment grandis-tu ?',
+  text: (s) => `${familyStatusText(s)}\n\nLa vie à la maison n’est pas toujours simple. Comment grandis-tu ?`,
   options: [
-    { label: 'Famille soudée et présente', hint: 'Relations parents +, moral +', effects: { rel: { parents: 15 }, morale: 8, flag: 'familySupport' }, text: 'Tes parents assistent à chacun de tes matchs, même sous la pluie.' },
+    { label: 'Famille soudée et présente', hint: 'Relations parents +, moral +', effects: { rel: { parents: 15 }, morale: 8, flag: 'familySupport' }, text: 'Ta famille assiste à chacun de tes matchs, même sous la pluie.' },
     { label: 'Famille stricte', hint: 'Sang-froid +, QI Foot +', effects: { stats: { composure: 2, footballIQ: 2 }, rel: { parents: -5 } }, text: 'Des règles strictes, des devoirs d’abord. Tu deviens discipliné.' },
     { label: 'Famille qui galère financièrement', hint: 'Argent +, mental +', effects: { cash: -50, stats: { composure: 3 }, flag: 'toughStart' }, text: 'Tu apprends tôt la valeur d’un dollar et la faim de réussir.' },
   ] });
@@ -64,7 +64,7 @@ def({ id: 'child_rolemodel', stages: ['childhood'], speaker: 'narrator', title: 
 def({ id: 'child_food', stages: ['childhood'], speaker: 'parents', title: 'Habitudes alimentaires',
   text: 'À table, tes habitudes se forment. Elles te suivront longtemps.',
   options: [
-    { label: 'Bien manger, comme papa', hint: 'Santé +', effects: { health: 5, flag: 'goodDiet' }, text: 'Légumes, protéines, eau. Ton corps te remerciera.' },
+    { label: 'Bien manger, comme à la maison', hint: 'Santé +', effects: { health: 5, flag: 'goodDiet' }, text: 'Légumes, protéines, eau. Ton corps te remerciera.' },
     { label: 'Fast-food et sodas', hint: 'Moral +, poids +, métabolisme lent', effects: { morale: 4, weight: 0.6, flag: 'junkfoodKid' }, text: 'Burger-frites tous les vendredis. Delicious… et collant.' },
   ] });
 
@@ -100,10 +100,10 @@ def({ id: 'junior_teammate', stages: ['junior'], speaker: 'self', title: 'Un co�
   ] });
 
 def({ id: 'junior_grades', stages: ['junior'], speaker: 'parents', title: 'Bulletins et entraînements',
-  text: 'Tes notes baissent. Tes parents menacent de te retirer du football.',
+  text: 'Tes notes baissent. Ta famille menace de te retirer du football.',
   options: [
     { label: 'Assurer à l’école', hint: 'QI Foot +, relations +', effects: { stats: { footballIQ: 2 }, rel: { parents: 8 }, flag: 'goodStudent' }, text: 'Tu redresses la barre. Football ET études, c’est possible.' },
-    { label: 'Négliger l’école', hint: 'Entraînement +, relations -', effects: { stats: { strength: 1, speed: 1 }, rel: { parents: -12 }, morale: -3 }, text: 'Tu choisies le terrain. Tes parents sont déçus.' },
+    { label: 'Négliger l’école', hint: 'Entraînement +, relations -', effects: { stats: { strength: 1, speed: 1 }, rel: { parents: -12 }, morale: -3 }, text: 'Tu choisies le terrain. Ta famille est déçue.' },
   ] });
 
 def({ id: 'junior_video_game', stages: ['junior'], speaker: 'narrator', title: 'Soirée jeu vidéo',
@@ -114,10 +114,10 @@ def({ id: 'junior_video_game', stages: ['junior'], speaker: 'narrator', title: '
   ] });
 
 def({ id: 'junior_parent_pressure', stages: ['junior'], speaker: 'parents', title: 'Pression parentale',
-  text: 'Ton père rêve de te voir en NFL. Il en parle… beaucoup.',
+  text: 'Ta famille rêve de te voir en NFL. Elle en parle… beaucoup.',
   options: [
     { label: 'Utiliser ça comme motivation', hint: 'Potentiel +, moral -', effects: { potential: 3, morale: -4, rel: { parents: 5 } }, text: 'La pression forge les diamants. Toi, tu forkies.' },
-    { label: 'Lui fixer des limites', hint: 'Sang-froid +, relations -', effects: { stats: { composure: 2 }, rel: { parents: -8 }, morale: 4 }, text: 'Tu lui dis calmement que c’est TA carrière. Il reflechit.' },
+    { label: 'Poser des limites', hint: 'Sang-froid +, relations -', effects: { stats: { composure: 2 }, rel: { parents: -8 }, morale: 4 }, text: 'Tu dis calmement que c’est TA carrière. Ta famille réfléchit.' },
   ] });
 
 def({ id: 'middle_puberty', stages: ['middle'], speaker: 'doctor', title: 'Puberté et morphologie',
@@ -235,9 +235,9 @@ def({ id: 'hs_tattoo_first', stages: ['high'], speaker: 'parents', title: 'Envie
   options: [
     { label: 'Petit tatouage discret (150 $)', hint: 'Charisme +, parents -', cond: (s) => s.player.finances.cash >= 150 && s.player.age >= 16, run: (s) => {
       s.player.appearance.tattoo = { motif: pick(s, TATTOOS.filter((t) => t.id !== 'aucun')).id, zone: 'bras-droit' };
-      return { text: 'Un petit motif sur le bras. Tes parents font la tête, tes coéquipiers valider.', effects: { cash: -150, stats: { charisma: 2 }, rel: { parents: -6 } } };
+      return { text: 'Un petit motif sur le bras. Ta famille fait la tête, tes coéquipiers valider.', effects: { cash: -150, stats: { charisma: 2 }, rel: { parents: -6 } } };
     } },
-    { label: 'Attendre d’être majeur', hint: 'Sagesse +', effects: { stats: { composure: 1 }, rel: { parents: 5 } }, text: 'Tu patientes. Tes parents te remercient en silence.' },
+    { label: 'Attendre d’être majeur', hint: 'Sagesse +', effects: { stats: { composure: 1 }, rel: { parents: 5 } }, text: 'Tu patientes. Ta famille te remercie en silence.' },
   ] });
 
 def({ id: 'hs_job', stages: ['high'], speaker: 'parents', title: 'Un job à mi-temps',
@@ -395,10 +395,10 @@ def({ id: 'nfl_weight', stages: ['nfl'], speaker: 'doctor', title: 'Bilan médic
   ] });
 
 def({ id: 'nfl_family', stages: ['nfl'], speaker: 'parents', title: 'Retour au pays',
-  text: 'Tes parents veulent te voir jouer « pour de vrai » dans ton stade d’enfance.',
+  text: 'Ta famille veut te voir jouer « pour de vrai » dans ton stade d’enfance.',
   options: [
     { label: 'Organiser un match caritatif au pays', hint: 'Argent -, réputation +, famille +', effects: { cash: -30000, stats: { reputation: 5 }, rel: { parents: 15, friends: 8 }, morale: 10 }, text: 'Le stade de ton enfance est plein. Cercle bouclé, larmes incluses.' },
-    { label: 'Rester concentré sur la saison', hint: 'Foot +, famille -', effects: { stats: { footballIQ: 1 }, rel: { parents: -10 }, morale: -3 }, text: 'Ta famille comprend, mais ton père garde le silence.' },
+    { label: 'Rester concentré sur la saison', hint: 'Foot +, famille -', effects: { stats: { footballIQ: 1 }, rel: { parents: -10 }, morale: -3 }, text: 'Ta famille comprend, même si elle garde le silence.' },
   ] });
 
 def({ id: 'nfl_marriage', stages: ['nfl'], speaker: 'partner', title: 'Une grande décision',
