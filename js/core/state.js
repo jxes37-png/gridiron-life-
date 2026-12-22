@@ -1,5 +1,6 @@
 import { getCity, cityLabel } from '../data/cities.js';
-import { getOrigin, NPC_FIRST, NPC_LAST } from '../data/names.js';
+import { getOrigin } from '../data/names.js';
+import { buildIdentities, ensureIdentities } from './npc.js';
 import { hashString, randInt, pick, clamp } from './rng.js';
 import { heightForAge, STAT_KEYS, STAT_LABELS, round1 } from './physical.js';
 
@@ -41,6 +42,7 @@ export function createInitialState(creation, meta = null) {
   for (const k of STAT_KEYS) stats[k] = randInt(tmp, 3, 8);
   const birthHeight = heightForAge(targetHeight, 0);
   const birthWeight = Math.round(14 * ((birthHeight / 100) ** 2) * 10) / 10;
+  const identities = buildIdentities(tmp.rng.s, {});
 
   const state = {
     version: 1,
@@ -81,10 +83,11 @@ export function createInitialState(creation, meta = null) {
       finances: { cash: 100, debt: 0, investments: 0, lifestyle: 'standard' },
       relations: { parents: 60, coach: 0, agent: 0, partner: 0, rival: 0, friends: 50 },
       npcs: {
-        coachName: `${pick(tmp, NPC_FIRST)} ${pick(tmp, NPC_LAST)}`,
-        agentName: `${pick(tmp, NPC_FIRST)} ${pick(tmp, NPC_LAST)}`,
+        coachName: identities.coach.name,
+        agentName: identities.agent.name,
         partnerName: null,
-        rivalName: `${pick(tmp, NPC_FIRST)} ${pick(tmp, NPC_LAST)}`,
+        rivalName: identities.rival.name,
+        identities,
       },
       sponsors: [],
       offers: [],
@@ -100,6 +103,7 @@ export function createInitialState(creation, meta = null) {
     },
     pendingEvent: null,
     pendingResult: null,
+    introReturnNext: null,
     match: null,
     offseasonQueue: [],
   };
@@ -110,6 +114,7 @@ export function createInitialState(creation, meta = null) {
 export function updateDerived(state) {
   const p = state.player;
   if (!p.portrait) p.portrait = { type: 'avatar', photoDataUrl: null };
+  ensureIdentities(state);
   p.age = age(state);
   if (p.age < 25) p.heightCm = heightForAge(p.targetHeightCm, p.age);
 }

@@ -91,6 +91,7 @@ tests/                Tests unitaires, simulations et outils d'équilibrage (Nod
 
 ## Versions
 
+- **v0.4.0** (tag Git `v0.4.0`) : **fiches d’identité attachées aux photos** (`genre`, `age`, `ethnie`, `carnation`, `description` dans un `.json` à côté de l’image). Les PNJ **héritent de l’identité de leur photo** (âge, genre, origine, prénom adapté, portrait vectoriel de secours assorti) et ont une **carte de première rencontre** avec grand portrait et description. Nouvelles origines et prénoms féminins, dont l’origine **antillaise/caribéenne**.
 - **v0.3.0** (tag Git `v0.3.0`) : photo de profil au choix pour le joueur, portraits circulaires dans toute l’UI, portraits vectoriels uniques par PNJ et banque de photos PNJ par dossiers de rôles (intégrées au fichier autonome via `npm run build`).
 - **v0.2.0** (tag Git `v0.2.0`) : **avatar 2D vectoriel style BitLife** — fini le pixel-art : visage lissé avec dégradés, yeux et expressions qui suivent le moral, coiffures et barbes en courbes, tatouages vectoriels (dont le nom de ta ville), costume avec cravate, rides et cheveux gris avec l’âge, bandage en cas de blessure.
 - **v0.1.0** (tag Git `v0.1.0`) : MVP jouable, avatar pixel-art, fichier autonome. Code préservé définitivement via ce tag.

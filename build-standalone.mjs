@@ -11,6 +11,7 @@ const MODULES = [
   'js/data/cities.js',
   'js/data/names.js',
   'js/data/portraits.generated.js',
+  'js/core/npc.js',
   'js/core/state.js',
   'js/core/career.js',
   'js/core/match.js',
@@ -27,7 +28,8 @@ const IMAGE_EXT = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/
 export function scanPortraits(absDir, publicPrefix = 'assets/portraits') {
   const folders = {};
   const data = {};
-  if (!existsSync(absDir)) return { folders, data };
+  const meta = {};
+  if (!existsSync(absDir)) return { folders, data, meta };
   for (const role of readdirSync(absDir, { withFileTypes: true })) {
     if (!role.isDirectory()) continue;
     const files = readdirSync(join(absDir, role.name))
@@ -36,8 +38,18 @@ export function scanPortraits(absDir, publicPrefix = 'assets/portraits') {
     if (!files.length) continue;
     folders[role.name] = files.map((f) => `${publicPrefix}/${role.name}/${f}`);
     data[role.name] = files.map((f) => `data:${IMAGE_EXT[extname(f).toLowerCase()]};base64,${readFileSync(join(absDir, role.name, f)).toString('base64')}`);
+    meta[role.name] = {};
+    for (const f of files) {
+      const sidecar = join(absDir, role.name, f.replace(/\.[^.]+$/, '.json'));
+      if (!existsSync(sidecar)) continue;
+      try {
+        meta[role.name][f] = JSON.parse(readFileSync(sidecar, 'utf8'));
+      } catch {
+        meta[role.name][f] = {};
+      }
+    }
   }
-  return { folders, data };
+  return { folders, data, meta };
 }
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -53,8 +65,8 @@ function transform(src, name) {
 
 export function buildStandalone() {
   const assetsDir = fileURLToPath(new URL('assets/portraits', import.meta.url));
-  const { folders, data } = scanPortraits(assetsDir);
-  writeFileSync(new URL('js/data/portraits.generated.js', import.meta.url), `export const PORTRAIT_FOLDERS = ${JSON.stringify(folders, null, 2)};\n`);
+  const { folders, data, meta } = scanPortraits(assetsDir);
+  writeFileSync(new URL('js/data/portraits.generated.js', import.meta.url), `export const PORTRAIT_FOLDERS = ${JSON.stringify(folders, null, 2)};\nexport const PORTRAIT_META = ${JSON.stringify(meta, null, 2)};\n`);
 
   const declared = new Map();
   const parts = MODULES.map((path) => {

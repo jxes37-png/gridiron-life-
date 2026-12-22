@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { scanPortraits } from '../build-standalone.mjs';
-import { photoUrl, npcFakePlayer, portraitHTML, drawPortraitCanvas } from '../js/ui/portraits.js';
+import { photoUrl, npcFakePlayer, portraitHTML, npcPortraitHTML, drawPortraitCanvas } from '../js/ui/portraits.js';
 import { createInitialState, updateDerived } from '../js/core/state.js';
 
 test('scanPortraits : dossiers par rôle et data URLs', () => {
@@ -12,24 +12,29 @@ test('scanPortraits : dossiers par rôle et data URLs', () => {
   mkdirSync(join(dir, 'coach'));
   mkdirSync(join(dir, 'agent'));
   writeFileSync(join(dir, 'coach', 'a.png'), Buffer.from([137, 80, 78, 71]));
+  writeFileSync(join(dir, 'coach', 'a.json'), JSON.stringify({ genre: 'femme', age: 35, ethnie: 'antillaise-americaine', carnation: 'ébène', description: 'Test' }));
   writeFileSync(join(dir, 'coach', 'ignore.txt'), 'x');
   writeFileSync(join(dir, 'agent', 'b.jpg'), Buffer.from([255, 216, 255]));
-  const { folders, data } = scanPortraits(dir);
+  const { folders, data, meta } = scanPortraits(dir);
   assert.deepEqual(folders.coach, ['assets/portraits/coach/a.png']);
   assert.deepEqual(folders.agent, ['assets/portraits/agent/b.jpg']);
   assert.ok(data.coach[0].startsWith('data:image/png;base64,'));
   assert.ok(data.agent[0].startsWith('data:image/jpeg;base64,'));
+  assert.equal(meta.coach['a.png'].age, 35);
+  assert.equal(meta.coach['a.png'].genre, 'femme');
   assert.deepEqual(scanPortraits(join(dir, 'inexistant')).folders, {});
   rmSync(dir, { recursive: true, force: true });
 });
 
 test('PNJ vectoriel déterministe et varié', () => {
-  const a = npcFakePlayer('Rick Malone', 'coach');
-  const b = npcFakePlayer('Rick Malone', 'coach');
+  const a = npcFakePlayer({ name: 'Rick Malone', role: 'coach', gender: 'homme', age: 50, skinTone: 'foncee' });
+  const b = npcFakePlayer({ name: 'Rick Malone', role: 'coach', gender: 'homme', age: 50, skinTone: 'foncee' });
   assert.deepEqual(a, b);
-  const c = npcFakePlayer('Sofia Vega', 'partner');
+  const c = npcFakePlayer({ name: 'Sofia Vega', role: 'partner', gender: 'femme', age: 30, skinTone: 'claire' });
   assert.notDeepEqual(a.appearance, c.appearance);
-  assert.ok(a.heightCm >= 166 && a.heightCm <= 198);
+  assert.equal(c.appearance.beard, 'aucune');
+  assert.equal(a.skinTone, 'foncee');
+  assert.equal(c.skinTone, 'claire');
   assert.equal(photoUrl('coach', 'Rick Malone'), null);
 });
 
@@ -39,7 +44,7 @@ test('portraitHTML : photo joueur, avatar joueur et PNJ', () => {
   state.player.portrait = { type: 'photo', photoDataUrl: 'data:image/jpeg;base64,XXXX' };
   const photoHtml = portraitHTML({ player: state.player, size: 40 });
   assert.ok(photoHtml.includes('<img') && photoHtml.includes('data:image/jpeg;base64,XXXX'));
-  const npcHtml = portraitHTML({ name: 'Rick Malone', role: 'coach', size: 40 });
+  const npcHtml = npcPortraitHTML(state, 'coach', 40);
   assert.ok(npcHtml.includes('data-portrait="npc"') || npcHtml.includes('<img'));
 });
 

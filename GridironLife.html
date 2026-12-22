@@ -584,7 +584,22 @@ const ORIGINS = [
     first: ['Jordan', 'Cameron', 'Riley', 'Morgan', 'Avery', 'Quinn', 'Skyler', 'Rowan', 'Ellis', 'Sasha', 'Noa', 'Charlie'],
     last: ['Taylor', 'Morgan', 'Blake', 'Hayes', 'Ellis', 'Quinn', 'Reed', 'Parker', 'Lane', 'Boone', 'Cross', 'Monroe'],
   },
+  {
+    id: 'antillaise', label: 'Antillaise / Caribéenne',
+    first: ['Jean-Baptiste', 'Loïc', 'Wilfried', 'Yanick', 'Steeve', 'Darnel', 'Kévin', 'Rhuda'],
+    last: ['Joseph', 'Louis', 'Augustin', 'Belrose', 'Camille', 'Etienne', 'Fontaine', 'Gaspard'],
+  },
 ];
+
+const FEMALE_FIRST = {
+  'africain-americain': ['Aaliyah', 'Nia', 'Jada', 'Kyra', 'Simone', 'Imani', 'Zuri', 'Amara'],
+  caucasien: ['Emma', 'Olivia', 'Sophia', 'Chloe', 'Grace', 'Lily', 'Hannah', 'Megan'],
+  hispanique: ['Sofia', 'Valentina', 'Camila', 'Lucia', 'Elena', 'Mariana', 'Gabriela', 'Rosa'],
+  africain: ['Amina', 'Adaeze', 'Fatou', 'Kesi', 'Thandi', 'Ngozi', 'Aisha', 'Zainab'],
+  asiatique: ['Mei', 'Yuki', 'Hana', 'Priya', 'Aria', 'Lin', 'Suki', 'Anika'],
+  mixte: ['Riley', 'Quinn', 'Avery', 'Sasha', 'Noa', 'Charlie', 'Rowan', 'Ellis'],
+  antillaise: ['Aïssa', 'Solange', 'Marie-Line', 'Fatou', 'Adèle', 'Célestine', 'Joséphine', 'Manon'],
+};
 
 const getOrigin = (id) => ORIGINS.find((o) => o.id === id) || ORIGINS[0];
 
@@ -670,8 +685,109 @@ const ACCESSORIES = [
 
 // ==== js/data/portraits.generated.js ====
 const PORTRAIT_FOLDERS = {};
+const PORTRAIT_META = {};
+
+// ==== js/core/npc.js ====
+
+
+
+
+const NPC_ROLES = ['coach', 'agent', 'partner', 'rival', 'parents', 'doctor', 'media', 'sponsor', 'friend'];
+
+const ROLE_LABEL = {
+  coach: 'Coach', agent: 'Agent', partner: 'Partenaire', rival: 'Rival', parents: 'Parent',
+  doctor: 'Médecin', media: 'Journaliste', sponsor: 'Sponsor', friend: 'Ami',
+};
+
+function originFromEthnie(ethnie = '') {
+  const e = ethnie.toLowerCase();
+  if (/antil|carib|creole|créole/.test(e)) return 'antillaise';
+  if (/afro|africain|ébène|ebene|black|noir/.test(e)) return /afro/.test(e) ? 'africain-americain' : 'africain';
+  if (/caucas|blanc|europe|white/.test(e)) return 'caucasien';
+  if (/hispan|latino|latina|mexicain|espagnol/.test(e)) return 'hispanique';
+  if (/asiat|chinois|japon|indiens?|coréen/.test(e)) return 'asiatique';
+  if (/africain-americain/.test(e)) return 'africain-americain';
+  return 'mixte';
+}
+
+function skinFromCarnation(carnation = '') {
+  const c = carnation.toLowerCase();
+  if (/ébène|ebene|foncée|foncee|noire|dark/.test(c)) return 'foncee';
+  if (/brune|mate|mat\b/.test(c)) return 'brune';
+  if (/hâlée|halee|medium/.test(c)) return 'halee';
+  if (/porcelaine|pâle|pale/.test(c)) return 'porcelaine';
+  if (/claire|blanche|fair/.test(c)) return 'claire';
+  return 'medium';
+}
+
+function roleEntries(role) {
+  const files = PORTRAIT_FOLDERS[role] || [];
+  const meta = PORTRAIT_META[role] || {};
+  return files.map((url) => {
+    const file = url.split('/').pop();
+    return { file, url, meta: meta[file] || {} };
+  });
+}
+
+function generateName(originId, gender, tmp) {
+  const origin = getOrigin(originId);
+  const pool = gender === 'femme' ? (FEMALE_FIRST[originId] || origin.first) : origin.first;
+  return `${pick(tmp, pool).trim()} ${pick(tmp, origin.last).trim()}`;
+}
+
+function defaultDescription(role, gender, age, originId) {
+  const genre = gender === 'femme' ? 'Une femme' : 'Un homme';
+  const origin = getOrigin(originId).label.toLowerCase();
+  const job = { coach: 'entraîneur', agent: 'agent de joueurs', partner: 'partenaire', rival: 'rival sur les terrains', parents: 'parent', doctor: 'médecin du staff', media: 'journaliste', sponsor: 'représentant de marque', friend: 'ami de longue date' }[role] || role;
+  return `${genre} de ${age} ans, d’origine ${origin}, ${job}.`;
+}
+
+function buildIdentity(role, seed, existingName = null, entriesOverride = null) {
+  const tmp = { rng: { s: hashString(`${role}:${seed}`) } };
+  const entries = entriesOverride || roleEntries(role);
+  const entry = entries.length ? entries[hashString(`${role}:${seed}`) % entries.length] : null;
+  const meta = entry?.meta || {};
+  const gender = meta.genre === 'femme' ? 'femme' : meta.genre === 'homme' ? 'homme' : pick(tmp, ['homme', 'femme']);
+  const origin = meta.ethnie ? originFromEthnie(meta.ethnie) : pick(tmp, ORIGINS).id;
+  const age = meta.age || (role === 'parents' ? randInt(tmp, 45, 65) : role === 'coach' ? randInt(tmp, 40, 63) : randInt(tmp, 24, 50));
+  const skinTone = meta.carnation ? skinFromCarnation(meta.carnation) : pick(tmp, SKIN_TONES).id;
+  return {
+    role,
+    name: existingName || generateName(origin, gender, tmp),
+    gender,
+    age,
+    origin,
+    skinTone,
+    description: meta.description || defaultDescription(role, gender, age, origin),
+    photoFile: entry?.file || null,
+    hasCustomMeta: Boolean(entry && Object.keys(meta).length),
+  };
+}
+
+function buildIdentities(seed, existing = {}) {
+  const out = {};
+  for (const role of NPC_ROLES) out[role] = buildIdentity(role, seed, existing[role] || null);
+  return out;
+}
+
+function ensureIdentities(state) {
+  const p = state.player;
+  if (!p.npcs.identities) {
+    p.npcs.identities = buildIdentities(state.rng.s, {
+      coach: p.npcs.coachName, agent: p.npcs.agentName, partner: p.npcs.partnerName, rival: p.npcs.rivalName,
+    });
+  }
+  for (const role of NPC_ROLES) {
+    if (!p.npcs.identities[role]) p.npcs.identities[role] = buildIdentity(role, state.rng.s, null);
+  }
+  p.npcs.coachName = p.npcs.identities.coach.name;
+  p.npcs.agentName = p.npcs.identities.agent.name;
+  p.npcs.rivalName = p.npcs.identities.rival.name;
+  if (p.npcs.partnerName) p.npcs.identities.partner.name = p.npcs.partnerName;
+}
 
 // ==== js/core/state.js ====
+
 
 
 
@@ -715,6 +831,7 @@ function createInitialState(creation, meta = null) {
   for (const k of STAT_KEYS) stats[k] = randInt(tmp, 3, 8);
   const birthHeight = heightForAge(targetHeight, 0);
   const birthWeight = Math.round(14 * ((birthHeight / 100) ** 2) * 10) / 10;
+  const identities = buildIdentities(tmp.rng.s, {});
 
   const state = {
     version: 1,
@@ -755,10 +872,11 @@ function createInitialState(creation, meta = null) {
       finances: { cash: 100, debt: 0, investments: 0, lifestyle: 'standard' },
       relations: { parents: 60, coach: 0, agent: 0, partner: 0, rival: 0, friends: 50 },
       npcs: {
-        coachName: `${pick(tmp, NPC_FIRST)} ${pick(tmp, NPC_LAST)}`,
-        agentName: `${pick(tmp, NPC_FIRST)} ${pick(tmp, NPC_LAST)}`,
+        coachName: identities.coach.name,
+        agentName: identities.agent.name,
         partnerName: null,
-        rivalName: `${pick(tmp, NPC_FIRST)} ${pick(tmp, NPC_LAST)}`,
+        rivalName: identities.rival.name,
+        identities,
       },
       sponsors: [],
       offers: [],
@@ -774,6 +892,7 @@ function createInitialState(creation, meta = null) {
     },
     pendingEvent: null,
     pendingResult: null,
+    introReturnNext: null,
     match: null,
     offseasonQueue: [],
   };
@@ -784,6 +903,7 @@ function createInitialState(creation, meta = null) {
 function updateDerived(state) {
   const p = state.player;
   if (!p.portrait) p.portrait = { type: 'avatar', photoDataUrl: null };
+  ensureIdentities(state);
   p.age = age(state);
   if (p.age < 25) p.heightCm = heightForAge(p.targetHeightCm, p.age);
 }
@@ -1921,7 +2041,7 @@ def({ id: 'hs_rival_game', stages: ['high'], speaker: 'rival', title: 'Le match 
   ] });
 
 def({ id: 'hs_girlfriend', stages: ['high'], speaker: 'partner', title: 'Une relation sérieusement',
-  text: (s) => { if (!s.player.npcs.partnerName) s.player.npcs.partnerName = `${pick(s, NPC_FIRST)} ${pick(s, NPC_LAST)}`; return `${s.player.npcs.partnerName} veut que tu assayes à ses parents ce week-end.`; },
+  text: (s) => { if (!s.player.npcs.partnerName) s.player.npcs.partnerName = s.player.npcs.identities?.partner?.name || `${pick(s, NPC_FIRST)} ${pick(s, NPC_LAST)}`; return `${s.player.npcs.partnerName} veut que tu assayes à ses parents ce week-end.`; },
   options: [
     { label: 'Y aller et faire bonne impression', hint: 'Relation +, charisme +', effects: { rel: { partner: 12 }, stats: { charisma: 2 }, morale: 5 }, text: 'Ses parents t’apprécient. Ta relation se solidifie.' },
     { label: 'Préférer un stage de détection', hint: 'Réputation +, relation -', effects: { stats: { reputation: 3 }, rel: { partner: -12 }, potential: 1 }, text: 'Tu choisis le foot. Elle comprend, mais ça pince.' },
@@ -2394,6 +2514,23 @@ const DYNAMIC = {
     ],
   }),
 
+  npc_intro: (s) => {
+    const role = s.pendingEvent?.data?.role || 'coach';
+    const identity = s.player.npcs.identities?.[role] || { name: s.player.npcs.coachName, age: 45, description: '' };
+    const relKey = { coach: 'coach', agent: 'agent', partner: 'partner', rival: 'rival' }[role] || 'friends';
+    const roleLabel = { coach: 'ton coach', agent: 'ton agent', partner: 'ta partenaire', rival: 'ton rival' }[role] || 'une nouvelle rencontre';
+    const speakerKey = ['coach', 'agent', 'partner', 'rival'].includes(role) ? role : 'self';
+    return {
+      id: 'npc_intro', speaker: speakerKey, title: `Première rencontre : ${identity.name}`,
+      text: `${identity.name}, ${identity.age} ans.\n${identity.description || ''}\n\nC’est ${roleLabel}. Cette personne va compter dans ta vie.`,
+      options: [{
+        label: 'Faire connaissance', hint: 'Relation +5, moral +2',
+        effects: { rel: { [relKey]: 5 }, morale: 2 },
+        text: `Tu fais connaissance avec ${identity.name}. Le courant passe plutôt bien.`,
+      }],
+    };
+  },
+
   hof_vote: (s) => ({
     id: 'hof_vote', offseason: true, speaker: 'narrator', title: 'Vote du Hall of Fame',
     text: 'Cinq ans après ta retraite, le comité se prononce sur ton héritage.',
@@ -2443,6 +2580,7 @@ function getEventView(state) {
   const options = d.options.filter((o) => !o.cond || o.cond(state));
   return {
     id: d.id,
+    data: state.pendingEvent.data || null,
     title: typeof d.title === 'function' ? d.title(state) : d.title,
     text: typeof d.text === 'function' ? d.text(state) : d.text,
     speaker,
@@ -2489,6 +2627,7 @@ function resolveEventOption(state, optionIndex) {
   let next = 'match';
   if (p.stage === 'childhood') next = 'childhood';
   else if (d.offseason || state.offseasonQueue.length > 0) next = 'offseason';
+  if (d.id === 'npc_intro' && state.introReturnNext) { next = state.introReturnNext; state.introReturnNext = null; }
   if (p.legacy) next = 'end';
 
   state.pendingResult = { title: d.title, text, summary, next };
@@ -2571,6 +2710,7 @@ function beginJunior(state) {
   state.pendingEvent = null;
   state.pendingResult = null;
   state.phase = 'action';
+  maybeNpcIntro(state, 'action');
 }
 
 function applyAction(state, actionId) {
@@ -2611,9 +2751,28 @@ function applyAction(state, actionId) {
 const getEvent = (state) => getEventView(state);
 const resolveEvent = (state, optionIndex) => resolveEventOption(state, optionIndex);
 
+function maybeNpcIntro(state, returnNext = 'action') {
+  const p = state.player;
+  const f = p.flags;
+  if (p.legacy || returnNext === 'end') return false;
+  const sportStages = ['junior', 'middle', 'high', 'college', 'nfl'];
+  let role = null;
+  if (!f.intro_coach && sportStages.includes(p.stage)) role = 'coach';
+  else if (!f.intro_rival && ['middle', 'high', 'college', 'nfl'].includes(p.stage)) role = 'rival';
+  else if (!f.intro_agent && (f.hasAgent || f.declaredDraft || p.stage === 'nfl')) role = 'agent';
+  else if (!f.intro_partner && p.npcs.partnerName) role = 'partner';
+  if (!role) return false;
+  f[`intro_${role}`] = true;
+  state.introReturnNext = returnNext;
+  state.pendingEvent = { id: 'npc_intro', data: { role } };
+  state.phase = 'event';
+  return true;
+}
+
 function continueAfterResult(state) {
   const next = state.pendingResult?.next;
   state.pendingResult = null;
+  if (maybeNpcIntro(state, next || 'action')) return;
   switch (next) {
     case 'childhood': {
       state.childhoodStep += 1;
@@ -2850,6 +3009,7 @@ function finalizeNewYear(state) {
   state.pendingResult = null;
   state.match = null;
   state.phase = 'action';
+  maybeNpcIntro(state, 'action');
 }
 
 function invest(state, amount) {
@@ -3468,6 +3628,27 @@ const DATA = typeof PORTRAIT_DATA !== 'undefined' ? PORTRAIT_DATA : {};
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+function npcIdentity(state, role) {
+  const id = state.player.npcs.identities?.[role];
+  if (id) return id;
+  const fallbackName = {
+    coach: state.player.npcs.coachName,
+    agent: state.player.npcs.agentName,
+    partner: state.player.npcs.partnerName || 'Ta partenaire',
+    rival: state.player.npcs.rivalName,
+  }[role] || role;
+  return { role, name: fallbackName, age: 40, gender: 'homme', origin: 'mixte', skinTone: 'medium', description: '', photoFile: null };
+}
+
+function photoFor(identity) {
+  if (!identity?.photoFile) return null;
+  const files = PORTRAIT_FOLDERS[identity.role] || [];
+  const idx = files.findIndex((f) => f.split('/').pop() === identity.photoFile);
+  if (idx < 0) return null;
+  const data = DATA[identity.role] || [];
+  return data[idx] || files[idx];
+}
+
 function photoUrl(role, name) {
   if (!role || role === 'narrator' || role === 'self') return null;
   const data = DATA[role] || [];
@@ -3477,57 +3658,61 @@ function photoUrl(role, name) {
   return list[hashString(`${role}:${name}`) % list.length];
 }
 
-function npcFakePlayer(name, role) {
-  const tmp = { rng: { s: hashString(`${role}:${name || 'inconnu'}`) } };
-  const parts = String(name || 'Inconnu PNJ').trim().split(/\s+/);
-  const heightCm = randInt(tmp, 166, 198);
-  const age = role === 'parents' ? randInt(tmp, 48, 62) : role === 'coach' ? randInt(tmp, 42, 63) : randInt(tmp, 22, 45);
+function npcFakePlayer(identity) {
+  const id = typeof identity === 'string' ? { name: identity, role: 'friend' } : identity;
+  const tmp = { rng: { s: hashString(`${id.role}:${id.name}`) } };
+  const parts = String(id.name || 'Inconnu PNJ').trim().split(/\s+/);
+  const female = id.gender === 'femme';
+  const hairPool = female
+    ? ['long', 'tresses', 'afro', 'locks', 'court', 'buzz']
+    : ['court', 'buzz', 'afro', 'tresses', 'locks', 'mohawk', 'chauve'];
+  const heightCm = randInt(tmp, female ? 162 : 172, female ? 182 : 200);
   return {
     firstName: parts[0] || 'Inconnu',
     lastName: parts.slice(1).join(' ') || 'PNJ',
-    age,
+    age: id.age || 35,
     heightCm,
     weightKg: healthyWeight(heightCm, randInt(tmp, 20, 31)),
-    skinTone: pick(tmp, SKIN_TONES).id,
+    skinTone: id.skinTone || pick(tmp, SKIN_TONES).id,
     morale: 65,
     birthCityId: 'houston',
     position: null,
     team: null,
     injury: null,
     appearance: {
-      hairStyle: pick(tmp, HAIR_STYLES).id,
+      hairStyle: pick(tmp, hairPool),
       hairColor: pick(tmp, HAIR_COLORS.slice(0, 5)).id,
-      beard: pick(tmp, BEARDS).id,
+      beard: female ? 'aucune' : pick(tmp, BEARDS).id,
       tattoo: chance(tmp, 0.25) ? { motif: pick(tmp, TATTOOS.slice(1)).id, zone: 'bras-droit' } : null,
-      outfit: role === 'coach' ? 'sport' : role === 'agent' ? 'luxe' : pick(tmp, OUTFITS).id,
+      outfit: id.role === 'coach' ? 'sport' : id.role === 'agent' ? 'luxe' : pick(tmp, OUTFITS).id,
       accessory: pick(tmp, ACCESSORIES).id,
     },
   };
 }
 
-function portraitHTML({ player = null, name = '', role = '', size = 44, act = null, arg = '', jersey = false }) {
+function portraitHTML({ player, size = 44, act = null, arg = '', jersey = false }) {
   const attrs = act ? ` data-act="${escAttr(act)}" data-arg="${escAttr(arg)}"` : '';
-  const style = `width:${size}px;height:${size}px`;
-  let inner;
-  if (player) {
-    const photo = player.portrait?.type === 'photo' ? player.portrait.photoDataUrl : null;
-    inner = photo
-      ? `<img src="${photo}" alt="${escAttr(player.firstName)}" />`
-      : `<canvas data-portrait="player" data-jersey="${jersey ? 1 : 0}"></canvas>`;
-  } else {
-    const photo = photoUrl(role, name);
-    inner = photo
-      ? `<img src="${photo}" alt="${escAttr(name)}" />`
-      : `<canvas data-portrait="npc" data-name="${escAttr(name)}" data-role="${escAttr(role)}"></canvas>`;
-  }
-  return `<span class="portrait" style="${style}"${attrs}>${inner}</span>`;
+  const photo = player.portrait?.type === 'photo' ? player.portrait.photoDataUrl : null;
+  const inner = photo
+    ? `<img src="${photo}" alt="${escAttr(player.firstName)}" />`
+    : `<canvas data-portrait="player" data-jersey="${jersey ? 1 : 0}"></canvas>`;
+  return `<span class="portrait" style="width:${size}px;height:${size}px"${attrs}>${inner}</span>`;
+}
+
+function npcPortraitHTML(state, role, size = 44) {
+  const identity = npcIdentity(state, role);
+  const photo = photoFor(identity);
+  const inner = photo
+    ? `<img src="${photo}" alt="${escAttr(identity.name)}" />`
+    : `<canvas data-portrait="npc" data-role="${escAttr(role)}"></canvas>`;
+  return `<span class="portrait" style="width:${size}px;height:${size}px">${inner}</span>`;
 }
 
 function drawPortraitCanvas(canvas, state) {
   if (canvas.dataset.portrait === 'player') {
     drawAvatar(canvas, state.player, { jersey: canvas.dataset.jersey === '1' });
   } else {
-    drawAvatar(canvas, npcFakePlayer(canvas.dataset.name, canvas.dataset.role));
+    drawAvatar(canvas, npcFakePlayer(npcIdentity(state, canvas.dataset.role)));
   }
 }
 
@@ -4267,19 +4452,20 @@ function financesHTML() {
 
 function relationsHTML() {
   const p = state.player;
+  const ids = p.npcs.identities || {};
   const rows = [
-    { name: 'Tes parents', pn: 'Tes parents', role: 'parents', v: p.relations.parents },
-    { name: `Coach ${p.npcs.coachName}`, pn: p.npcs.coachName, role: 'coach', v: p.relations.coach },
-    { name: `Agent ${p.npcs.agentName}`, pn: p.npcs.agentName, role: 'agent', v: p.relations.agent },
-    { name: p.npcs.partnerName ? `❤ ${p.npcs.partnerName}` : 'Vie amoureuse (célibataire)', pn: p.npcs.partnerName || 'Célibataire', role: 'partner', v: p.relations.partner },
-    { name: `Rival ${p.npcs.rivalName}`, pn: p.npcs.rivalName, role: 'rival', v: p.relations.rival },
-    { name: 'Tes amis', pn: 'Tes amis', role: 'friend', v: p.relations.friends },
+    { name: 'Tes parents', role: 'parents', v: p.relations.parents },
+    { name: `Coach ${ids.coach?.name || p.npcs.coachName}`, role: 'coach', v: p.relations.coach },
+    { name: `Agent ${ids.agent?.name || p.npcs.agentName}`, role: 'agent', v: p.relations.agent },
+    { name: p.npcs.partnerName ? `❤ ${p.npcs.partnerName}` : 'Vie amoureuse (célibataire)', role: 'partner', v: p.relations.partner },
+    { name: `Rival ${ids.rival?.name || p.npcs.rivalName}`, role: 'rival', v: p.relations.rival },
+    { name: 'Tes amis', role: 'friend', v: p.relations.friends },
   ];
   return `
     <div class="card">
       <h3>Tes relations</h3>
       <p class="small muted">Ils se souviennent de tes choix. Une relation proche de -100 peut fermer des portes.</p>
-      ${rows.map((r) => `<div class="stat"><div class="row" style="gap:10px">${portraitHTML({ name: r.pn, role: r.role, size: 38 })}<div class="grow"><div class="row spread"><span class="small">${esc(r.name)}</span><span class="small">${Math.round(r.v)}</span></div>${relBar(r.v)}</div></div></div>`).join('')}
+      ${rows.map((r) => `<div class="stat"><div class="row" style="gap:10px">${npcPortraitHTML(state, r.role, 38)}<div class="grow"><div class="row spread"><span class="small">${esc(r.name)}</span><span class="small">${Math.round(r.v)}</span></div>${relBar(r.v)}</div></div></div>`).join('')}
     </div>
     <div class="card">
       <h3>Origines</h3>
@@ -4585,11 +4771,22 @@ function lookHTML() {
 function eventHTML() {
   const view = getEvent(state);
   if (!view) return '<div class="card">Événement inconnu.</div>';
+  if (view.id === 'npc_intro' && view.data?.role) {
+    const identity = npcIdentity(state, view.data.role);
+    return `
+      <div class="card speaker center">
+        <div class="avatar-wrap">${npcPortraitHTML(state, view.data.role, 120)}</div>
+        <h2>${esc(view.title)}</h2>
+        <p class="small muted">${identity.gender === 'femme' ? 'Femme' : 'Homme'} · ${identity.age} ans · ${esc(getOrigin(identity.origin).label)}</p>
+        <p>${nl2br(view.text)}</p>
+      </div>
+      ${view.options.map((o, i) => `<button class="btn" data-act="event-option" data-arg="${i}">${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`).join('')}`;
+  }
   const speakerPortrait = view.speaker.key === 'narrator'
     ? '<div style="width:52px;height:52px;border-radius:50%;background:var(--panel-2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">🏈</div>'
     : view.speaker.key === 'self'
       ? portraitHTML({ player: state.player, size: 52 })
-      : portraitHTML({ name: view.speaker.name, role: view.speaker.key, size: 52 });
+      : npcPortraitHTML(state, view.speaker.key, 52);
   return `
     <div class="card speaker">
       <div class="row">

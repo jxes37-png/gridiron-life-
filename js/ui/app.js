@@ -14,7 +14,7 @@ import {
 import { getPosition } from '../data/positions.js';
 import { getTeam } from '../data/teams.js';
 import { drawAvatar, drawField } from './avatar.js';
-import { portraitHTML, drawPortraitCanvas } from './portraits.js';
+import { portraitHTML, drawPortraitCanvas, npcPortraitHTML, npcIdentity } from './portraits.js';
 import { pick, randInt, clamp } from '../core/rng.js';
 
 const storage = window.localStorage;
@@ -485,19 +485,20 @@ function financesHTML() {
 
 function relationsHTML() {
   const p = state.player;
+  const ids = p.npcs.identities || {};
   const rows = [
-    { name: 'Tes parents', pn: 'Tes parents', role: 'parents', v: p.relations.parents },
-    { name: `Coach ${p.npcs.coachName}`, pn: p.npcs.coachName, role: 'coach', v: p.relations.coach },
-    { name: `Agent ${p.npcs.agentName}`, pn: p.npcs.agentName, role: 'agent', v: p.relations.agent },
-    { name: p.npcs.partnerName ? `❤ ${p.npcs.partnerName}` : 'Vie amoureuse (célibataire)', pn: p.npcs.partnerName || 'Célibataire', role: 'partner', v: p.relations.partner },
-    { name: `Rival ${p.npcs.rivalName}`, pn: p.npcs.rivalName, role: 'rival', v: p.relations.rival },
-    { name: 'Tes amis', pn: 'Tes amis', role: 'friend', v: p.relations.friends },
+    { name: 'Tes parents', role: 'parents', v: p.relations.parents },
+    { name: `Coach ${ids.coach?.name || p.npcs.coachName}`, role: 'coach', v: p.relations.coach },
+    { name: `Agent ${ids.agent?.name || p.npcs.agentName}`, role: 'agent', v: p.relations.agent },
+    { name: p.npcs.partnerName ? `❤ ${p.npcs.partnerName}` : 'Vie amoureuse (célibataire)', role: 'partner', v: p.relations.partner },
+    { name: `Rival ${ids.rival?.name || p.npcs.rivalName}`, role: 'rival', v: p.relations.rival },
+    { name: 'Tes amis', role: 'friend', v: p.relations.friends },
   ];
   return `
     <div class="card">
       <h3>Tes relations</h3>
       <p class="small muted">Ils se souviennent de tes choix. Une relation proche de -100 peut fermer des portes.</p>
-      ${rows.map((r) => `<div class="stat"><div class="row" style="gap:10px">${portraitHTML({ name: r.pn, role: r.role, size: 38 })}<div class="grow"><div class="row spread"><span class="small">${esc(r.name)}</span><span class="small">${Math.round(r.v)}</span></div>${relBar(r.v)}</div></div></div>`).join('')}
+      ${rows.map((r) => `<div class="stat"><div class="row" style="gap:10px">${npcPortraitHTML(state, r.role, 38)}<div class="grow"><div class="row spread"><span class="small">${esc(r.name)}</span><span class="small">${Math.round(r.v)}</span></div>${relBar(r.v)}</div></div></div>`).join('')}
     </div>
     <div class="card">
       <h3>Origines</h3>
@@ -549,11 +550,22 @@ function lookHTML() {
 function eventHTML() {
   const view = getEvent(state);
   if (!view) return '<div class="card">Événement inconnu.</div>';
+  if (view.id === 'npc_intro' && view.data?.role) {
+    const identity = npcIdentity(state, view.data.role);
+    return `
+      <div class="card speaker center">
+        <div class="avatar-wrap">${npcPortraitHTML(state, view.data.role, 120)}</div>
+        <h2>${esc(view.title)}</h2>
+        <p class="small muted">${identity.gender === 'femme' ? 'Femme' : 'Homme'} · ${identity.age} ans · ${esc(getOrigin(identity.origin).label)}</p>
+        <p>${nl2br(view.text)}</p>
+      </div>
+      ${view.options.map((o, i) => `<button class="btn" data-act="event-option" data-arg="${i}">${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`).join('')}`;
+  }
   const speakerPortrait = view.speaker.key === 'narrator'
     ? '<div style="width:52px;height:52px;border-radius:50%;background:var(--panel-2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">🏈</div>'
     : view.speaker.key === 'self'
       ? portraitHTML({ player: state.player, size: 52 })
-      : portraitHTML({ name: view.speaker.name, role: view.speaker.key, size: 52 });
+      : npcPortraitHTML(state, view.speaker.key, 52);
   return `
     <div class="card speaker">
       <div class="row">

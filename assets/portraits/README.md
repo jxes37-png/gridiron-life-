@@ -18,6 +18,21 @@ Dépose tes images **dans le dossier du rôle correspondant** (formats acceptés
 - Images **carrées d’environ 256×256 px**, idéalement **moins de 100 Ko** chacune (le fichier autonome les intègre en base64).
 - Utilise des images **libres de droits** ou dont tu possèdes les droits.
 
+**Fiches d’identité (v0.4)**
+- À côté de chaque image, un petit fichier JSON du même nom porte sa description : `sofia.jpg` + `sofia.json`.
+- Champs : `genre` (`"femme"` ou `"homme"`), `age` (nombre), `ethnie` (texte libre : `antillaise-americaine`, `afro-americain`, `caucasienne`…), `carnation` (texte libre : `peau ébène foncée`, `claire`…), `description` (phrase libre affichée à la première rencontre).
+- Exemple `sofia.json` :
+  ```json
+  {
+    "genre": "femme",
+    "age": 35,
+    "ethnie": "antillaise-americaine",
+    "carnation": "peau ébène foncée",
+    "description": "Agent au caractère bien trempé, elle connaît tous les rouages de la NFL."
+  }
+  ```
+- Le PNJ **hérite de cette identité** : âge, genre, origine et prénom adapté ; son portrait vectoriel de secours respecte aussi la fiche. Tu peux aussi simplement me donner ces infos dans le chat avec les photos : je crée les JSON moi-même.
+
 **Fonctionnement**
 - Le jeu associe **une photo fixe à chaque PNJ** : le tirage est déterministe à partir de son rôle et de son nom, donc un personnage garde le même visage toute la partie.
 - S’il n’y a pas de photo dans le dossier du rôle, un **portrait vectoriel unique** est généré automatiquement pour ce PNJ.

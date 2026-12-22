@@ -29,7 +29,22 @@ export const ORIGINS = [
     first: ['Jordan', 'Cameron', 'Riley', 'Morgan', 'Avery', 'Quinn', 'Skyler', 'Rowan', 'Ellis', 'Sasha', 'Noa', 'Charlie'],
     last: ['Taylor', 'Morgan', 'Blake', 'Hayes', 'Ellis', 'Quinn', 'Reed', 'Parker', 'Lane', 'Boone', 'Cross', 'Monroe'],
   },
+  {
+    id: 'antillaise', label: 'Antillaise / Caribéenne',
+    first: ['Jean-Baptiste', 'Loïc', 'Wilfried', 'Yanick', 'Steeve', 'Darnel', 'Kévin', 'Rhuda'],
+    last: ['Joseph', 'Louis', 'Augustin', 'Belrose', 'Camille', 'Etienne', 'Fontaine', 'Gaspard'],
+  },
 ];
+
+export const FEMALE_FIRST = {
+  'africain-americain': ['Aaliyah', 'Nia', 'Jada', 'Kyra', 'Simone', 'Imani', 'Zuri', 'Amara'],
+  caucasien: ['Emma', 'Olivia', 'Sophia', 'Chloe', 'Grace', 'Lily', 'Hannah', 'Megan'],
+  hispanique: ['Sofia', 'Valentina', 'Camila', 'Lucia', 'Elena', 'Mariana', 'Gabriela', 'Rosa'],
+  africain: ['Amina', 'Adaeze', 'Fatou', 'Kesi', 'Thandi', 'Ngozi', 'Aisha', 'Zainab'],
+  asiatique: ['Mei', 'Yuki', 'Hana', 'Priya', 'Aria', 'Lin', 'Suki', 'Anika'],
+  mixte: ['Riley', 'Quinn', 'Avery', 'Sasha', 'Noa', 'Charlie', 'Rowan', 'Ellis'],
+  antillaise: ['Aïssa', 'Solange', 'Marie-Line', 'Fatou', 'Adèle', 'Célestine', 'Joséphine', 'Manon'],
+};
 
 export const getOrigin = (id) => ORIGINS.find((o) => o.id === id) || ORIGINS[0];
 

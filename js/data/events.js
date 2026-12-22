@@ -203,7 +203,7 @@ def({ id: 'hs_rival_game', stages: ['high'], speaker: 'rival', title: 'Le match 
   ] });
 
 def({ id: 'hs_girlfriend', stages: ['high'], speaker: 'partner', title: 'Une relation sérieusement',
-  text: (s) => { if (!s.player.npcs.partnerName) s.player.npcs.partnerName = `${pick(s, NPC_FIRST)} ${pick(s, NPC_LAST)}`; return `${s.player.npcs.partnerName} veut que tu assayes à ses parents ce week-end.`; },
+  text: (s) => { if (!s.player.npcs.partnerName) s.player.npcs.partnerName = s.player.npcs.identities?.partner?.name || `${pick(s, NPC_FIRST)} ${pick(s, NPC_LAST)}`; return `${s.player.npcs.partnerName} veut que tu assayes à ses parents ce week-end.`; },
   options: [
     { label: 'Y aller et faire bonne impression', hint: 'Relation +, charisme +', effects: { rel: { partner: 12 }, stats: { charisma: 2 }, morale: 5 }, text: 'Ses parents t’apprécient. Ta relation se solidifie.' },
     { label: 'Préférer un stage de détection', hint: 'Réputation +, relation -', effects: { stats: { reputation: 3 }, rel: { partner: -12 }, potential: 1 }, text: 'Tu choisis le foot. Elle comprend, mais ça pince.' },
@@ -676,6 +676,23 @@ const DYNAMIC = {
     ],
   }),
 
+  npc_intro: (s) => {
+    const role = s.pendingEvent?.data?.role || 'coach';
+    const identity = s.player.npcs.identities?.[role] || { name: s.player.npcs.coachName, age: 45, description: '' };
+    const relKey = { coach: 'coach', agent: 'agent', partner: 'partner', rival: 'rival' }[role] || 'friends';
+    const roleLabel = { coach: 'ton coach', agent: 'ton agent', partner: 'ta partenaire', rival: 'ton rival' }[role] || 'une nouvelle rencontre';
+    const speakerKey = ['coach', 'agent', 'partner', 'rival'].includes(role) ? role : 'self';
+    return {
+      id: 'npc_intro', speaker: speakerKey, title: `Première rencontre : ${identity.name}`,
+      text: `${identity.name}, ${identity.age} ans.\n${identity.description || ''}\n\nC’est ${roleLabel}. Cette personne va compter dans ta vie.`,
+      options: [{
+        label: 'Faire connaissance', hint: 'Relation +5, moral +2',
+        effects: { rel: { [relKey]: 5 }, morale: 2 },
+        text: `Tu fais connaissance avec ${identity.name}. Le courant passe plutôt bien.`,
+      }],
+    };
+  },
+
   hof_vote: (s) => ({
     id: 'hof_vote', offseason: true, speaker: 'narrator', title: 'Vote du Hall of Fame',
     text: 'Cinq ans après ta retraite, le comité se prononce sur ton héritage.',
@@ -725,6 +742,7 @@ export function getEventView(state) {
   const options = d.options.filter((o) => !o.cond || o.cond(state));
   return {
     id: d.id,
+    data: state.pendingEvent.data || null,
     title: typeof d.title === 'function' ? d.title(state) : d.title,
     text: typeof d.text === 'function' ? d.text(state) : d.text,
     speaker,
@@ -771,6 +789,7 @@ export function resolveEventOption(state, optionIndex) {
   let next = 'match';
   if (p.stage === 'childhood') next = 'childhood';
   else if (d.offseason || state.offseasonQueue.length > 0) next = 'offseason';
+  if (d.id === 'npc_intro' && state.introReturnNext) { next = state.introReturnNext; state.introReturnNext = null; }
   if (p.legacy) next = 'end';
 
   state.pendingResult = { title: d.title, text, summary, next };

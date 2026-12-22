@@ -76,6 +76,7 @@ function beginJunior(state) {
   state.pendingEvent = null;
   state.pendingResult = null;
   state.phase = 'action';
+  maybeNpcIntro(state, 'action');
 }
 
 export function applyAction(state, actionId) {
@@ -116,9 +117,28 @@ export function applyAction(state, actionId) {
 export const getEvent = (state) => getEventView(state);
 export const resolveEvent = (state, optionIndex) => resolveEventOption(state, optionIndex);
 
+export function maybeNpcIntro(state, returnNext = 'action') {
+  const p = state.player;
+  const f = p.flags;
+  if (p.legacy || returnNext === 'end') return false;
+  const sportStages = ['junior', 'middle', 'high', 'college', 'nfl'];
+  let role = null;
+  if (!f.intro_coach && sportStages.includes(p.stage)) role = 'coach';
+  else if (!f.intro_rival && ['middle', 'high', 'college', 'nfl'].includes(p.stage)) role = 'rival';
+  else if (!f.intro_agent && (f.hasAgent || f.declaredDraft || p.stage === 'nfl')) role = 'agent';
+  else if (!f.intro_partner && p.npcs.partnerName) role = 'partner';
+  if (!role) return false;
+  f[`intro_${role}`] = true;
+  state.introReturnNext = returnNext;
+  state.pendingEvent = { id: 'npc_intro', data: { role } };
+  state.phase = 'event';
+  return true;
+}
+
 export function continueAfterResult(state) {
   const next = state.pendingResult?.next;
   state.pendingResult = null;
+  if (maybeNpcIntro(state, next || 'action')) return;
   switch (next) {
     case 'childhood': {
       state.childhoodStep += 1;
@@ -355,6 +375,7 @@ function finalizeNewYear(state) {
   state.pendingResult = null;
   state.match = null;
   state.phase = 'action';
+  maybeNpcIntro(state, 'action');
 }
 
 export function invest(state, amount) {
