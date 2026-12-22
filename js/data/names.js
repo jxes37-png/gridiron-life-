@@ -34,6 +34,11 @@ export const ORIGINS = [
     first: ['Jean-Baptiste', 'Loïc', 'Wilfried', 'Yanick', 'Steeve', 'Darnel', 'Kévin', 'Rhuda'],
     last: ['Joseph', 'Louis', 'Augustin', 'Belrose', 'Camille', 'Etienne', 'Fontaine', 'Gaspard'],
   },
+  {
+    id: 'afro-asiatique', label: 'Afro-asiatique / Métisse',
+    first: ['Kylee', 'Tsubasa', 'Ari', 'Keiko', 'Malik', 'Yuki', 'Jalen', 'Mei'],
+    last: ['Tsubasa', 'Tanaka', 'Carter', 'Kim', 'Jefferson', 'Sato', 'Brooks', 'Nguyen'],
+  },
 ];
 
 export const FEMALE_FIRST = {
@@ -44,6 +49,7 @@ export const FEMALE_FIRST = {
   asiatique: ['Mei', 'Yuki', 'Hana', 'Priya', 'Aria', 'Lin', 'Suki', 'Anika'],
   mixte: ['Riley', 'Quinn', 'Avery', 'Sasha', 'Noa', 'Charlie', 'Rowan', 'Ellis'],
   antillaise: ['Aïssa', 'Solange', 'Marie-Line', 'Fatou', 'Adèle', 'Célestine', 'Joséphine', 'Manon'],
+  'afro-asiatique': ['Kylee', 'Ari', 'Keiko', 'Mei', 'Yuki', 'Hana', 'Nia', 'Suki'],
 };
 
 export const getOrigin = (id) => ORIGINS.find((o) => o.id === id) || ORIGINS[0];

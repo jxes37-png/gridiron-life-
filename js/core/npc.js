@@ -11,6 +11,8 @@ export const ROLE_LABEL = {
 
 export function originFromEthnie(ethnie = '') {
   const e = ethnie.toLowerCase();
+  if (/afro/.test(e) && /asiat/.test(e)) return 'afro-asiatique';
+  if (/métis|metis|mixte/.test(e)) return 'mixte';
   if (/antil|carib|creole|créole/.test(e)) return 'antillaise';
   if (/afro|africain|ébène|ebene|black|noir/.test(e)) return /afro/.test(e) ? 'africain-americain' : 'africain';
   if (/caucas|blanc|europe|white/.test(e)) return 'caucasien';
@@ -54,6 +56,7 @@ const ORIGIN_SKIN = {
   hispanique: ['halee', 'medium', 'brune'],
   asiatique: ['medium', 'claire', 'halee'],
   mixte: ['medium', 'halee', 'brune', 'claire'],
+  'afro-asiatique': ['brune', 'halee', 'medium', 'foncee'],
 };
 
 export function originDefaultSkin(origin, tmp) {
@@ -66,11 +69,14 @@ function generateName(originId, gender, tmp) {
   return `${pick(tmp, pool).trim()} ${pick(tmp, origin.last).trim()}`;
 }
 
-function defaultDescription(role, gender, age, originId) {
+const TRAITS = ['quelqu’un de souriant', 'quelqu’un de réservé', 'une personne ambitieuse', 'quelqu’un de drôle', 'quelqu’un de fidèle', 'une personnalité indépendante', 'quelqu’un de calme', 'quelqu’un d’énergique', 'quelqu’un de loyal', 'quelqu’un de curieux'];
+const BACKGROUNDS = ['qui adore la musique', 'qui rêve de devenir designer', 'qui étudie la médecine', 'qui vient d’une famille de sportifs', 'qui s’investit dans une association', 'qui écrit de la poésie', 'qui adore cuisiner', 'qui suit la NFL depuis l’enfance', 'qui rêve de voyager', 'qui est très proche de sa famille'];
+
+function defaultDescription(role, gender, ageText, originId, tmp) {
   const genre = gender === 'femme' ? 'Une femme' : 'Un homme';
   const origin = getOrigin(originId).label.toLowerCase();
-  const job = { coach: 'entraîneur', agent: 'agent de joueurs', partner: 'partenaire', rival: 'rival sur les terrains', parents: 'parent', doctor: 'médecin du staff', media: 'journaliste', sponsor: 'représentant de marque', friend: 'ami de longue date' }[role] || role;
-  return `${genre} de ${age} ans, d’origine ${origin}, ${job}.`;
+  const job = { coach: 'Entraîneur de métier.', agent: 'Agent de joueurs de métier.', doctor: 'Médecin du staff.', media: 'Journaliste sportif.', sponsor: 'Représentant de marque.' }[role] || '';
+  return `${genre} ${ageText}, d’origine ${origin}. C’est ${pick(tmp, TRAITS)} ${pick(tmp, BACKGROUNDS)}.${job ? ` ${job}` : ''}`;
 }
 
 export function buildIdentity(role, seed, existingName = null, entriesOverride = null) {
@@ -80,16 +86,19 @@ export function buildIdentity(role, seed, existingName = null, entriesOverride =
   const meta = entry?.meta || {};
   const gender = meta.genre === 'femme' ? 'femme' : meta.genre === 'homme' ? 'homme' : pick(tmp, ['homme', 'femme']);
   const origin = meta.ethnie ? originFromEthnie(meta.ethnie) : pick(tmp, ORIGINS).id;
-  const age = meta.age || (role === 'parents' ? randInt(tmp, 45, 65) : role === 'coach' ? randInt(tmp, 40, 63) : randInt(tmp, 24, 50));
+  const ageMode = meta.ageMode || (typeof meta.age === 'string' && /joueur/i.test(meta.age) ? 'joueur' : null);
+  const age = ageMode === 'joueur' ? null : (meta.age || (role === 'parents' ? randInt(tmp, 45, 65) : role === 'coach' ? randInt(tmp, 40, 63) : randInt(tmp, 24, 50)));
+  const ageText = ageMode === 'joueur' ? 'du même âge que le joueur' : `de ${age} ans`;
   const skinTone = meta.carnation ? skinFromCarnation(meta.carnation) : originDefaultSkin(origin, tmp);
   return {
     role,
-    name: existingName || generateName(origin, gender, tmp),
+    name: existingName || meta.nom || generateName(origin, gender, tmp),
     gender,
     age,
+    ageMode,
     origin,
     skinTone,
-    description: meta.description || defaultDescription(role, gender, age, origin),
+    description: meta.description || defaultDescription(role, gender, ageText, origin, tmp),
     photoFile: entry?.url ? entry.file : null,
     hasCustomMeta: Boolean(entry && Object.keys(meta).length),
   };
@@ -115,4 +124,10 @@ export function ensureIdentities(state) {
   p.npcs.agentName = p.npcs.identities.agent.name;
   p.npcs.rivalName = p.npcs.identities.rival.name;
   if (p.npcs.partnerName) p.npcs.identities.partner.name = p.npcs.partnerName;
+}
+
+export function resolveIdentity(state, role) {
+  const id = state.player.npcs.identities?.[role];
+  if (!id) return null;
+  return id.ageMode === 'joueur' ? { ...id, age: state.player.age } : id;
 }

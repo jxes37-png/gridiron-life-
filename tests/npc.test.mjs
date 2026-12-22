@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES,
+  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity,
 } from '../js/core/npc.js';
 import { FEMALE_FIRST } from '../js/data/names.js';
 import { createInitialState } from '../js/core/state.js';
@@ -83,6 +83,30 @@ test('les intros ne se déclenchent pas après la fin de l’histoire', () => {
   state.player.stage = 'junior';
   state.player.legacy = { grade: 'C' };
   assert.equal(engine.maybeNpcIntro(state, 'end'), false);
+});
+
+test('nom imposé, âge aligné sur le joueur et origine afro-asiatique', () => {
+  const entries = [{ file: 'partner_1.jpg', url: 'assets/portraits/partner/partner_1.jpg', meta: { nom: 'Kylee Tsubasa', genre: 'femme', ageMode: 'joueur', ethnie: 'afro-asiatique' } }];
+  const id = buildIdentity('partner', 42, null, entries);
+  assert.equal(id.name, 'Kylee Tsubasa');
+  assert.equal(id.ageMode, 'joueur');
+  assert.equal(id.origin, 'afro-asiatique');
+  assert.equal(id.photoFile, 'partner_1.jpg');
+  assert.ok(id.description.includes('même âge que le joueur'));
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 1 });
+  state.player.npcs.identities.partner = id;
+  state.player.age = 19;
+  assert.equal(resolveIdentity(state, 'partner').age, 19);
+  state.player.age = 21;
+  assert.equal(resolveIdentity(state, 'partner').age, 21);
+});
+
+test('origine afro-asiatique reconnue et description aléatoire déterministe', () => {
+  assert.equal(originFromEthnie('afro asiatique'), 'afro-asiatique');
+  const a = buildIdentity('partner', 77, null, []);
+  const b = buildIdentity('partner', 77, null, []);
+  assert.equal(a.description, b.description);
+  assert.ok(a.description.length > 30);
 });
 
 test('buildIdentities produit des identités stables pour une même graine', () => {

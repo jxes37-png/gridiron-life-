@@ -1,4 +1,5 @@
 import { chance, pick, pickWeighted, randInt, rand, clamp, shuffle } from '../core/rng.js';
+import { resolveIdentity } from '../core/npc.js';
 import { effectiveStat, overall, idealBMIRange, bmi } from '../core/physical.js';
 import { age, addHistory, applyEffects, fullName } from '../core/state.js';
 import { eligiblePositions, getPosition } from './positions.js';
@@ -678,7 +679,7 @@ const DYNAMIC = {
 
   npc_intro: (s) => {
     const role = s.pendingEvent?.data?.role || 'coach';
-    const identity = s.player.npcs.identities?.[role] || { name: s.player.npcs.coachName, age: 45, description: '' };
+    const identity = resolveIdentity(s, role) || { name: s.player.npcs.coachName, age: 45, description: '' };
     const relKey = { coach: 'coach', agent: 'agent', partner: 'partner', rival: 'rival' }[role] || 'friends';
     const roleLabel = { coach: 'ton coach', agent: 'ton agent', partner: 'ta partenaire', rival: 'ton rival' }[role] || 'une nouvelle rencontre';
     const speakerKey = ['coach', 'agent', 'partner', 'rival'].includes(role) ? role : 'self';

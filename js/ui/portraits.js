@@ -2,6 +2,7 @@ import { PORTRAIT_FOLDERS } from '../data/portraits.generated.js';
 import { hashString, pick, randInt, chance } from '../core/rng.js';
 import { SKIN_TONES, HAIR_COLORS, BEARDS, OUTFITS, ACCESSORIES, TATTOOS } from '../data/names.js';
 import { healthyWeight } from '../core/physical.js';
+import { resolveIdentity } from '../core/npc.js';
 import { drawAvatar } from './avatar.js';
 
 const DATA = typeof PORTRAIT_DATA !== 'undefined' ? PORTRAIT_DATA : {};
@@ -9,8 +10,8 @@ const DATA = typeof PORTRAIT_DATA !== 'undefined' ? PORTRAIT_DATA : {};
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function npcIdentity(state, role) {
-  const id = state.player.npcs.identities?.[role];
-  if (id) return id;
+  const resolved = resolveIdentity(state, role);
+  if (resolved) return resolved;
   const fallbackName = {
     coach: state.player.npcs.coachName,
     agent: state.player.npcs.agentName,

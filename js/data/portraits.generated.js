@@ -2,6 +2,9 @@ export const PORTRAIT_FOLDERS = {
   "agent": [
     "assets/portraits/agent/agent_1.jpg",
     "assets/portraits/agent/agent_2.jpg"
+  ],
+  "partner": [
+    "assets/portraits/partner/partner_1.jpg"
   ]
 };
 export const PORTRAIT_META = {
@@ -30,6 +33,15 @@ export const PORTRAIT_META = {
       "age": 45,
       "ethnie": "caucasien américain, Texan",
       "description": "Agent requin à l'éthique limite, avec un carnet d'adresses très fourni. Il décroche les meilleurs contrats, mais ses méthodes font grincer des dents."
+    }
+  },
+  "partner": {
+    "partner_1.json": {
+      "nom": "Kylee Tsubasa",
+      "genre": "femme",
+      "ageMode": "joueur",
+      "ethnie": "afro-asiatique",
+      "style": "casquette rouge, débardeur blanc, jean déchiré"
     }
   }
 };
