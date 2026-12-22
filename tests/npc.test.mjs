@@ -328,6 +328,20 @@ test('migration famille : parent existant conservé et second parent ajouté', (
   assert.equal(state.player.npcs.parents.length, 2);
   assert.notEqual(state.player.npcs.parents[0].gender, state.player.npcs.parents[1].gender);
   assert.equal(state.player.npcs.familyStatus.type, 'couple');
+  assert.ok(state.player.npcs.parents.some((parent) => parent.name.endsWith(' B')));
+});
+
+test('au moins un parent porte le nom de famille du joueur en couple', () => {
+  let couples = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const state = createInitialState({ firstName: 'A', lastName: 'Durand', seed });
+    const { parents, familyStatus } = state.player.npcs;
+    if (familyStatus.type === 'couple') {
+      couples += 1;
+      assert.ok(parents.some((parent) => parent.name === 'Durand' || parent.name.endsWith(' Durand')), `nom familial absent pour la graine ${seed}`);
+    }
+  }
+  assert.ok(couples > 0);
 });
 
 test('cohérence familiale : Talia exclue des partenaires si la parent 4 est la mère du joueur', () => {

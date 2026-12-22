@@ -2,7 +2,7 @@ import { chance, pick, pickWeighted, randInt, rand, clamp, shuffle } from '../co
 import { resolveIdentity, resolveParents, partnerForPlayer, familyStatusText } from '../core/npc.js';
 import { effectiveStat, overall, idealBMIRange, bmi } from '../core/physical.js';
 import { age, addHistory, applyEffects, fullName } from '../core/state.js';
-import { POSITION_SIDES, POSITION_TRACKS, getPosition, getPositionTrack } from './positions.js';
+import { POSITION_SIDES, POSITION_TRACKS, getPosition, getPositionTrack, positionRuleText } from './positions.js';
 import { getCollege, COLLEGES } from './colleges.js';
 import { getTeam, teamFullName } from './teams.js';
 import { getCity } from './cities.js';
@@ -491,7 +491,7 @@ const DYNAMIC = {
     return {
       id: 'position_choice', offseason: true, speaker: 'coach',
       title: early ? 'Choisis ta filière dès les premiers entraîns' : 'Choix de ton poste',
-      text: `Toutes les filières sont affichées, sans tirage au sort. Les options avec « / » sont hybrides : tu joueras plusieurs rôles jusqu’à 18 ans, puis tu choisiras ton poste définitif. Ta taille actuelle : ${p.heightCm} cm.`,
+      text: `Toutes les filières sont affichées, sans tirage au sort. Les options avec « / » sont hybrides : selon la filière, tu choisiras ton poste à l’université ou en NFL. WR/CB et WR/safety permettent aussi de confirmer un double rôle en NFL. Ta taille actuelle : ${p.heightCm} cm.`,
       options: POSITION_TRACKS.map((track) => {
         const side = POSITION_SIDES[track.side];
         const positions = track.options.map((id) => getPosition(id));
@@ -509,10 +509,11 @@ const DYNAMIC = {
             st.player.positionTrack = track.id;
             st.player.flags.positionChosen = true;
             st.player.flags.positionSpecialized = !hybrid;
-            addHistory(st, hybrid ? `Filière hybride choisie : ${track.name}. Spécialisation prévue à 18 ans.` : `Poste choisi : ${positions[0].name}.`);
+            st.player.flags.twoWayConfirmed = false;
+            addHistory(st, hybrid ? `Filière hybride choisie : ${track.name}. ${positionRuleText(track)}` : `Poste choisi : ${positions[0].name}.`);
             return {
               text: hybrid
-                ? `Tu commences en ${track.name}. Tu pourras jouer ${positions.map((pos) => pos.name).join(' ou ')}. À 18 ans, le coach te demandera de choisir ton poste définitif.`
+                ? `Tu commences en ${track.name}. Tu pourras jouer ${positions.map((pos) => pos.name).join(' ou ')}. ${positionRuleText(track)}`
                 : `Tu es maintenant annoncé comme ${positions[0].name}. Le coach adapte ton entraînement à ce poste.`,
               effects: { morale: 5, rel: { coach: 5 } },
             };
@@ -526,21 +527,39 @@ const DYNAMIC = {
     const p = s.player;
     const track = getPositionTrack(p.positionTrack);
     const positions = (p.positionOptions || []).map((id) => getPosition(id)).filter(Boolean);
+    const rule = track?.specialization || 'college';
+    const optionalDouble = rule === 'nflOptional' && p.stage === 'nfl';
+    const baseOptions = positions.map((pos) => ({
+      id: pos.id,
+      label: `${pos.name} (${pos.id})`,
+      hint: `${pos.desc} Poids idéal : IMC ${pos.idealBMI[0]}-${pos.idealBMI[1]}.`,
+      run: (st) => {
+        st.player.position = pos.id;
+        st.player.positionOptions = [];
+        st.player.flags.positionSpecialized = true;
+        st.player.flags.twoWayConfirmed = false;
+        addHistory(st, `Poste définitif choisi à ${st.player.age} ans : ${pos.name}.`);
+        return { text: `C’est décidé : tu seras ${pos.name}. Ta filière hybride est terminée et ton entraînement est maintenant spécialisé.`, effects: { morale: 4, rel: { coach: 3 } } };
+      },
+    }));
+    const doubleOption = optionalDouble ? [{
+      id: 'BOTH',
+      label: '⚡ Garder les deux postes en NFL',
+      hint: `Confirmer le double rôle ${positions.map((pos) => pos.name).join(' / ')} et jouer en attaque comme en défense.`,
+      run: (st) => {
+        st.player.flags.twoWayConfirmed = true;
+        st.player.flags.positionSpecialized = false;
+        addHistory(st, `Double rôle confirmé en NFL : ${positions.map((pos) => pos.name).join(' / ')}.`);
+        return { text: `Tu confirmes ton double rôle ${positions.map((pos) => pos.name).join(' / ')}. Tu joueras en attaque et en défense en NFL.`, effects: { morale: 6, stats: { reputation: 3 }, rel: { coach: 3 } } };
+      },
+    }] : [];
     return {
-      id: 'position_specialization', offseason: true, speaker: 'coach', title: 'Choisis ton poste définitif',
-      text: `Tu as joué en ${track?.name || 'filière hybride'}. À ${p.age} ans, les prochains coaches attendent un poste précis. Lequel veux-tu devenir ?`,
-      options: positions.map((pos) => ({
-        id: pos.id,
-        label: `${pos.name} (${pos.id})`,
-        hint: `${pos.desc} Poids idéal : IMC ${pos.idealBMI[0]}-${pos.idealBMI[1]}.`,
-        run: (st) => {
-          st.player.position = pos.id;
-          st.player.positionOptions = [];
-          st.player.flags.positionSpecialized = true;
-          addHistory(st, `Poste définitif choisi à ${st.player.age} ans : ${pos.name}.`);
-          return { text: `C’est décidé : tu seras ${pos.name}. Ta filière hybride est terminée et ton entraînement est maintenant spécialisé.`, effects: { morale: 4, rel: { coach: 3 } } };
-        },
-      })),
+      id: 'position_specialization', offseason: true, speaker: 'coach',
+      title: optionalDouble ? 'Double rôle ou poste unique en NFL ?' : rule === 'nfl' ? 'Choix obligatoire pour la NFL' : 'Choisis ton poste définitif',
+      text: optionalDouble
+        ? `Tu as joué en ${track?.name || 'filière hybride'}. Pour la NFL, tu peux confirmer les deux postes ou n’en garder qu’un. Que décides-tu ?`
+        : `Tu as joué en ${track?.name || 'filière hybride'}. ${positionRuleText(track)} Quel poste veux-tu garder ?`,
+      options: [...doubleOption, ...baseOptions],
     };
   },
 

@@ -5,7 +5,7 @@ import { heightForAge, bmi, physicalModifiers, overall, healthyWeight } from '..
 import { startMatch, simulateMatchAuto, teamRating } from '../js/core/match.js';
 import * as engine from '../js/core/engine.js';
 import { computeLegacy, computeStars } from '../js/core/career.js';
-import { eligiblePositions } from '../js/data/positions.js';
+import { eligiblePositions, getPositionTrack } from '../js/data/positions.js';
 import { NFL_TEAMS } from '../js/data/teams.js';
 import { COLLEGES } from '../js/data/colleges.js';
 import { runCareer, checkInvariants } from './sim.mjs';
@@ -126,8 +126,13 @@ test('12 carrières complètes aléatoires sans erreur', () => {
     assert.ok(p.legacy, `carrière ${i} sans héritage`);
     assert.ok(p.age >= 18, `carrière ${i} terminée trop tôt (${p.age} ans)`);
     assert.ok(p.position, `carrière ${i} sans poste`);
-    assert.equal(p.positionOptions.length, 0, `carrière ${i} avec hybride non spécialisé`);
-    assert.equal(p.flags.positionSpecialized, true, `carrière ${i} sans poste définitif`);
+    if (p.flags.twoWayConfirmed) {
+      assert.ok(p.positionOptions.length > 1, `carrière ${i} avec double rôle incomplet`);
+      assert.equal(getPositionTrack(p.positionTrack)?.specialization, 'nflOptional');
+    } else {
+      assert.equal(p.positionOptions.length, 0, `carrière ${i} avec hybride non spécialisé`);
+      assert.equal(p.flags.positionSpecialized, true, `carrière ${i} sans poste définitif`);
+    }
     checkInvariants(state);
   }
 });

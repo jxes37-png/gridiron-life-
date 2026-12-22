@@ -9,7 +9,7 @@ import {
 import { startMatch } from './match.js';
 import { drawEvent, drawChildhoodEvent, resolveEventOption, getEventView } from '../data/events.js';
 import { getCity } from '../data/cities.js';
-import { hasHybridPosition } from '../data/positions.js';
+import { positionSpecializationDue } from '../data/positions.js';
 
 const MASCOTS = ['Tigers', 'Eagles', 'Wolves', 'Bears', 'Sharks', 'Bulldogs', 'Panthers', 'Falcons', 'Hawks', 'Bison', 'Comets', 'Giants'];
 
@@ -151,7 +151,7 @@ export function maybePositionChoice(state, returnNext = 'action') {
 export function maybePositionSpecialization(state, returnNext = 'action') {
   const p = state.player;
   const sportStages = ['junior', 'middle', 'high', 'college', 'nfl'];
-  if (p.legacy || !hasHybridPosition(p) || p.age < 18 || !sportStages.includes(p.stage) || returnNext === 'end') return false;
+  if (p.legacy || !sportStages.includes(p.stage) || !positionSpecializationDue(p, p.stage, p.age) || returnNext === 'end') return false;
   state.positionReturnNext = returnNext;
   state.pendingEvent = { id: 'position_specialization' };
   state.phase = 'event';
@@ -288,7 +288,7 @@ export function processOffseason(state) {
       break;
     case 'high':
       if (nextAge >= 18) {
-        if (hasHybridPosition(p)) q.push('position_specialization');
+        if (positionSpecializationDue(p, 'high', nextAge)) q.push('position_specialization');
         if (!p.scholarship) {
           if (p.offers.length === 0) generateCollegeOffers(state);
           if (p.offers.length > 0) q.push('college_choice');
@@ -312,6 +312,7 @@ export function processOffseason(state) {
       }
       break;
     case 'nfl':
+      if (positionSpecializationDue(p, 'nfl', nextAge)) q.push('position_specialization');
       p.career.seasonsPro += 1;
       honorsCheck(state);
       if (nextAge >= 36) q.push('forced_retirement');

@@ -44,7 +44,7 @@ export function createInitialState(creation, meta = null) {
   const birthWeight = Math.round(14 * ((birthHeight / 100) ** 2) * 10) / 10;
   const identities = buildIdentities(tmp.rng.s, {});
   const familySeed = tmp.rng.s;
-  const family = buildFamily(familySeed);
+  const family = buildFamily(familySeed, creation.lastName || 'Durand');
   identities.parents = family.parents[0];
   const friends = buildFriendIdentities(familySeed);
   if (friends.length) identities.friend = friends[0];
@@ -130,6 +130,7 @@ export function updateDerived(state) {
   if (!Array.isArray(p.positionOptions)) p.positionOptions = [];
   if (p.positionTrack === undefined) p.positionTrack = null;
   if (p.position && p.flags.positionSpecialized === undefined) p.flags.positionSpecialized = !p.positionOptions.length;
+  if (p.position && p.flags.twoWayConfirmed === undefined) p.flags.twoWayConfirmed = false;
   if (state.familySeed === undefined) state.familySeed = hashString(`${p.firstName}:${p.lastName}:${p.birthYear}`);
   ensureIdentities(state);
   p.age = age(state);
@@ -174,6 +175,7 @@ export function applyEffects(state, effects = {}) {
     p.position = effects.position;
     p.positionOptions = [];
     p.flags.positionSpecialized = true;
+    p.flags.twoWayConfirmed = false;
   }
   if (effects.sponsor) p.sponsors.push(effects.sponsor);
   if (effects.partnerName) p.npcs.partnerName = effects.partnerName;

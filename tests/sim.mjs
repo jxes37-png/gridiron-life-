@@ -5,6 +5,7 @@ import { randInt, pick } from '../js/core/rng.js';
 import { overall, bmi } from '../js/core/physical.js';
 import { CITIES } from '../js/data/cities.js';
 import { ORIGINS } from '../js/data/names.js';
+import { getPositionTrack } from '../js/data/positions.js';
 
 export function runCareer(seed, maxSteps = 60000, verbose = false) {
   const state = createInitialState({
@@ -69,7 +70,10 @@ export function checkInvariants(state) {
   assert(Number.isFinite(p.health) && p.health >= 0 && p.health <= 100, `santé ${p.health}`);
   assert(p.history.length <= 400, 'historique trop long');
   if (p.positionOptions?.length) assert(p.positionOptions.includes(p.position), 'poste principal absent des options hybrides');
-  if (p.flags.positionSpecialized) assert(!p.positionOptions?.length, 'poste définitif avec options hybrides restantes');
+  if (p.flags.twoWayConfirmed) {
+    assert(p.positionOptions?.length > 1, 'double rôle confirmé sans deux postes');
+    assert(getPositionTrack(p.positionTrack)?.specialization === 'nflOptional', 'double rôle confirmé sur une filière non autorisée');
+  } else if (p.flags.positionSpecialized) assert(!p.positionOptions?.length, 'poste définitif avec options hybrides restantes');
   const parents = p.npcs.parents || [];
   assert(parents.length >= 1 && parents.length <= 2, `nombre de parents invalide : ${parents.length}`);
   if (p.npcs.familyStatus?.type === 'monoparental') {
@@ -79,6 +83,7 @@ export function checkInvariants(state) {
   } else {
     assert(parents.length === 2, 'foyer avec deux parents incomplet');
     assert(new Set(parents.map((parent) => parent.gender)).size === 2, 'couple parental sans homme et femme');
+    assert(parents.some((parent) => parent.name === p.lastName || parent.name.endsWith(` ${p.lastName}`)), 'aucun parent ne porte le nom de famille du joueur');
   }
   const friends = p.npcs.friends || [];
   assert(friends.length <= 7, `trop d’amis dans la partie : ${friends.length}`);

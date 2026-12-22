@@ -137,11 +137,23 @@ export function buildParentPool(seed) {
   return roleEntries('parents').map((entry) => buildIdentity('parents', hashString(`${seed}:${entry.file || entry.fiche}`), null, [entry]));
 }
 
-export function buildFamily(seed) {
+function hasFamilyName(parent, familyName) {
+  return Boolean(familyName && (parent.name === familyName || parent.name.endsWith(` ${familyName}`)));
+}
+
+function withFamilyName(parent, familyName) {
+  if (!familyName || hasFamilyName(parent, familyName)) return parent;
+  const parts = parent.name.trim().split(/\s+/);
+  const firstName = parts.slice(0, -1).join(' ') || parent.name;
+  return { ...parent, name: `${firstName} ${familyName}`.trim() };
+}
+
+export function buildFamily(seed, lastName = '') {
   const tmp = { rng: { s: hashString(`family:${seed}`) } };
+  const familyName = String(lastName || '').trim();
   const pool = shuffle(tmp, buildParentPool(seed));
-  const father = pool.find((parent) => parent.gender === 'homme');
-  const mother = pool.find((parent) => parent.gender === 'femme');
+  let father = pool.find((parent) => parent.gender === 'homme');
+  let mother = pool.find((parent) => parent.gender === 'femme');
   if (!father || !mother) {
     const parent = pool[0] || buildIdentity('parents', seed, null, []);
     return { parents: [parent], familyStatus: { type: 'monoparental', reason: 'divorce', absentParent: null } };
@@ -156,6 +168,10 @@ export function buildFamily(seed) {
       familyStatus: { type: 'monoparental', reason, absentParent: { name: absent.name, gender: absent.gender } },
     };
   }
+  if (familyName) {
+    if (chance(tmp, 0.5)) father = withFamilyName(father, familyName);
+    else mother = withFamilyName(mother, familyName);
+  }
   return { parents: [father, mother], familyStatus: { type: 'couple', reason: null, absentParent: null } };
 }
 
@@ -164,7 +180,7 @@ function ensureFamily(state) {
   const seed = state.familySeed ?? state.rng.s;
   if (!Array.isArray(npcs.parents) || !npcs.parents.length || !npcs.familyStatus) {
     const existing = npcs.identities?.parents;
-    const generated = buildFamily(seed);
+    const generated = buildFamily(seed, state.player.lastName);
     if (existing && (!Array.isArray(npcs.parents) || !npcs.parents.length)) {
       const complement = buildParentPool(seed).find((parent) => parent.gender !== existing.gender);
       npcs.parents = complement ? [existing, complement] : [existing];
@@ -175,6 +191,10 @@ function ensureFamily(state) {
     }
   }
   npcs.parents = npcs.parents.slice(0, 2);
+  const familyName = String(state.player.lastName || '').trim();
+  if (npcs.parents.length === 2 && npcs.familyStatus?.type === 'couple' && !npcs.parents.some((parent) => hasFamilyName(parent, familyName))) {
+    npcs.parents[1] = withFamilyName(npcs.parents[1], familyName);
+  }
   npcs.identities.parents = npcs.parents[0];
 }
 

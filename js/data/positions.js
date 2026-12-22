@@ -14,6 +14,7 @@ export const POSITIONS = [
 export const POSITION_SIDES = {
   offense: { label: 'Attaque', icon: '🏈' },
   defense: { label: 'Défense', icon: '🛡️' },
+  twoWay: { label: 'Attaque / Défense', icon: '⚡' },
   special: { label: 'Équipes spéciales', icon: '🎯' },
 };
 
@@ -32,12 +33,31 @@ export const POSITION_TRACKS = [
   { id: 'DB', side: 'defense', name: 'Cornerback / safety', options: ['CB', 'S'], desc: 'Tu couvres les receveurs depuis l’arrière. À 18 ans : cornerback ou safety.' },
   { id: 'CB', side: 'defense', name: 'Pur cornerback', options: ['CB'], desc: 'Tu es spécialisé dans la couverture rapide des receveurs.' },
   { id: 'S', side: 'defense', name: 'Pur safety', options: ['S'], desc: 'Tu es spécialisé dans la lecture du jeu et la dernière ligne de défense.' },
+  { id: 'TE_LB', side: 'twoWay', name: 'Tight end / linebacker', options: ['TE', 'LB'], specialization: 'nfl', desc: 'Tu joues en attaque et en défense. Choix obligatoire entre les deux pour la NFL.' },
+  { id: 'RB_LB', side: 'twoWay', name: 'Running back / linebacker', options: ['RB', 'LB'], specialization: 'college', desc: 'Tu joues en attaque et en défense. Choix obligatoire entre les deux dès l’université.' },
+  { id: 'RB_CB', side: 'twoWay', name: 'Running back / cornerback', options: ['RB', 'CB'], specialization: 'college', desc: 'Tu joues en attaque et en défense. Choix obligatoire entre les deux dès l’université.' },
+  { id: 'WR_CB', side: 'twoWay', name: 'Wide receiver / cornerback', options: ['WR', 'CB'], specialization: 'nflOptional', desc: 'Double rôle attaque/défense. En NFL, tu pourras garder les deux postes ou n’en garder qu’un.' },
+  { id: 'WR_S', side: 'twoWay', name: 'Wide receiver / safety', options: ['WR', 'S'], specialization: 'nflOptional', desc: 'Double rôle attaque/défense. En NFL, tu pourras garder les deux postes ou n’en garder qu’un.' },
   { id: 'K', side: 'special', name: 'Kicker', options: ['K'], desc: 'Tu es spécialisé dans les field goals et les points bonus.' },
 ];
 
 export const getPosition = (id) => POSITIONS.find((p) => p.id === id) || null;
 export const getPositionTrack = (id) => POSITION_TRACKS.find((track) => track.id === id) || null;
 export const hasHybridPosition = (player) => Array.isArray(player.positionOptions) && player.positionOptions.length > 1;
+
+export function positionSpecializationDue(player, stage, age) {
+  if (!hasHybridPosition(player) || player.flags?.twoWayConfirmed) return false;
+  const rule = getPositionTrack(player.positionTrack)?.specialization || 'college';
+  if (rule === 'college') return age >= 18 && ['high', 'college', 'nfl'].includes(stage);
+  return stage === 'nfl';
+}
+
+export function positionRuleText(track) {
+  const rule = track?.specialization || 'college';
+  if (rule === 'nfl') return 'Choix obligatoire entre les deux postes pour la NFL.';
+  if (rule === 'nflOptional') return 'En NFL, tu pourras confirmer le double rôle ou choisir un seul poste.';
+  return 'Choix du poste définitif à 18 ans, dès l’université.';
+}
 
 export function playerPositionIds(player) {
   if (hasHybridPosition(player)) return player.positionOptions;
@@ -52,7 +72,8 @@ export function positionLabel(player) {
   const base = getPosition(player.position);
   if (hasHybridPosition(player)) {
     const track = getPositionTrack(player.positionTrack);
-    return `${track?.name || player.positionOptions.join(' / ')} (à préciser)`;
+    const suffix = player.flags?.twoWayConfirmed ? ' (double rôle)' : ' (à préciser)';
+    return `${track?.name || player.positionOptions.join(' / ')}${suffix}`;
   }
   return base?.name || '';
 }
