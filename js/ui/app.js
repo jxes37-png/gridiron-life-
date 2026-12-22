@@ -2,7 +2,7 @@ import {
   createInitialState, loadGame, saveGame, clearSave, loadMeta, saveMeta,
   age, stageLabel, fullName, updateDerived, addHistory, SEASON_WEEKS,
 } from '../core/state.js';
-import { currentActions, applyAction, getEvent, resolveEvent, continueAfterResult, invest, divest, setLifestyle, endStory, beginLife } from '../core/js';
+import { currentActions, applyAction, getEvent, resolveEvent, continueAfterResult, invest, divest, setLifestyle, endStory, beginLife } from '../core/engine.js';
 import { getMatchChoice, resolveMatchChoice } from '../core/match.js';
 import { overall, bmi, idealBMIRange, bmiLabel, STAT_LABELS, STAT_KEYS, effectiveStat, heightForAge, healthyWeight } from '../core/physical.js';
 import { computeStars, avgRating } from '../core/career.js';
