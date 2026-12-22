@@ -82,6 +82,11 @@ tests/                Tests unitaires, simulations et outils d'équilibrage (Nod
 - Relations avec PNJ qui se souviennent, sponsors, médias, finances, investissements, faillite possible.
 - Sauvegarde automatique locale et méta-progression (points legacy = potentiel bonus).
 
+## Versions
+
+- **v0.1.0** (tag Git `v0.1.0`) : MVP jouable, avatar pixel-art, fichier autonome. Code préservé définitivement via ce tag.
+- **v0.2.0** (branche `vibe/gridiron-life-mvp-1ca560`, en cours) : **nouvel avatar 2D vectoriel style BitLife** — fini le pixel-art : visage lissé avec dégradés, yeux et expressions qui suivent le moral, coiffures et barbes dessinées en courbes, tatouages vectoriels (dont le nom de ta ville), costume avec cravate, rides et cheveux gris avec l’âge, bandage en cas de blessure. Terrain de match adouci également.
+
 ## Licence
 
 Projet personnel. Les noms d'équipes, d'universités et de villes sont utilisés à des fins descriptives ; aucun logo ni asset officiel n'est inclus.

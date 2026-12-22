@@ -41,6 +41,8 @@ function fakePreviewPlayer() {
   const h = Number(draft.targetHeightCm) || 185;
   return {
     age: 25, heightCm: h, weightKg: healthyWeight(h, 24), skinTone: draft.skinTone,
+    morale: 70, birthCityId: draft.birthCityId,
+    firstName: draft.firstName || 'Alex', lastName: draft.lastName || 'Durand',
     appearance: { hairStyle: draft.hairStyle, hairColor: draft.hairColor, beard: 'aucune', tattoo: null, outfit: 'streetwear', accessory: 'aucun' },
     team: null, position: null, injury: null,
   };

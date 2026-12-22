@@ -5,18 +5,17 @@ import { drawAvatar, drawField } from '../js/ui/avatar.js';
 
 function fakeContext() {
   const calls = [];
-  return {
-    calls,
-    fillStyle: '', font: '', textAlign: '',
-    fillRect: (...a) => calls.push(['fillRect', ...a]),
-    clearRect: (...a) => calls.push(['clearRect', ...a]),
-    fillText: (...a) => calls.push(['fillText', ...a]),
-    setTransform: (...a) => calls.push(['setTransform', ...a]),
-    beginPath: () => calls.push(['beginPath']),
-    ellipse: (...a) => calls.push(['ellipse', ...a]),
-    fill: () => calls.push(['fill']),
-    imageSmoothingEnabled: true,
-  };
+  const target = { calls };
+  return new Proxy(target, {
+    get(t, prop) {
+      if (prop in t) return t[prop];
+      if (prop === 'createLinearGradient' || prop === 'createRadialGradient') {
+        return (...a) => { calls.push([prop, ...a]); return { addColorStop() {} }; };
+      }
+      return (...a) => { calls.push([prop, ...a]); };
+    },
+    set(t, prop, v) { t[prop] = v; return true; },
+  });
 }
 
 function fakeCanvas() {

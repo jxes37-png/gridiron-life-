@@ -5,11 +5,14 @@ import { buildStandalone } from '../build-standalone.mjs';
 function makeDom() {
   const memory = new Map();
   const handlers = {};
-  const ctx = {
-    fillStyle: '', font: '', textAlign: '', imageSmoothingEnabled: true,
-    fillRect() {}, clearRect() {}, fillText() {}, setTransform() {},
-    beginPath() {}, ellipse() {}, fill() {},
-  };
+  const ctx = new Proxy({}, {
+    get(t, prop) {
+      if (prop in t) return t[prop];
+      if (prop === 'createLinearGradient' || prop === 'createRadialGradient') return () => ({ addColorStop() {} });
+      return () => {};
+    },
+    set(t, prop, v) { t[prop] = v; return true; },
+  });
   const makeEl = () => ({
     innerHTML: '', dataset: {}, style: {}, width: 0, height: 0,
     value: '', previousElementSibling: null,

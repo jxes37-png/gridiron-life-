@@ -175,17 +175,18 @@ input, select {
 
 .avatar-wrap { display: flex; justify-content: center; padding: 8px 0; }
 canvas.avatar {
-  background: linear-gradient(180deg, #1c2330 0%, #0d1117 100%);
+  background: radial-gradient(circle at 50% 35%, #1c2330 0%, #0d1117 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  image-rendering: pixelated;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
 }
 
 .field {
   width: 100%;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  image-rendering: pixelated;
 }
 
 .timeline { border-left: 2px solid var(--border); padding-left: 14px; }
@@ -953,17 +954,18 @@ input, select {
 
 .avatar-wrap { display: flex; justify-content: center; padding: 8px 0; }
 canvas.avatar {
-  background: linear-gradient(180deg, #1c2330 0%, #0d1117 100%);
+  background: radial-gradient(circle at 50% 35%, #1c2330 0%, #0d1117 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  image-rendering: pixelated;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
 }
 
 .field {
   width: 100%;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  image-rendering: pixelated;
 }
 
 .timeline { border-left: 2px solid var(--border); padding-left: 14px; }
@@ -2842,64 +2844,453 @@ const isOffseasonWeek = (state) => state.time.week > SEASON_WEEKS;
 
 
 
-const W = 56;
-const H = 72;
-const SCALE = 3;
 
-function rect(ctx, x, y, w, h, color) {
+const W = 260;
+const H = 300;
+const SCALE = 2;
+
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = clamp((n >> 16) + amt, 0, 255);
+  const g = clamp(((n >> 8) & 255) + amt, 0, 255);
+  const b = clamp((n & 255) + amt, 0, 255);
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+
+function ellipsePath(ctx, x, y, rx, ry) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2);
+}
+
+function fillEllipse(ctx, x, y, rx, ry, color) {
+  ellipsePath(ctx, x, y, rx, ry);
   ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  ctx.fill();
+}
+
+function skinFill(ctx, cx, cy, r, base) {
+  const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.2, cx, cy, r * 1.25);
+  g.addColorStop(0, shade(base, 26));
+  g.addColorStop(0.65, base);
+  g.addColorStop(1, shade(base, -22));
+  return g;
 }
 
 function hairColorFor(player) {
   const a = player.appearance;
   const flashy = ['bleu', 'rose', 'vert'].includes(a.hairColor);
-  if (player.age >= 45 && !flashy) return '#9a9a9a';
+  if (player.age >= 45 && !flashy) return '#b9b9b9';
   return HAIR_COLORS.find((c) => c.id === a.hairColor)?.color || '#1b1b1b';
 }
 
-function drawHair(ctx, player, cx, top) {
-  const style = player.appearance.hairStyle;
-  const color = hairColorFor(player);
-  if (style === 'chauve') return;
-  if (style === 'buzz') { rect(ctx, cx - 6, top - 1, 12, 2, color); return; }
-  if (style === 'court') { rect(ctx, cx - 6, top - 2, 12, 4, color); rect(ctx, cx - 6, top, 2, 3, color); rect(ctx, cx + 4, top, 2, 3, color); return; }
-  if (style === 'afro') { rect(ctx, cx - 8, top - 5, 16, 8, color); rect(ctx, cx - 8, top - 1, 3, 6, color); rect(ctx, cx + 5, top - 1, 3, 6, color); return; }
-  if (style === 'tresses' || style === 'locks') {
-    rect(ctx, cx - 6, top - 2, 12, 4, color);
-    for (let i = -6; i <= 4; i += 3) rect(ctx, cx + i, top, 2, style === 'locks' ? 16 : 12, color);
+function capPath(ctx, cx, cy, rx, ry, drop) {
+  ctx.beginPath();
+  ctx.moveTo(cx - rx - 2, cy - 4);
+  ctx.quadraticCurveTo(cx - rx - 5, cy - ry - 12, cx, cy - ry - 10);
+  ctx.quadraticCurveTo(cx + rx + 5, cy - ry - 12, cx + rx + 2, cy - 4);
+  ctx.quadraticCurveTo(cx + rx * 0.55, cy - ry + drop, cx, cy - ry + drop + 3);
+  ctx.quadraticCurveTo(cx - rx * 0.55, cy - ry + drop, cx - rx - 2, cy - 4);
+  ctx.closePath();
+}
+
+function drawBackHair(ctx, style, cx, cy, rx, ry, color) {
+  if (style === 'afro') {
+    fillEllipse(ctx, cx, cy - 14, rx + 18, ry + 14, color);
+  } else if (style === 'long') {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx - rx - 8, cy - 24);
+    ctx.quadraticCurveTo(cx - rx - 16, cy + ry + 40, cx - rx - 6, cy + ry + 76);
+    ctx.lineTo(cx - rx + 12, cy + ry + 76);
+    ctx.quadraticCurveTo(cx - rx + 2, cy + ry, cx - rx + 4, cy - 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx + rx + 8, cy - 24);
+    ctx.quadraticCurveTo(cx + rx + 16, cy + ry + 40, cx + rx + 6, cy + ry + 76);
+    ctx.lineTo(cx + rx - 12, cy + ry + 76);
+    ctx.quadraticCurveTo(cx + rx - 2, cy + ry, cx + rx - 4, cy - 20);
+    ctx.closePath();
+    ctx.fill();
+    fillEllipse(ctx, cx, cy - 18, rx + 6, ry * 0.7, color);
+  }
+}
+
+function drawFrontHair(ctx, style, cx, cy, rx, ry, color) {
+  if (style === 'chauve') {
+    fillEllipse(ctx, cx - rx * 0.3, cy - ry + 14, rx * 0.35, 8, 'rgba(255,255,255,0.14)');
     return;
   }
-  if (style === 'long') { rect(ctx, cx - 7, top - 2, 14, 5, color); rect(ctx, cx - 7, top, 3, 18, color); rect(ctx, cx + 4, top, 3, 18, color); return; }
-  if (style === 'mohawk') { rect(ctx, cx - 2, top - 7, 4, 9, color); rect(ctx, cx - 6, top, 12, 2, color); }
+  if (style === 'mohawk') {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx - 9, cy - ry + 6);
+    ctx.quadraticCurveTo(cx - 13, cy - ry - 30, cx, cy - ry - 34);
+    ctx.quadraticCurveTo(cx + 13, cy - ry - 30, cx + 9, cy - ry + 6);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+  ctx.fillStyle = color;
+  if (style === 'buzz') ctx.globalAlpha = 0.85;
+  capPath(ctx, cx, cy, rx, ry, style === 'buzz' ? 26 : 15);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  if (style === 'tresses' || style === 'locks') {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = style === 'locks' ? 6 : 4.5;
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const sx = cx + side * (rx - 2 - i * 5);
+        const sy = cy - ry + 10 + i * 4;
+        const len = (style === 'locks' ? 76 : 56) + i * 5;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(cx + side * (rx + 12 + i * 3), cy + 20, cx + side * (rx + 2 + i * 4), cy + len);
+        ctx.stroke();
+      }
+    }
+  }
 }
 
-function drawBeard(ctx, player, cx, top) {
-  const beard = player.appearance.beard;
-  const color = hairColorFor(player);
-  if (beard === 'aucune') return;
-  if (beard === 'boucle') { rect(ctx, cx - 5, top + 9, 10, 4, color + '88'); return; }
-  if (beard === 'complete') { rect(ctx, cx - 6, top + 7, 12, 7, color); rect(ctx, cx - 4, top + 6, 8, 2, color); return; }
-  if (beard === 'moustache') { rect(ctx, cx - 3, top + 8, 6, 1, color); return; }
-  if (beard === 'bouc') { rect(ctx, cx - 2, top + 10, 4, 4, color); rect(ctx, cx - 3, top + 8, 6, 1, color); }
+function drawBeard(ctx, style, cx, cy, rx, ry, color) {
+  if (style === 'aucune') return;
+  if (style === 'boucle' || style === 'complete' || style === 'bouc') {
+    ctx.save();
+    ellipsePath(ctx, cx, cy, rx, ry);
+    ctx.clip();
+    ctx.fillStyle = color;
+    if (style === 'boucle') {
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(cx - rx, cy + 14, rx * 2, ry);
+      ctx.globalAlpha = 1;
+    } else if (style === 'complete') {
+      ellipsePath(ctx, cx, cy + 36, rx * 0.98, ry * 0.62);
+      ctx.fill();
+    } else {
+      ellipsePath(ctx, cx, cy + ry - 4, 17, 13);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  if (style === 'moustache' || style === 'bouc' || style === 'complete') {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 11, cy + 24);
+    ctx.quadraticCurveTo(cx, cy + 19, cx + 11, cy + 24);
+    ctx.stroke();
+  }
 }
 
-function drawTattoo(ctx, player, armX, armY) {
+function drawEyes(ctx, player, cx, cy, rx, hair) {
+  const eyeY = cy - 4;
+  const dx = rx * 0.42;
+  if (player.appearance.accessory === 'lunettes') {
+    ctx.fillStyle = 'rgba(12,16,22,0.92)';
+    for (const side of [-1, 1]) {
+      ellipsePath(ctx, cx + side * dx, eyeY, 14, 10);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(12,16,22,0.92)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx - dx + 12, eyeY);
+    ctx.lineTo(cx + dx - 12, eyeY);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - dx - 6, eyeY - 4);
+    ctx.lineTo(cx - dx + 2, eyeY - 6);
+    ctx.stroke();
+    return;
+  }
+  for (const side of [-1, 1]) {
+    const x = cx + side * dx;
+    fillEllipse(ctx, x, eyeY, 10, 6.5, '#ffffff');
+    fillEllipse(ctx, x, eyeY + 0.5, 4.4, 4.4, '#5b3a1e');
+    fillEllipse(ctx, x, eyeY + 0.5, 2.1, 2.1, '#14100c');
+    fillEllipse(ctx, x - 1.6, eyeY - 1.6, 1.3, 1.3, 'rgba(255,255,255,0.9)');
+    ctx.strokeStyle = hair;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(x - 10, eyeY - 13);
+    ctx.quadraticCurveTo(x, eyeY - 18, x + 10, eyeY - 13);
+    ctx.stroke();
+  }
+}
+
+function drawMouth(ctx, player, cx, cy) {
+  const happy = (player.morale ?? 60) >= 60;
+  const sad = (player.morale ?? 60) < 40;
+  const y = cy + 36;
+  ctx.strokeStyle = '#8a4b3a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 13, y);
+  ctx.quadraticCurveTo(cx, y + (happy ? 11 : sad ? -3 : 4), cx + 13, y);
+  ctx.stroke();
+  if (happy) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, y + 2);
+    ctx.quadraticCurveTo(cx, y + 8, cx + 8, y + 2);
+    ctx.stroke();
+  }
+}
+
+function drawWrinkles(ctx, cx, cy, rx, ry) {
+  ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+  ctx.lineWidth = 1.4;
+  for (const dy of [16, 24]) {
+    ctx.beginPath();
+    ctx.moveTo(cx - 18, cy - ry + dy);
+    ctx.quadraticCurveTo(cx, cy - ry + dy - 3, cx + 18, cy - ry + dy);
+    ctx.stroke();
+  }
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + side * (rx * 0.42 + 12), cy - 6);
+    ctx.lineTo(cx + side * (rx * 0.42 + 18), cy - 9);
+    ctx.moveTo(cx + side * (rx * 0.42 + 12), cy - 1);
+    ctx.lineTo(cx + side * (rx * 0.42 + 18), cy + 1);
+    ctx.stroke();
+  }
+}
+
+function drawTorso(ctx, player, cx, shoulder, main, second, jersey, outfitId) {
+  const armY = 214;
+  ctx.fillStyle = skinFill(ctx, cx, 250, 90, SKIN_TONES.find((s) => s.id === player.skinTone)?.color || '#d9a066');
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + side * (shoulder - 4), armY);
+    ctx.quadraticCurveTo(cx + side * (shoulder + 16), armY + 6, cx + side * (shoulder + 14), H);
+    ctx.lineTo(cx + side * (shoulder - 8), H);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const g = ctx.createLinearGradient(0, 196, 0, H);
+  g.addColorStop(0, shade(main, 22));
+  g.addColorStop(1, shade(main, -18));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(cx - shoulder, H);
+  ctx.lineTo(cx - shoulder, 238);
+  ctx.quadraticCurveTo(cx - shoulder, 206, cx - 30, 196);
+  ctx.quadraticCurveTo(cx, 216, cx + 30, 196);
+  ctx.quadraticCurveTo(cx + shoulder, 206, cx + shoulder, 238);
+  ctx.lineTo(cx + shoulder, H);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = main;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + side * (shoulder - 6), armY - 2);
+    ctx.quadraticCurveTo(cx + side * (shoulder + 16), armY + 4, cx + side * (shoulder + 15), armY + 22);
+    ctx.lineTo(cx + side * (shoulder - 6), armY + 18);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (jersey) {
+    ctx.strokeStyle = second;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 30, 196);
+    ctx.quadraticCurveTo(cx, 216, cx + 30, 196);
+    ctx.stroke();
+    ctx.fillStyle = second;
+    for (const side of [-1, 1]) ctx.fillRect(cx + side * (shoulder + 2) - 8, armY + 12, 16, 4);
+    const number = (player.firstName.length * 7 + player.lastName.length * 13) % 99 + 1;
+    ctx.textAlign = 'center';
+    ctx.font = '700 30px sans-serif';
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillText(String(number), cx + 1, 263);
+    ctx.fillStyle = second;
+    ctx.fillText(String(number), cx, 261);
+    ctx.font = '600 11px sans-serif';
+    ctx.fillText(player.position || '', cx, 282);
+  } else if (outfitId === 'luxe') {
+    ctx.fillStyle = '#f5f5f5';
+    ctx.beginPath();
+    ctx.moveTo(cx - 15, 197);
+    ctx.lineTo(cx, 232);
+    ctx.lineTo(cx + 15, 197);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#7a1f2b';
+    ctx.beginPath();
+    ctx.moveTo(cx - 4, 206);
+    ctx.lineTo(cx + 4, 206);
+    ctx.lineTo(cx + 6, 240);
+    ctx.lineTo(cx, 248);
+    ctx.lineTo(cx - 6, 240);
+    ctx.closePath();
+    ctx.fill();
+  } else if (outfitId === 'streetwear') {
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 2.5;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + side * 10, 206);
+      ctx.lineTo(cx + side * 12, 236);
+      ctx.stroke();
+    }
+  } else if (outfitId === 'sport') {
+    ctx.strokeStyle = second;
+    ctx.lineWidth = 4;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + side * (shoulder - 8), 220);
+      ctx.lineTo(cx + side * (shoulder - 8), H);
+      ctx.stroke();
+    }
+  } else if (outfitId === 'flashy') {
+    ctx.fillStyle = second;
+    for (const [dx, dy] of [[-30, 240], [24, 258], [-12, 278]]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + dx, dy - 5);
+      ctx.lineTo(cx + dx + 2, dy);
+      ctx.lineTo(cx + dx + 5, dy + 2);
+      ctx.lineTo(cx + dx - 5, dy + 2);
+      ctx.lineTo(cx + dx - 2, dy);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+}
+
+function drawTattooMotif(ctx, motif, ink, cityName) {
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = 2;
+  switch (motif) {
+    case 'etoile': {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 8 : 3.4;
+        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+        const x = Math.cos(ang) * r;
+        const y = Math.sin(ang) * r;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case 'couronne':
+      ctx.beginPath();
+      ctx.moveTo(-8, 5);
+      ctx.lineTo(-8, -5);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(0, -7);
+      ctx.lineTo(4, 0);
+      ctx.lineTo(8, -5);
+      ctx.lineTo(8, 5);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    case 'serpent':
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-7, 6);
+      ctx.bezierCurveTo(7, 4, -7, -2, 5, -6);
+      ctx.stroke();
+      fillEllipse(ctx, 6, -7, 2.6, 2.6, ink);
+      break;
+    case 'loup':
+      ctx.beginPath();
+      ctx.moveTo(-7, -6);
+      ctx.lineTo(-3, -2);
+      ctx.lineTo(3, -2);
+      ctx.lineTo(7, -6);
+      ctx.lineTo(6, 4);
+      ctx.lineTo(0, 8);
+      ctx.lineTo(-6, 4);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    case 'couronne-epines':
+      ellipsePath(ctx, 0, 0, 7, 7);
+      ctx.stroke();
+      for (let i = 0; i  < 8; i++) {
+        const ang = (i * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * 7, Math.sin(ang) * 7);
+        ctx.lineTo(Math.cos(ang) * 10, Math.sin(ang) * 10);
+        ctx.stroke();
+      }
+      break;
+    case 'nom-ville':
+      ctx.font = '700 7px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(cityName.slice(0, 14), 0, 0);
+      ctx.fillRect(-14, 3, 28, 1.4);
+      break;
+    case 'croix':
+      ctx.fillRect(-1.6, -8, 3.2, 16);
+      ctx.fillRect(-6, -3, 12, 3.2);
+      break;
+    case 'jauge':
+      ctx.lineWidth = 2.2;
+      for (const dx of [-5, 0, 5]) {
+        ctx.beginPath();
+        ctx.moveTo(dx, -8);
+        ctx.quadraticCurveTo(dx + 3, 0, dx, 8);
+        ctx.stroke();
+      }
+      break;
+    default:
+      fillEllipse(ctx, 0, 0, 4, 4, ink);
+  }
+}
+
+function drawTattoos(ctx, player, cx, cy, rx, ry, shoulder) {
   const t = player.appearance.tattoo;
   if (!t) return;
-  const zones = { 'bras-droit': [armX, armY], 'bras-gauche': [W - armX - 4, armY], epaule: [armX, armY - 4], torse: [W / 2 - 2, armY + 4], cou: [W / 2 - 2, 24] };
-  const [x, y] = zones[t.zone] || zones['bras-droit'];
-  const ink = '#20242c';
-  switch (t.motif) {
-    case 'etoile': rect(ctx, x + 1, y, 1, 5, ink); rect(ctx, x, y + 2, 4, 1, ink); break;
-    case 'couronne': rect(ctx, x, y + 2, 5, 2, ink); rect(ctx, x, y, 1, 2, ink); rect(ctx, x + 2, y, 1, 2, ink); rect(ctx, x + 4, y, 1, 2, ink); break;
-    case 'serpent': rect(ctx, x, y, 2, 1, ink); rect(ctx, x + 2, y + 1, 2, 1, ink); rect(ctx, x, y + 2, 2, 1, ink); rect(ctx, x + 2, y + 3, 2, 1, ink); break;
-    case 'loup': rect(ctx, x, y + 1, 4, 3, ink); rect(ctx, x, y, 1, 1, ink); rect(ctx, x + 3, y, 1, 1, ink); break;
-    case 'couronne-epines': rect(ctx, x, y + 1, 5, 1, ink); rect(ctx, x + 1, y, 1, 4, ink); rect(ctx, x + 3, y, 1, 4, ink); break;
-    case 'nom-ville': rect(ctx, x, y, 5, 1, ink); rect(ctx, x, y + 2, 4, 1, ink); rect(ctx, x, y + 4, 5, 1, ink); break;
-    case 'croix': rect(ctx, x + 2, y, 1, 5, ink); rect(ctx, x, y + 2, 5, 1, ink); break;
-    case 'jauge': rect(ctx, x, y, 1, 5, ink); rect(ctx, x + 2, y + 1, 1, 3, ink); rect(ctx, x + 4, y, 1, 5, ink); break;
-    default: rect(ctx, x + 1, y + 1, 2, 2, ink);
+  const zones = {
+    'bras-droit': [cx + shoulder + 6, 262, 1],
+    'bras-gauche': [cx - shoulder - 6, 262, -1],
+    epaule: [cx + shoulder - 2, 226, 0.9],
+    torse: [cx + 17, 208, 0.85],
+    cou: [cx + 13, cy + ry + 12, 0.8],
+  };
+  const [x, y, s] = zones[t.zone] || zones['bras-droit'];
+  const cityName = getCity(player.birthCityId).city;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  drawTattooMotif(ctx, t.motif, 'rgba(24,28,36,0.85)', cityName);
+  ctx.restore();
+}
+
+function drawAccessories(ctx, player, cx, cy, rx, ry, shoulder, main) {
+  const acc = player.appearance.accessory;
+  if (acc === 'chaine') {
+    ctx.strokeStyle = '#f0b429';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 24, 204);
+    ctx.quadraticCurveTo(cx, 242, cx + 24, 204);
+    ctx.stroke();
+    fillEllipse(ctx, cx, 234, 5.5, 5.5, '#f0b429');
+    fillEllipse(ctx, cx - 1.5, 232, 1.6, 1.6, '#fff3c4');
+  } else if (acc === 'casquette') {
+    ctx.fillStyle = main;
+    ctx.beginPath();
+    ctx.moveTo(cx - rx - 4, cy - ry + 12);
+    ctx.quadraticCurveTo(cx, cy - ry - 26, cx + rx + 4, cy - ry + 12);
+    ctx.closePath();
+    ctx.fill();
+    fillEllipse(ctx, cx + 16, cy - ry + 13, rx * 0.85, 7, shade(main, -28));
+  } else if (acc === 'boucles') {
+    for (const side of [-1, 1]) fillEllipse(ctx, cx + side * rx, cy + 22, 3, 3, '#f0b429');
+  } else if (acc === 'montre') {
+    ctx.fillStyle = '#f0b429';
+    ctx.fillRect(cx + shoulder + 1, 286, 11, 5);
   }
 }
 
@@ -2908,80 +3299,79 @@ function drawAvatar(canvas, player, opts = {}) {
   canvas.width = W * SCALE;
   canvas.height = H * SCALE;
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-  ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, W, H);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
-  const skin = SKIN_TONES.find((s) => s.id === player.skinTone)?.color || '#d9a066';
-  const build = clamp((bmi(player) - 16) / 16, 0, 1.3);
-  const heightScale = clamp(player.heightCm / 185, 0.7, 1.2);
-  const jersey = opts.jersey && player.team;
-  const outfit = OUTFITS.find((o) => o.id === player.appearance.outfit);
-  const mainColor = jersey ? player.team.colors[0] : (outfit?.color || '#3a3f4b');
-  const secondColor = jersey ? player.team.colors[1] : '#e6edf3';
+  const p = player;
+  const skin = SKIN_TONES.find((s) => s.id === p.skinTone)?.color || '#d9a066';
+  const build = clamp((bmi(p) - 17) / 15, 0, 1.4);
   const cx = W / 2;
-  const torsoW = Math.round(16 + build * 12);
-  const torsoY = 28;
-  const torsoH = Math.round(20 * heightScale);
-  const legY = torsoY + torsoH;
-  const legH = Math.round(66 - legY);
-  const armW = 4 + Math.round(build * 2);
-  const armY = torsoY + 2;
+  const cy = 104;
+  const rx = 50 + build * 9;
+  const ry = 60 + build * 5;
+  const shoulder = 62 + build * 20;
+  const hair = hairColorFor(p);
+  const jersey = opts.jersey && p.team;
+  const outfit = OUTFITS.find((o) => o.id === p.appearance.outfit);
+  const main = jersey ? p.team.colors[0] : (outfit?.color || '#3a3f4b');
+  const second = jersey ? p.team.colors[1] : '#e6edf3';
 
-  rect(ctx, cx - 6, legY, 5, legH, '#23283a');
-  rect(ctx, cx + 1, legY, 5, legH, '#23283a');
-  rect(ctx, cx - 7, legY + legH - 2, 6, 3, '#111111');
-  rect(ctx, cx + 1, legY + legH - 2, 6, 3, '#111111');
+  const halo = ctx.createRadialGradient(cx, 140, 30, cx, 140, 160);
+  halo.addColorStop(0, 'rgba(64,84,116,0.55)');
+  halo.addColorStop(1, 'rgba(13,17,23,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, W, H);
 
-  rect(ctx, cx - torsoW / 2, torsoY, torsoW, torsoH, mainColor);
-  if (jersey) {
-    rect(ctx, cx - torsoW / 2, torsoY, torsoW, 3, secondColor);
-    rect(ctx, cx - 1, torsoY + 5, 2, torsoH - 7, secondColor);
-    ctx.fillStyle = secondColor;
-    ctx.font = '7px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(player.position || '', cx, torsoY + 15);
-  } else if (player.appearance.outfit === 'luxe') {
-    rect(ctx, cx - 1, torsoY, 2, torsoH, secondColor);
-    rect(ctx, cx - 3, torsoY, 6, 4, '#f5f5f5');
+  drawBackHair(ctx, p.appearance.hairStyle, cx, cy, rx, ry, hair);
+  drawTorso(ctx, p, cx, shoulder, main, second, jersey, p.appearance.outfit);
+
+  ctx.fillStyle = skin;
+  ctx.fillRect(cx - 15, cy + ry - 16, 30, 62);
+  fillEllipse(ctx, cx, 202, 30, 17, skin);
+  fillEllipse(ctx, cx, cy + ry - 8, 21, 8, 'rgba(0,0,0,0.16)');
+
+  for (const side of [-1, 1]) {
+    fillEllipse(ctx, cx + side * (rx - 1), cy + 10, 8, 12, skin);
+    fillEllipse(ctx, cx + side * (rx - 1), cy + 10, 4, 7, shade(skin, -18));
   }
 
-  const leftArmX = cx - torsoW / 2 - armW;
-  const rightArmX = cx + torsoW / 2;
-  rect(ctx, leftArmX, armY, armW, torsoH - 4, mainColor);
-  rect(ctx, rightArmX, armY, armW, torsoH - 4, mainColor);
-  rect(ctx, leftArmX, armY + torsoH - 8, armW, 5, skin);
-  rect(ctx, rightArmX, armY + torsoH - 8, armW, 5, skin);
-  drawTattoo(ctx, player, leftArmX, armY + 6);
-
-  const headW = 13;
-  const headY = 11;
-  rect(ctx, cx - headW / 2, headY, headW, 14, skin);
-  rect(ctx, cx - headW / 2 - 1, headY + 5, 1, 4, skin);
-  rect(ctx, cx + headW / 2, headY + 5, 1, 4, skin);
-  drawHair(ctx, player, cx, headY);
-  drawBeard(ctx, player, cx, headY);
-
-  if (player.appearance.accessory === 'lunettes') {
-    rect(ctx, cx - 5, headY + 5, 10, 3, '#101010');
-  } else {
-    rect(ctx, cx - 4, headY + 5, 2, 2, '#1b1b1b');
-    rect(ctx, cx + 2, headY + 5, 2, 2, '#1b1b1b');
-  }
-  rect(ctx, cx - 2, headY + 11, 4, 1, '#7a4a3a');
-  if (player.age >= 45) {
-    rect(ctx, cx - 5, headY + 8, 2, 1, '#00000033');
-    rect(ctx, cx + 3, headY + 8, 2, 1, '#00000033');
+  ellipsePath(ctx, cx, cy, rx, ry);
+  ctx.fillStyle = skinFill(ctx, cx, cy, rx + ry, skin);
+  ctx.fill();
+  if (build > 0.45) {
+    fillEllipse(ctx, cx - rx * 0.55, cy + 22, 13, 9, shade(skin, 10));
+    fillEllipse(ctx, cx + rx * 0.55, cy + 22, 13, 9, shade(skin, 10));
   }
 
-  const acc = player.appearance.accessory;
-  if (acc === 'chaine') { rect(ctx, cx - 4, torsoY, 8, 1, '#f0b429'); rect(ctx, cx - 1, torsoY + 1, 2, 2, '#f0b429'); }
-  if (acc === 'casquette') { rect(ctx, cx - 7, headY - 4, 14, 4, mainColor); rect(ctx, cx - 7, headY, 16, 1, mainColor); }
-  if (acc === 'boucles') { rect(ctx, cx - headW / 2 - 1, headY + 9, 1, 2, '#f0b429'); rect(ctx, cx + headW / 2, headY + 9, 1, 2, '#f0b429'); }
-  if (acc === 'montre') rect(ctx, rightArmX, armY + torsoH - 9, armW, 2, '#f0b429');
+  drawBeard(ctx, p.appearance.beard, cx, cy, rx, ry, hair);
+  drawEyes(ctx, p, cx, cy, rx, hair);
 
-  if (player.injury) {
-    rect(ctx, rightArmX, armY + 4, armW, 3, '#f5f5f5');
-    rect(ctx, rightArmX + 1, armY + 5, armW - 2, 1, '#f85149');
+  ctx.strokeStyle = shade(skin, -38);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 1, cy + 4);
+  ctx.quadraticCurveTo(cx + 5, cy + 15, cx - 3, cy + 17);
+  ctx.stroke();
+
+  drawMouth(ctx, p, cx, cy);
+  if (p.age >= 45) drawWrinkles(ctx, cx, cy, rx, ry);
+  drawFrontHair(ctx, p.appearance.hairStyle, cx, cy, rx, ry, hair);
+  drawAccessories(ctx, p, cx, cy, rx, ry, shoulder, main);
+  drawTattoos(ctx, p, cx, cy, rx, ry, shoulder);
+
+  if (p.injury) {
+    ctx.save();
+    ctx.translate(cx - shoulder - 6, 248);
+    ctx.rotate(-0.18);
+    ctx.fillStyle = '#f5f5f5';
+    ctx.fillRect(-10, -6, 20, 12);
+    ctx.fillStyle = '#dcdcdc';
+    ctx.fillRect(-10, -1.5, 20, 3);
+    ctx.fillStyle = '#f85149';
+    ctx.fillRect(-1.5, -4, 3, 8);
+    ctx.fillRect(-4, -1.5, 8, 3);
+    ctx.restore();
   }
 }
 
@@ -2992,22 +3382,33 @@ function drawField(canvas, match, player) {
   canvas.width = FW * 3;
   canvas.height = FH * 3;
   ctx.setTransform(3, 0, 0, 3, 0, 0);
-  for (let i = 0; i < 12; i++) rect(ctx, i * 10, 0, 10, FH, i % 2 ? '#1d4d2b' : '#226237');
-  rect(ctx, 0, 0, 10, FH, player.team?.colors?.[0] || '#2f81f7');
-  rect(ctx, FW - 10, 0, 10, FH, match.opp.colors?.[0] || '#f85149');
-  for (let y = 10; y < FW - 10; y += 10) rect(ctx, y, 0, 0.6, FH, '#ffffff88');
-  for (let x = 0; x < FW; x += 4) { rect(ctx, x, FH / 2 - 8, 0.4, 2, '#ffffff55'); rect(ctx, x, FH / 2 + 6, 0.4, 2, '#ffffff55'); }
+  const g = ctx.createLinearGradient(0, 0, 0, FH);
+  g.addColorStop(0, '#2a7a44');
+  g.addColorStop(1, '#1d5c33');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, FW, FH);
+  for (let i = 0; i < 12; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+    ctx.fillRect(i * 10, 0, 10, FH);
+  }
+  ctx.fillStyle = player.team?.colors?.[0] || '#2f81f7';
+  ctx.fillRect(0, 0, 10, FH);
+  ctx.fillStyle = match.opp.colors?.[0] || '#f85149';
+  ctx.fillRect(FW - 10, 0, 10, FH);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  for (let y = 10; y < FW - 10; y += 10) ctx.fillRect(y, 0, 0.5, FH);
   const yard = 12 + ((match.moment * 13) % (FW - 24));
   const ballX = match.possession === 'us' ? yard : FW - yard;
-  rect(ctx, ballX, 0, 1, FH, '#2f81f7aa');
+  ctx.fillStyle = 'rgba(47,129,247,0.65)';
+  ctx.fillRect(ballX, 0, 1, FH);
   ctx.fillStyle = '#8b5a2b';
   ctx.beginPath();
   ctx.ellipse(ballX, FH / 2, 3, 2, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.font = '5px monospace';
+  ctx.font = '6px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`Q${Math.min(4, Math.floor(match.moment / 3) + 1)}`, FW / 2, 6);
+  ctx.fillText(`Q${Math.min(4, Math.floor(match.moment / 3) + 1)}`, FW / 2, 7);
 }
 
 // ==== js/ui/app.js ====
@@ -3210,17 +3611,18 @@ input, select {
 
 .avatar-wrap { display: flex; justify-content: center; padding: 8px 0; }
 canvas.avatar {
-  background: linear-gradient(180deg, #1c2330 0%, #0d1117 100%);
+  background: radial-gradient(circle at 50% 35%, #1c2330 0%, #0d1117 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  image-rendering: pixelated;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
 }
 
 .field {
   width: 100%;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  image-rendering: pixelated;
 }
 
 .timeline { border-left: 2px solid var(--border); padding-left: 14px; }
@@ -3281,6 +3683,8 @@ function fakePreviewPlayer() {
   const h = Number(draft.targetHeightCm) || 185;
   return {
     age: 25, heightCm: h, weightKg: healthyWeight(h, 24), skinTone: draft.skinTone,
+    morale: 70, birthCityId: draft.birthCityId,
+    firstName: draft.firstName || 'Alex', lastName: draft.lastName || 'Durand',
     appearance: { hairStyle: draft.hairStyle, hairColor: draft.hairColor, beard: 'aucune', tattoo: null, outfit: 'streetwear', accessory: 'aucun' },
     team: null, position: null, injury: null,
   };
@@ -3867,17 +4271,18 @@ input, select {
 
 .avatar-wrap { display: flex; justify-content: center; padding: 8px 0; }
 canvas.avatar {
-  background: linear-gradient(180deg, #1c2330 0%, #0d1117 100%);
+  background: radial-gradient(circle at 50% 35%, #1c2330 0%, #0d1117 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  image-rendering: pixelated;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
 }
 
 .field {
   width: 100%;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  image-rendering: pixelated;
 }
 
 .timeline { border-left: 2px solid var(--border); padding-left: 14px; }
