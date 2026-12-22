@@ -8,7 +8,8 @@ export const PORTRAIT_FOLDERS = {
   ],
   "parents": [
     "assets/portraits/parents/parent_1.jpg",
-    "assets/portraits/parents/parent_2.jpg"
+    "assets/portraits/parents/parent_2.jpg",
+    "assets/portraits/parents/parent_3.jpg"
   ],
   "partner": [
     "assets/portraits/partner/partner_1.jpg",
@@ -87,6 +88,16 @@ export const PORTRAIT_META = {
         "déterminée"
       ],
       "style": "robe bleue marine sans manches"
+    },
+    "parent_3.json": {
+      "genre": "homme",
+      "age": 47,
+      "ethnie": "asiatique",
+      "background": "Père du joueur. Homme d’affaires.",
+      "traits": [
+        "homme d’affaires"
+      ],
+      "style": "costume sombre, chemise blanche, chaussures noires"
     }
   },
   "partner": {

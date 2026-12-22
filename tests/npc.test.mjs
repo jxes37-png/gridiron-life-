@@ -193,6 +193,17 @@ test('parent 2 : mère élégante, distinguée et déterminée, background combi
   assert.ok(id.description.includes('Mère du joueur'), 'background combiné à la description');
 });
 
+test('parent 3 : homme d’affaires asiatique de 47 ans, reste aléatoire', () => {
+  const entries = [{ file: 'parent_3.jpg', url: 'assets/portraits/parents/parent_3.jpg', meta: { genre: 'homme', age: 47, ethnie: 'asiatique', background: 'Père du joueur. Homme d’affaires.' } }];
+  const id = buildIdentity('parents', 47, null, entries);
+  assert.equal(id.gender, 'homme');
+  assert.equal(id.age, 47);
+  assert.equal(id.origin, 'asiatique');
+  assert.ok(id.description.includes('Père du joueur'));
+  assert.ok(id.description.includes('Homme d’affaires'));
+  assert.ok(id.description.length > 60, 'caractère et background aléatoires présents');
+});
+
 test('buildIdentities produit des identités stables pour une même graine', () => {
   const a = buildIdentities(999, {});
   const b = buildIdentities(999, {});
