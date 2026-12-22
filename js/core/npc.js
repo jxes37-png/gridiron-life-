@@ -109,7 +109,9 @@ export function buildIdentity(role, seed, existingName = null, entriesOverride =
     ageMode,
     origin,
     skinTone,
-    description: meta.description || defaultDescription(role, gender, ageText, origin, tmp, meta.background || ''),
+    description: meta.description
+      ? `${meta.description.trim()}${meta.background ? ` ${meta.background.trim()}` : ''}`
+      : defaultDescription(role, gender, ageText, origin, tmp, meta.background || ''),
     photoFile: entry?.url ? entry.file : null,
     minPlayerAge: meta.minPlayerAge || 0,
     hasCustomMeta: Boolean(entry && Object.keys(meta).length),

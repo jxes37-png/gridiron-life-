@@ -7,7 +7,8 @@ export const PORTRAIT_FOLDERS = {
     "assets/portraits/coach/coach_1.jpg"
   ],
   "parents": [
-    "assets/portraits/parents/parent_1.jpg"
+    "assets/portraits/parents/parent_1.jpg",
+    "assets/portraits/parents/parent_2.jpg"
   ],
   "partner": [
     "assets/portraits/partner/partner_1.jpg",
@@ -73,6 +74,19 @@ export const PORTRAIT_META = {
         "dévoué"
       ],
       "style": "sweat à capuche et jogging gris foncé, baskets blanches"
+    },
+    "parent_2.json": {
+      "genre": "femme",
+      "age": 48,
+      "ethnie": "afro-américaine",
+      "background": "Mère du joueur.",
+      "description": "Élégante, distinguée et déterminée. Une mère qui pousse son enfant à viser haut.",
+      "traits": [
+        "élégante",
+        "distinguée",
+        "déterminée"
+      ],
+      "style": "robe bleue marine sans manches"
     }
   },
   "partner": {

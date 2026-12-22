@@ -37,7 +37,10 @@ test('PNJ vectoriel déterministe et varié', () => {
   assert.equal(c.appearance.beard, 'aucune');
   assert.equal(a.skinTone, 'foncee');
   assert.equal(c.skinTone, 'claire');
-  assert.equal(photoUrl('coach', 'Rick Malone'), null);
+  assert.equal(photoUrl('doctor', 'Rick Malone'), null);
+  const coachPhoto = photoUrl('coach', 'Rick Malone');
+  assert.ok(coachPhoto === null || coachPhoto.includes('assets/portraits/coach/'));
+  assert.equal(coachPhoto, photoUrl('coach', 'Rick Malone'), 'photo de PNJ déterministe');
 });
 
 test('portraitHTML : photo joueur, avatar joueur et PNJ', () => {

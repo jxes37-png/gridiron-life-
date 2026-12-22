@@ -183,6 +183,16 @@ test('coach et parent 52 ans afro-américain, rigoureux et dévoué', () => {
   assert.ok(['foncee', 'brune'].includes(id.skinTone));
 });
 
+test('parent 2 : mère élégante, distinguée et déterminée, background combiné', () => {
+  const entries = [{ file: 'parent_2.jpg', url: 'assets/portraits/parents/parent_2.jpg', meta: { genre: 'femme', age: 48, ethnie: 'afro-américaine', background: 'Mère du joueur.', description: 'Élégante, distinguée et déterminée.' } }];
+  const id = buildIdentity('parents', 31, null, entries);
+  assert.equal(id.gender, 'femme');
+  assert.equal(id.age, 48);
+  assert.equal(id.origin, 'africain-americain');
+  assert.ok(id.description.includes('Élégante'));
+  assert.ok(id.description.includes('Mère du joueur'), 'background combiné à la description');
+});
+
 test('buildIdentities produit des identités stables pour une même graine', () => {
   const a = buildIdentities(999, {});
   const b = buildIdentities(999, {});
