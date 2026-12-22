@@ -14,6 +14,7 @@ export function originFromEthnie(ethnie = '') {
   if (/antil/.test(e) && /asiat/.test(e)) return 'antillaise-asiatique';
   if (/amérind|amerind|native american|natif/.test(e)) return 'amerindienne';
   if (/afro/.test(e) && /latin/.test(e)) return 'afro-latine';
+  if (/porto rico|puerto rico/.test(e)) return 'porto-ricaine';
   if (/afro/.test(e) && /asiat/.test(e)) return 'afro-asiatique';
   if (/métis|metis|mixte/.test(e)) return 'mixte';
   if (/antil|carib|creole|créole/.test(e)) return 'antillaise';
@@ -63,6 +64,7 @@ const ORIGIN_SKIN = {
   'afro-latine': ['brune', 'foncee', 'halee', 'medium'],
   amerindienne: ['halee', 'brune', 'medium', 'foncee'],
   'antillaise-asiatique': ['brune', 'halee', 'medium', 'foncee'],
+  'porto-ricaine': ['halee', 'brune', 'medium', 'claire'],
 };
 
 export function originDefaultSkin(origin, tmp) {
@@ -109,6 +111,7 @@ export function buildIdentity(role, seed, existingName = null, entriesOverride =
     skinTone,
     description: meta.description || defaultDescription(role, gender, ageText, origin, tmp, meta.background || ''),
     photoFile: entry?.url ? entry.file : null,
+    minPlayerAge: meta.minPlayerAge || 0,
     hasCustomMeta: Boolean(entry && Object.keys(meta).length),
   };
 }
@@ -133,6 +136,16 @@ export function ensureIdentities(state) {
   p.npcs.agentName = p.npcs.identities.agent.name;
   p.npcs.rivalName = p.npcs.identities.rival.name;
   if (p.npcs.partnerName) p.npcs.identities.partner.name = p.npcs.partnerName;
+}
+
+export function partnerForPlayer(state) {
+  const p = state.player;
+  const all = roleEntries('partner');
+  const eligible = all.filter((e) => (e.meta?.minPlayerAge || 0) <= p.age);
+  const pool = eligible.length ? eligible : [{ file: null, url: null, meta: { ageMode: 'joueur' } }];
+  const identity = buildIdentity('partner', state.rng.s, null, pool);
+  p.npcs.identities.partner = identity;
+  return identity;
 }
 
 export function resolveIdentity(state, role) {

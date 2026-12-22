@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity,
+  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity, partnerForPlayer,
 } from '../js/core/npc.js';
 import { FEMALE_FIRST } from '../js/data/names.js';
 import { createInitialState } from '../js/core/state.js';
@@ -139,6 +139,37 @@ test('Talia Kibasawa : origine antillaise-asiatique et nièce de l’agent 1', (
   assert.equal(id.ageMode, 'joueur');
   assert.ok(id.description.includes('Nièce de l’agent 1'));
   assert.equal(originFromEthnie('antillaise-asiatique'), 'antillaise-asiatique');
+});
+
+test('Verónica Montero : 40 ans, doyenne, origine porto-ricaine et contrainte 18+', () => {
+  const entries = [{ file: 'partner_4.jpg', url: 'assets/portraits/partner/partner_4.jpg', meta: { nom: 'Verónica Montero', genre: 'femme', age: 40, ethnie: 'latina, originaire de Porto Rico', background: 'Doyenne de l’université du joueur (ou directrice).', minPlayerAge: 18 } }];
+  const id = buildIdentity('partner', 3, null, entries);
+  assert.equal(id.name, 'Verónica Montero');
+  assert.equal(id.age, 40);
+  assert.equal(id.minPlayerAge, 18);
+  assert.equal(id.origin, 'porto-ricaine');
+  assert.ok(id.description.includes('Doyenne'));
+});
+
+test('partnerForPlayer ne propose jamais de partenaire inadapté à l’âge du joueur', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 2024 });
+  state.player.age = 16;
+  for (let i = 0; i < 12; i++) {
+    state.rng.s += 97;
+    const id = partnerForPlayer(state);
+    assert.ok((id.minPlayerAge || 0) <= 16, `partenaire inadaptée : ${id.name}`);
+    assert.ok(id.ageMode === 'joueur' || id.age === null || id.age <= 18, `âge incohérent : ${id.name} ${id.age}`);
+  }
+  state.player.age = 20;
+  for (let i = 0; i < 20; i++) {
+    state.rng.s += 97;
+    const id = partnerForPlayer(state);
+    assert.ok((id.minPlayerAge || 0) <= 20);
+    if (id.name === 'Verónica Montero') {
+      assert.equal(id.age, 40);
+      assert.equal(id.minPlayerAge, 18);
+    }
+  }
 });
 
 test('buildIdentities produit des identités stables pour une même graine', () => {

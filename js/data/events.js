@@ -1,5 +1,5 @@
 import { chance, pick, pickWeighted, randInt, rand, clamp, shuffle } from '../core/rng.js';
-import { resolveIdentity } from '../core/npc.js';
+import { resolveIdentity, partnerForPlayer } from '../core/npc.js';
 import { effectiveStat, overall, idealBMIRange, bmi } from '../core/physical.js';
 import { age, addHistory, applyEffects, fullName } from '../core/state.js';
 import { eligiblePositions, getPosition } from './positions.js';
@@ -204,7 +204,7 @@ def({ id: 'hs_rival_game', stages: ['high'], speaker: 'rival', title: 'Le match 
   ] });
 
 def({ id: 'hs_girlfriend', stages: ['high'], speaker: 'partner', title: 'Une relation sérieusement',
-  text: (s) => { if (!s.player.npcs.partnerName) s.player.npcs.partnerName = s.player.npcs.identities?.partner?.name || `${pick(s, NPC_FIRST)} ${pick(s, NPC_LAST)}`; return `${s.player.npcs.partnerName} veut que tu assayes à ses parents ce week-end.`; },
+  text: (s) => { if (!s.player.npcs.partnerName) s.player.npcs.partnerName = partnerForPlayer(s).name; return `${s.player.npcs.partnerName} veut que tu assayes à ses parents ce week-end.`; },
   options: [
     { label: 'Y aller et faire bonne impression', hint: 'Relation +, charisme +', effects: { rel: { partner: 12 }, stats: { charisma: 2 }, morale: 5 }, text: 'Ses parents t’apprécient. Ta relation se solidifie.' },
     { label: 'Préférer un stage de détection', hint: 'Réputation +, relation -', effects: { stats: { reputation: 3 }, rel: { partner: -12 }, potential: 1 }, text: 'Tu choisis le foot. Elle comprend, mais ça pince.' },
@@ -310,7 +310,7 @@ def({ id: 'college_agent', stages: ['college'], speaker: 'agent', title: 'Un age
   ] });
 
 def({ id: 'college_partner', stages: ['college'], speaker: 'partner', title: 'La relation se complique',
-  text: (s) => `${s.player.npcs.partnerName || 'Ta partenaire'} te demande si le football passera toujours avant elle.`,
+  text: (s) => { if (!s.player.npcs.partnerName) s.player.npcs.partnerName = partnerForPlayer(s).name; return `${s.player.npcs.partnerName} te demande si le football passera toujours avant votre relation.`; },
   options: [
     { label: 'Lui prouver qu’elle compte', hint: 'Relation ++, temps -', effects: { rel: { partner: 15 }, morale: 6, health: -2 }, text: 'Tu bloques du temps pour elle. Elle le rend bien.' },
     { label: 'Prioriser la saison', hint: 'Foot +, relation -', effects: { stats: { footballIQ: 1 }, rel: { partner: -15 }, morale: -4 }, text: 'Ta carrière d’abord. Elle le saura le jour du draft.' },
@@ -402,7 +402,7 @@ def({ id: 'nfl_family', stages: ['nfl'], speaker: 'parents', title: 'Retour au p
   ] });
 
 def({ id: 'nfl_marriage', stages: ['nfl'], speaker: 'partner', title: 'Une grande décision',
-  text: (s) => `${s.player.npcs.partnerName || 'Ta partenaire'} évoque l’idée de se marier et de fonder une famille.`,
+  text: (s) => { if (!s.player.npcs.partnerName) s.player.npcs.partnerName = partnerForPlayer(s).name; return `${s.player.npcs.partnerName} évoque l’idée de se marier et de fonder une famille.`; },
   options: [
     { label: 'Se marier et fonder une famille', hint: 'Relation ++, dépenses +', cond: (s) => s.player.relations.partner >= 40, run: (s) => {
       s.player.flags.married = true;

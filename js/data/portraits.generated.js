@@ -6,7 +6,8 @@ export const PORTRAIT_FOLDERS = {
   "partner": [
     "assets/portraits/partner/partner_1.jpg",
     "assets/portraits/partner/partner_2.jpg",
-    "assets/portraits/partner/partner_3.jpg"
+    "assets/portraits/partner/partner_3.jpg",
+    "assets/portraits/partner/partner_4.jpg"
   ]
 };
 export const PORTRAIT_META = {
@@ -61,6 +62,15 @@ export const PORTRAIT_META = {
       "ethnie": "amérindienne",
       "background": "Fille d’un coach.",
       "style": "haut marron asymétrique, jean, ambiance billard"
+    },
+    "partner_4.json": {
+      "nom": "Verónica Montero",
+      "genre": "femme",
+      "age": 40,
+      "ethnie": "latina, originaire de Porto Rico",
+      "background": "Doyenne de l’université du joueur (ou directrice).",
+      "minPlayerAge": 18,
+      "style": "débardeur blanc, short noir Nike"
     }
   }
 };
