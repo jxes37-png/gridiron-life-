@@ -4,7 +4,8 @@ export const PORTRAIT_FOLDERS = {
     "assets/portraits/agent/agent_2.jpg"
   ],
   "partner": [
-    "assets/portraits/partner/partner_1.jpg"
+    "assets/portraits/partner/partner_1.jpg",
+    "assets/portraits/partner/partner_2.jpg"
   ]
 };
 export const PORTRAIT_META = {
@@ -42,6 +43,14 @@ export const PORTRAIT_META = {
       "ageMode": "joueur",
       "ethnie": "afro-asiatique",
       "style": "casquette rouge, débardeur blanc, jean déchiré"
+    },
+    "partner_2.json": {
+      "nom": "Joy Guerrero",
+      "genre": "femme",
+      "ageMode": "joueur",
+      "ethnie": "afro-latine, originaire de Porto Rico",
+      "background": "Fille d’un coach.",
+      "style": "tenue jaune coordonnée"
     }
   }
 };

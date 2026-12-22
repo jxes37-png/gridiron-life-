@@ -109,6 +109,17 @@ test('origine afro-asiatique reconnue et description aléatoire déterministe', 
   assert.ok(a.description.length > 30);
 });
 
+test('Joy Guerrero : nom imposé, origine afro-latine et background fixe', () => {
+  const entries = [{ file: 'partner_2.jpg', url: 'assets/portraits/partner/partner_2.jpg', meta: { nom: 'Joy Guerrero', genre: 'femme', ageMode: 'joueur', ethnie: 'afro-latine, originaire de Porto Rico', background: 'Fille d’un coach.' } }];
+  const id = buildIdentity('partner', 5, null, entries);
+  assert.equal(id.name, 'Joy Guerrero');
+  assert.equal(id.origin, 'afro-latine');
+  assert.equal(id.ageMode, 'joueur');
+  assert.equal(id.photoFile, 'partner_2.jpg');
+  assert.ok(id.description.includes('Fille d’un coach'));
+  assert.equal(originFromEthnie('afro latina'), 'afro-latine');
+});
+
 test('buildIdentities produit des identités stables pour une même graine', () => {
   const a = buildIdentities(999, {});
   const b = buildIdentities(999, {});

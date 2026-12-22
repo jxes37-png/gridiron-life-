@@ -11,6 +11,7 @@ export const ROLE_LABEL = {
 
 export function originFromEthnie(ethnie = '') {
   const e = ethnie.toLowerCase();
+  if (/afro/.test(e) && /latin/.test(e)) return 'afro-latine';
   if (/afro/.test(e) && /asiat/.test(e)) return 'afro-asiatique';
   if (/métis|metis|mixte/.test(e)) return 'mixte';
   if (/antil|carib|creole|créole/.test(e)) return 'antillaise';
@@ -57,6 +58,7 @@ const ORIGIN_SKIN = {
   asiatique: ['medium', 'claire', 'halee'],
   mixte: ['medium', 'halee', 'brune', 'claire'],
   'afro-asiatique': ['brune', 'halee', 'medium', 'foncee'],
+  'afro-latine': ['brune', 'foncee', 'halee', 'medium'],
 };
 
 export function originDefaultSkin(origin, tmp) {
@@ -72,11 +74,14 @@ function generateName(originId, gender, tmp) {
 const TRAITS = ['quelqu’un de souriant', 'quelqu’un de réservé', 'une personne ambitieuse', 'quelqu’un de drôle', 'quelqu’un de fidèle', 'une personnalité indépendante', 'quelqu’un de calme', 'quelqu’un d’énergique', 'quelqu’un de loyal', 'quelqu’un de curieux'];
 const BACKGROUNDS = ['qui adore la musique', 'qui rêve de devenir designer', 'qui étudie la médecine', 'qui vient d’une famille de sportifs', 'qui s’investit dans une association', 'qui écrit de la poésie', 'qui adore cuisiner', 'qui suit la NFL depuis l’enfance', 'qui rêve de voyager', 'qui est très proche de sa famille'];
 
-function defaultDescription(role, gender, ageText, originId, tmp) {
+function defaultDescription(role, gender, ageText, originId, tmp, backgroundFix = '') {
   const genre = gender === 'femme' ? 'Une femme' : 'Un homme';
   const origin = getOrigin(originId).label.toLowerCase();
   const job = { coach: 'Entraîneur de métier.', agent: 'Agent de joueurs de métier.', doctor: 'Médecin du staff.', media: 'Journaliste sportif.', sponsor: 'Représentant de marque.' }[role] || '';
-  return `${genre} ${ageText}, d’origine ${origin}. C’est ${pick(tmp, TRAITS)} ${pick(tmp, BACKGROUNDS)}.${job ? ` ${job}` : ''}`;
+  const base = `${genre} ${ageText}, d’origine ${origin}. C’est ${pick(tmp, TRAITS)} ${pick(tmp, BACKGROUNDS)}.${job ? ` ${job}` : ''}`;
+  if (!backgroundFix) return base;
+  const fix = backgroundFix.trim().replace(/\.*$/, '');
+  return `${base} ${fix}.`;
 }
 
 export function buildIdentity(role, seed, existingName = null, entriesOverride = null) {
@@ -98,7 +103,7 @@ export function buildIdentity(role, seed, existingName = null, entriesOverride =
     ageMode,
     origin,
     skinTone,
-    description: meta.description || defaultDescription(role, gender, ageText, origin, tmp),
+    description: meta.description || defaultDescription(role, gender, ageText, origin, tmp, meta.background || ''),
     photoFile: entry?.url ? entry.file : null,
     hasCustomMeta: Boolean(entry && Object.keys(meta).length),
   };

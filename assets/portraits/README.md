@@ -31,6 +31,8 @@ Dépose tes images **dans le dossier du rôle correspondant** (formats acceptés
     "description": "Agent au caractère bien trempé, elle connaît tous les rouages de la NFL."
   }
   ```
+- Champs optionnels : `nom` (nom complet imposé, ex. `"Kylee Tsubasa"`), `ageMode: "joueur"` (le personnage a **le même âge que le joueur**), `background` (élément de background imposé, ex. `"Fille d’un coach."`), `style` (style vestimentaire descriptif). Sans `description`, le caractère et le background sont **générés aléatoirement mais stables** pendant la partie.
+- Une fiche `.json` **sans image** est acceptée : le personnage aura un portrait vectoriel cohérent, et une image ajoutée plus tard avec le même nom de base (ex. `agent_3.jpg` pour `agent_3.json`) s’y branchera automatiquement.
 - Le PNJ **hérite de cette identité** : âge, genre, origine et prénom adapté ; son portrait vectoriel de secours respecte aussi la fiche. Tu peux aussi simplement me donner ces infos dans le chat avec les photos : je crée les JSON moi-même.
 
 **Fonctionnement**
