@@ -3,6 +3,6 @@
   "genre": "femme",
   "ageMode": "joueur",
   "ethnie": "antillaise-asiatique",
-  "background": "Nièce de l’agent 1.",
+  "background": "Nièce de {agent1}.",
   "style": "crop top blanc, jean déchiré, casquette rouge"
 }

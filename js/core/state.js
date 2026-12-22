@@ -43,10 +43,12 @@ export function createInitialState(creation, meta = null) {
   const birthHeight = heightForAge(targetHeight, 0);
   const birthWeight = Math.round(14 * ((birthHeight / 100) ** 2) * 10) / 10;
   const identities = buildIdentities(tmp.rng.s, {});
+  const familySeed = tmp.rng.s;
 
   const state = {
     version: 1,
     rng: { s: tmp.rng.s },
+    familySeed,
     time: { year: birthYear, week: 1 },
     phase: 'event',
     childhoodStep: 0,
@@ -114,6 +116,7 @@ export function createInitialState(creation, meta = null) {
 export function updateDerived(state) {
   const p = state.player;
   if (!p.portrait) p.portrait = { type: 'avatar', photoDataUrl: null };
+  if (state.familySeed === undefined) state.familySeed = hashString(`${p.firstName}:${p.lastName}:${p.birthYear}`);
   ensureIdentities(state);
   p.age = age(state);
   if (p.age < 25) p.heightCm = heightForAge(p.targetHeightCm, p.age);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity, partnerForPlayer,
+  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity, partnerForPlayer, roleEntries,
 } from '../js/core/npc.js';
 import { FEMALE_FIRST } from '../js/data/names.js';
 import { createInitialState } from '../js/core/state.js';
@@ -202,6 +202,26 @@ test('parent 3 : homme d’affaires asiatique de 47 ans, reste aléatoire', () =
   assert.ok(id.description.includes('Père du joueur'));
   assert.ok(id.description.includes('Homme d’affaires'));
   assert.ok(id.description.length > 60, 'caractère et background aléatoires présents');
+});
+
+test('liens familiaux résolus : sœur de l’agent 1 et mère de Talia', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 123 });
+  const agent1 = buildIdentity('agent', state.familySeed, null, roleEntries('agent').filter((e) => e.file === 'agent_1.jpg'));
+  const parentEntries = [{ file: 'parent_4.jpg', url: 'assets/portraits/parents/parent_4.jpg', meta: { genre: 'femme', age: 44, ethnie: 'antillaise-américaine', background: 'Sœur de {agent1}. Mère de {partner1}.', description: 'Élégante et chaleureuse.' } }];
+  state.player.npcs.identities.parents = buildIdentity('parents', 123, null, parentEntries);
+  const resolved = resolveIdentity(state, 'parents');
+  assert.ok(resolved.description.includes(agent1.name), resolved.description);
+  assert.ok(resolved.description.includes('Talia Kibasawa'), resolved.description);
+  assert.ok(!resolved.description.includes('{agent1}'));
+  assert.ok(!resolved.description.includes('{partner1}'));
+  assert.equal(resolved.age, 44);
+  assert.equal(resolved.origin, 'antillaise');
+  const talia = buildIdentity('partner', 123, null, roleEntries('partner').filter((e) => e.file === 'partner_1.jpg'));
+  state.player.npcs.identities.partner = talia;
+  assert.ok(resolveIdentity(state, 'partner').description.includes(agent1.name), 'Talia est bien la nièce de l’agent 1 nommé');
+  const before = resolveIdentity(state, 'parents').description;
+  state.rng.s += 999;
+  assert.equal(resolveIdentity(state, 'parents').description, before, 'les liens familiaux restent stables pendant la partie');
 });
 
 test('buildIdentities produit des identités stables pour une même graine', () => {

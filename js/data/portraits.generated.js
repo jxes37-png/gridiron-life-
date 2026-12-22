@@ -9,7 +9,8 @@ export const PORTRAIT_FOLDERS = {
   "parents": [
     "assets/portraits/parents/parent_1.jpg",
     "assets/portraits/parents/parent_2.jpg",
-    "assets/portraits/parents/parent_3.jpg"
+    "assets/portraits/parents/parent_3.jpg",
+    "assets/portraits/parents/parent_4.jpg"
   ],
   "partner": [
     "assets/portraits/partner/partner_1.jpg",
@@ -98,6 +99,18 @@ export const PORTRAIT_META = {
         "homme d’affaires"
       ],
       "style": "costume sombre, chemise blanche, chaussures noires"
+    },
+    "parent_4.json": {
+      "genre": "femme",
+      "age": 44,
+      "ethnie": "antillaise-américaine",
+      "background": "Sœur de {agent1}. Mère de {partner1}.",
+      "description": "Élégante et chaleureuse. Une mère et une tante qui veillent sur sa famille.",
+      "traits": [
+        "élégante",
+        "chaleureuse"
+      ],
+      "style": "robe portefeuille bordeaux, sandales à talons"
     }
   },
   "partner": {
@@ -106,7 +119,7 @@ export const PORTRAIT_META = {
       "genre": "femme",
       "ageMode": "joueur",
       "ethnie": "antillaise-asiatique",
-      "background": "Nièce de l’agent 1.",
+      "background": "Nièce de {agent1}.",
       "style": "crop top blanc, jean déchiré, casquette rouge"
     },
     "partner_2.json": {

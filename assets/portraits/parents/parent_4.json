@@ -1,0 +1,9 @@
+{
+  "genre": "femme",
+  "age": 44,
+  "ethnie": "antillaise-américaine",
+  "background": "Sœur de {agent1}. Mère de {partner1}.",
+  "description": "Élégante et chaleureuse. Une mère et une tante qui veillent sur sa famille.",
+  "traits": ["élégante", "chaleureuse"],
+  "style": "robe portefeuille bordeaux, sandales à talons"
+}

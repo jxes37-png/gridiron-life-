@@ -150,8 +150,24 @@ export function partnerForPlayer(state) {
   return identity;
 }
 
+export function ficheName(state, role, base) {
+  const entries = roleEntries(role).filter((e) => (e.file || e.fiche || '').startsWith(base));
+  if (!entries.length) return base;
+  const seed = state.familySeed ?? state.rng.s;
+  return buildIdentity(role, seed, null, entries).name;
+}
+
+export function resolveTokens(state, text) {
+  if (!text) return text;
+  return text
+    .replaceAll('{agent1}', ficheName(state, 'agent', 'agent_1'))
+    .replaceAll('{partner1}', ficheName(state, 'partner', 'partner_1'));
+}
+
 export function resolveIdentity(state, role) {
   const id = state.player.npcs.identities?.[role];
   if (!id) return null;
-  return id.ageMode === 'joueur' ? { ...id, age: state.player.age } : id;
+  const out = id.ageMode === 'joueur' ? { ...id, age: state.player.age } : { ...id };
+  out.description = resolveTokens(state, out.description);
+  return out;
 }
