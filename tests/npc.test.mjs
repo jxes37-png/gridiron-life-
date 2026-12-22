@@ -172,6 +172,17 @@ test('partnerForPlayer ne propose jamais de partenaire inadapté à l’âge du 
   }
 });
 
+test('coach et parent 52 ans afro-américain, rigoureux et dévoué', () => {
+  const entries = [{ file: 'coach_1.jpg', url: 'assets/portraits/coach/coach_1.jpg', meta: { genre: 'homme', age: 52, ethnie: 'afro-américain', description: 'Rigoureux, passionné, intègre et dévoué.' } }];
+  const id = buildIdentity('coach', 21, null, entries);
+  assert.equal(id.gender, 'homme');
+  assert.equal(id.age, 52);
+  assert.equal(id.origin, 'africain-americain');
+  assert.equal(id.photoFile, 'coach_1.jpg');
+  assert.ok(id.description.includes('Rigoureux'));
+  assert.ok(['foncee', 'brune'].includes(id.skinTone));
+});
+
 test('buildIdentities produit des identités stables pour une même graine', () => {
   const a = buildIdentities(999, {});
   const b = buildIdentities(999, {});

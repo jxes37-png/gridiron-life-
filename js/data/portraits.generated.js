@@ -3,6 +3,12 @@ export const PORTRAIT_FOLDERS = {
     "assets/portraits/agent/agent_1.jpg",
     "assets/portraits/agent/agent_2.jpg"
   ],
+  "coach": [
+    "assets/portraits/coach/coach_1.jpg"
+  ],
+  "parents": [
+    "assets/portraits/parents/parent_1.jpg"
+  ],
   "partner": [
     "assets/portraits/partner/partner_1.jpg",
     "assets/portraits/partner/partner_2.jpg",
@@ -36,6 +42,37 @@ export const PORTRAIT_META = {
       "age": 45,
       "ethnie": "caucasien américain, Texan",
       "description": "Agent requin à l'éthique limite, avec un carnet d'adresses très fourni. Il décroche les meilleurs contrats, mais ses méthodes font grincer des dents."
+    }
+  },
+  "coach": {
+    "coach_1.json": {
+      "genre": "homme",
+      "age": 52,
+      "ethnie": "afro-américain",
+      "description": "Rigoureux, passionné, intègre et dévoué. Un coach exigeant qui croit profondément en ses joueurs.",
+      "traits": [
+        "rigoureux",
+        "passionné",
+        "intègre",
+        "dévoué"
+      ],
+      "style": "sweat à capuche et jogging gris foncé, baskets blanches"
+    }
+  },
+  "parents": {
+    "parent_1.json": {
+      "genre": "homme",
+      "age": 52,
+      "ethnie": "afro-américain",
+      "background": "Père du joueur.",
+      "description": "Rigoureux, passionné, intègre et dévoué. Un père présent qui a transmis sa passion du football.",
+      "traits": [
+        "rigoureux",
+        "passionné",
+        "intègre",
+        "dévoué"
+      ],
+      "style": "sweat à capuche et jogging gris foncé, baskets blanches"
     }
   },
   "partner": {
