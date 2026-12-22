@@ -604,6 +604,11 @@ const ORIGINS = [
     first: ['Dakota', 'Kaya', 'Ahanu', 'Chaska', 'Tala', 'Nolan', 'Riven', 'Takoda'],
     last: ['Lucksum', 'Two Rivers', 'Yellowbird', 'Blackhorse', 'Little Elk', 'White Feather', 'Red Cloud', 'Big Thunder'],
   },
+  {
+    id: 'antillaise-asiatique', label: 'Antillaise-asiatique / Métisse',
+    first: ['Kévin', 'Loïc', 'Yanick', 'Ren', 'Hiro', 'Steeve', 'Darnel', 'Toma'],
+    last: ['Kibasawa', 'Joseph', 'Tanaka', 'Louis', 'Sato', 'Augustin', 'Nguyen', 'Belrose'],
+  },
 ];
 
 const FEMALE_FIRST = {
@@ -617,6 +622,7 @@ const FEMALE_FIRST = {
   'afro-asiatique': ['Kylee', 'Ari', 'Keiko', 'Mei', 'Yuki', 'Hana', 'Nia', 'Suki'],
   'afro-latine': ['Joy', 'Isabella', 'Valentina', 'Camila', 'Lucia', 'Daniela', 'Sofia', 'Adriana'],
   amerindienne: ['Lahani', 'Winona', 'Aiyana', 'Chantara', 'Nokomis', 'Taima', 'Kiona', 'Sian'],
+  'antillaise-asiatique': ['Talia', 'Aïssa', 'Keiko', 'Solange', 'Yuki', 'Manon', 'Hana', 'Célestine'],
 };
 
 const getOrigin = (id) => ORIGINS.find((o) => o.id === id) || ORIGINS[0];
@@ -743,11 +749,12 @@ const PORTRAIT_META = {
   },
   "partner": {
     "partner_1.json": {
-      "nom": "Kylee Tsubasa",
+      "nom": "Talia Kibasawa",
       "genre": "femme",
       "ageMode": "joueur",
-      "ethnie": "afro-asiatique",
-      "style": "casquette rouge, débardeur blanc, jean déchiré"
+      "ethnie": "antillaise-asiatique",
+      "background": "Nièce de l’agent 1.",
+      "style": "crop top blanc, jean déchiré, casquette rouge"
     },
     "partner_2.json": {
       "nom": "Joy Guerrero",
@@ -782,6 +789,7 @@ const ROLE_LABEL = {
 
 function originFromEthnie(ethnie = '') {
   const e = ethnie.toLowerCase();
+  if (/antil/.test(e) && /asiat/.test(e)) return 'antillaise-asiatique';
   if (/amérind|amerind|native american|natif/.test(e)) return 'amerindienne';
   if (/afro/.test(e) && /latin/.test(e)) return 'afro-latine';
   if (/afro/.test(e) && /asiat/.test(e)) return 'afro-asiatique';
@@ -832,6 +840,7 @@ const ORIGIN_SKIN = {
   'afro-asiatique': ['brune', 'halee', 'medium', 'foncee'],
   'afro-latine': ['brune', 'foncee', 'halee', 'medium'],
   amerindienne: ['halee', 'brune', 'medium', 'foncee'],
+  'antillaise-asiatique': ['brune', 'halee', 'medium', 'foncee'],
 };
 
 function originDefaultSkin(origin, tmp) {

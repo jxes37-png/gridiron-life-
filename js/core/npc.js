@@ -11,6 +11,7 @@ export const ROLE_LABEL = {
 
 export function originFromEthnie(ethnie = '') {
   const e = ethnie.toLowerCase();
+  if (/antil/.test(e) && /asiat/.test(e)) return 'antillaise-asiatique';
   if (/amérind|amerind|native american|natif/.test(e)) return 'amerindienne';
   if (/afro/.test(e) && /latin/.test(e)) return 'afro-latine';
   if (/afro/.test(e) && /asiat/.test(e)) return 'afro-asiatique';
@@ -61,6 +62,7 @@ const ORIGIN_SKIN = {
   'afro-asiatique': ['brune', 'halee', 'medium', 'foncee'],
   'afro-latine': ['brune', 'foncee', 'halee', 'medium'],
   amerindienne: ['halee', 'brune', 'medium', 'foncee'],
+  'antillaise-asiatique': ['brune', 'halee', 'medium', 'foncee'],
 };
 
 export function originDefaultSkin(origin, tmp) {

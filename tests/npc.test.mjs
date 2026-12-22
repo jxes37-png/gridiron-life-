@@ -131,6 +131,16 @@ test('Lahani Lucksum : origine amérindienne, nom imposé et background fixe', (
   assert.equal(originFromEthnie('amérindienne'), 'amerindienne');
 });
 
+test('Talia Kibasawa : origine antillaise-asiatique et nièce de l’agent 1', () => {
+  const entries = [{ file: 'partner_1.jpg', url: 'assets/portraits/partner/partner_1.jpg', meta: { nom: 'Talia Kibasawa', genre: 'femme', ageMode: 'joueur', ethnie: 'antillaise-asiatique', background: 'Nièce de l’agent 1.' } }];
+  const id = buildIdentity('partner', 17, null, entries);
+  assert.equal(id.name, 'Talia Kibasawa');
+  assert.equal(id.origin, 'antillaise-asiatique');
+  assert.equal(id.ageMode, 'joueur');
+  assert.ok(id.description.includes('Nièce de l’agent 1'));
+  assert.equal(originFromEthnie('antillaise-asiatique'), 'antillaise-asiatique');
+});
+
 test('buildIdentities produit des identités stables pour une même graine', () => {
   const a = buildIdentities(999, {});
   const b = buildIdentities(999, {});

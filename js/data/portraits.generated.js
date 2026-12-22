@@ -39,11 +39,12 @@ export const PORTRAIT_META = {
   },
   "partner": {
     "partner_1.json": {
-      "nom": "Kylee Tsubasa",
+      "nom": "Talia Kibasawa",
       "genre": "femme",
       "ageMode": "joueur",
-      "ethnie": "afro-asiatique",
-      "style": "casquette rouge, débardeur blanc, jean déchiré"
+      "ethnie": "antillaise-asiatique",
+      "background": "Nièce de l’agent 1.",
+      "style": "crop top blanc, jean déchiré, casquette rouge"
     },
     "partner_2.json": {
       "nom": "Joy Guerrero",
