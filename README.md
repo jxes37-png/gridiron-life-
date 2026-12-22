@@ -30,21 +30,41 @@ python3 -m http.server 8080
 ## Tests
 
 ```bash
-node --test tests/
+npm test          # tests unitaires + simulations de carrières (Node, zéro dépendance)
 ```
 
-Les tests simulent des centaines de carrières complètes (naissance → héritage) pour vérifier la robustesse du moteur : stats bornées, croissance, poids/IMC, draft, contrats, retraite, finances.
+Les tests vérifient la robustesse du moteur : stats bornées, croissance, poids/IMC, postes éligibles, matchs complets, sauvegarde, avatar (tous les styles), et 12 carrières complètes aléatoires (naissance → héritage).
+
+## Outils d'équilibrage
+
+```bash
+node tests/sim.mjs 50           # 50 carrières aléatoires + répartition des rangs
+node tests/manual-career.mjs 42 # carrière « joueur sérieux », année par année
+```
 
 ## Structure
 
 ```
-index.html          Point d'entrée mobile
-css/style.css       Thème sombre, cartes, navigation basse
-js/data/            Données réelles : équipes NFL, universités, villes, noms
-js/core/            Moteur pur : état, temps, stats, matchs, carrière, événements
-js/ui/              Écrans tactiles + avatar canvas personnalisable
-tests/              Tests unitaires + simulations de carrières (Node)
+index.html            Point d'entrée mobile
+css/style.css         Thème sombre, cartes, navigation basse
+js/data/              Données réelles : 32 équipes NFL, 60 universités, villes, noms
+js/data/events.js     Événements de vie, dialogues et choix de carrière
+js/core/              Moteur pur : état, temps, stats, physique, matchs, carrière
+js/ui/                Écrans tactiles + avatar canvas personnalisable
+js/main.js            Amorçage de l'application
+tests/                Tests unitaires, simulations et outils d'équilibrage (Node)
 ```
+
+## MVP inclus
+
+- Création complète : prénom, nom, origine, carnation, ville/pays, taille adulte visée, coiffure.
+- Re-personnalisation à tout moment : coiffure, barbe, tatouages (motif + zone), tenue, accessoires, avec prix.
+- Croissance de la taille et **poids évolutif** (musculation, prise de masse, diète, blessures, retraite) avec IMC idéal par poste et modificateurs de stats.
+- Étapes : enfance → junior → collège → lycée → université → NFL → retraite → reconversion → héritage.
+- Recrutement à étoiles, offres de bourses, NIL, combine, draft, contrats, Pro Bowl, All-Pro, Super Bowl, Hall of Fame.
+- Matchs play-by-play avec choix clés (attaque, défense, 4e down, dernière possession).
+- Relations avec PNJ qui se souviennent, sponsors, médias, finances, investissements, faillite possible.
+- Sauvegarde automatique locale et méta-progression (points legacy = potentiel bonus).
 
 ## Licence
 

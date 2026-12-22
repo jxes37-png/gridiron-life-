@@ -5,7 +5,7 @@
   "description": "RPG de vie 2D mobile : une carrière de joueur de football américain, de la naissance à l'héritage.",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.mjs",
     "sim": "node tests/sim.mjs"
   }
 }
