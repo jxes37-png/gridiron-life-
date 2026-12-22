@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { scanPortraits } from '../build-standalone.mjs';
+import { photoUrl, npcFakePlayer, portraitHTML, drawPortraitCanvas } from '../js/ui/portraits.js';
+import { createInitialState, updateDerived } from '../js/core/state.js';
+
+test('scanPortraits : dossiers par rôle et data URLs', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'portraits-'));
+  mkdirSync(join(dir, 'coach'));
+  mkdirSync(join(dir, 'agent'));
+  writeFileSync(join(dir, 'coach', 'a.png'), Buffer.from([137, 80, 78, 71]));
+  writeFileSync(join(dir, 'coach', 'ignore.txt'), 'x');
+  writeFileSync(join(dir, 'agent', 'b.jpg'), Buffer.from([255, 216, 255]));
+  const { folders, data } = scanPortraits(dir);
+  assert.deepEqual(folders.coach, ['assets/portraits/coach/a.png']);
+  assert.deepEqual(folders.agent, ['assets/portraits/agent/b.jpg']);
+  assert.ok(data.coach[0].startsWith('data:image/png;base64,'));
+  assert.ok(data.agent[0].startsWith('data:image/jpeg;base64,'));
+  assert.deepEqual(scanPortraits(join(dir, 'inexistant')).folders, {});
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('PNJ vectoriel déterministe et varié', () => {
+  const a = npcFakePlayer('Rick Malone', 'coach');
+  const b = npcFakePlayer('Rick Malone', 'coach');
+  assert.deepEqual(a, b);
+  const c = npcFakePlayer('Sofia Vega', 'partner');
+  assert.notDeepEqual(a.appearance, c.appearance);
+  assert.ok(a.heightCm >= 166 && a.heightCm <= 198);
+  assert.equal(photoUrl('coach', 'Rick Malone'), null);
+});
+
+test('portraitHTML : photo joueur, avatar joueur et PNJ', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 1 });
+  assert.ok(portraitHTML({ player: state.player, size: 40 }).includes('data-portrait="player"'));
+  state.player.portrait = { type: 'photo', photoDataUrl: 'data:image/jpeg;base64,XXXX' };
+  const photoHtml = portraitHTML({ player: state.player, size: 40 });
+  assert.ok(photoHtml.includes('<img') && photoHtml.includes('data:image/jpeg;base64,XXXX'));
+  const npcHtml = portraitHTML({ name: 'Rick Malone', role: 'coach', size: 40 });
+  assert.ok(npcHtml.includes('data-portrait="npc"') || npcHtml.includes('<img'));
+});
+
+test('drawPortraitCanvas dessine un PNJ sans erreur', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 2 });
+  const calls = [];
+  const ctx = new Proxy({}, {
+    get(t, p) {
+      if (p in t) return t[p];
+      if (p === 'createLinearGradient' || p === 'createRadialGradient') return () => ({ addColorStop() {} });
+      return (...a) => { calls.push([p, ...a]); };
+    },
+    set(t, p, v) { t[p] = v; return true; },
+  });
+  const canvas = { dataset: { portrait: 'npc', name: 'Rick Malone', role: 'coach' }, getContext: () => ctx, width: 0, height: 0 };
+  drawPortraitCanvas(canvas, state);
+  assert.ok(calls.length > 20);
+});
+
+test('migration : les vieilles sauvegardes récupèrent un portrait avatar', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 3 });
+  delete state.player.portrait;
+  updateDerived(state);
+  assert.equal(state.player.portrait.type, 'avatar');
+});

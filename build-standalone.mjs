@@ -1,4 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const MODULES = [
   'js/core/rng.js',
@@ -8,15 +10,35 @@ const MODULES = [
   'js/data/colleges.js',
   'js/data/cities.js',
   'js/data/names.js',
+  'js/data/portraits.generated.js',
   'js/core/state.js',
   'js/core/career.js',
   'js/core/match.js',
   'js/data/events.js',
   'js/core/engine.js',
   'js/ui/avatar.js',
+  'js/ui/portraits.js',
   'js/ui/app.js',
   'js/main.js',
 ];
+
+const IMAGE_EXT = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' };
+
+export function scanPortraits(absDir, publicPrefix = 'assets/portraits') {
+  const folders = {};
+  const data = {};
+  if (!existsSync(absDir)) return { folders, data };
+  for (const role of readdirSync(absDir, { withFileTypes: true })) {
+    if (!role.isDirectory()) continue;
+    const files = readdirSync(join(absDir, role.name))
+      .filter((f) => IMAGE_EXT[extname(f).toLowerCase()])
+      .sort();
+    if (!files.length) continue;
+    folders[role.name] = files.map((f) => `${publicPrefix}/${role.name}/${f}`);
+    data[role.name] = files.map((f) => `data:${IMAGE_EXT[extname(f).toLowerCase()]};base64,${readFileSync(join(absDir, role.name, f)).toString('base64')}`);
+  }
+  return { folders, data };
+}
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -30,6 +52,10 @@ function transform(src, name) {
 }
 
 export function buildStandalone() {
+  const assetsDir = fileURLToPath(new URL('assets/portraits', import.meta.url));
+  const { folders, data } = scanPortraits(assetsDir);
+  writeFileSync(new URL('js/data/portraits.generated.js', import.meta.url), `export const PORTRAIT_FOLDERS = ${JSON.stringify(folders, null, 2)};\n`);
+
   const declared = new Map();
   const parts = MODULES.map((path) => {
     const code = transform(read(path), path);
@@ -42,17 +68,20 @@ export function buildStandalone() {
     }
     return `// ==== ${path} ====\n${code}`;
   });
-  const js = `(function () {\n'use strict';\n${parts.join('\n')}\n})();`;
+  const dataConst = `const PORTRAIT_DATA = ${JSON.stringify(data)};\n`;
+  const js = `(function () {\n'use strict';\n${dataConst}${parts.join('\n')}\n})();`;
   const css = read('css/style.css');
   const html = read('index.html')
     .replace('<link rel="stylesheet" href="css/style.css" />', `<style>\n${css}\n</style>`)
     .replace('<script type="module" src="js/main.js"></script>', `<script>\n${js}\n</script>`);
-  return { html, js };
+  const photoCount = Object.values(folders).reduce((a, l) => a + l.length, 0);
+  return { html, js, photoCount, dataSize: JSON.stringify(data).length };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { html, js } = buildStandalone();
+  const { html, js, photoCount, dataSize } = buildStandalone();
   writeFileSync(new URL('GridironLife.html', import.meta.url), html);
-  console.log(`GridironLife.html généré (${Math.round(html.length / 1024)} Ko, script ${Math.round(js.length / 1024)} Ko).`);
+  console.log(`GridironLife.html généré (${Math.round(html.length / 1024)} Ko, script ${Math.round(js.length / 1024)} Ko, ${photoCount} photo(s) PNJ intégrées, ${Math.round(dataSize / 1024)} Ko de photos).`);
+  if (dataSize > 8000000) console.warn('Attention : les photos dépassent 8 Mo, pense à les réduire (256×256 px recommandé).');
   console.log('Ouvre ce fichier dans un navigateur : aucune installation ni serveur nécessaire.');
 }

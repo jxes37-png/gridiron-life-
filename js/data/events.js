@@ -13,16 +13,16 @@ import {
 } from '../core/career.js';
 
 const SPEAKERS = {
-  coach: (s) => ({ name: s.player.npcs.coachName, role: 'Coach' }),
-  parents: () => ({ name: 'Tes parents', role: 'Famille' }),
-  agent: (s) => ({ name: s.player.npcs.agentName, role: 'Agent' }),
-  partner: (s) => ({ name: s.player.npcs.partnerName || 'Ta partenaire', role: 'Relation' }),
-  rival: (s) => ({ name: s.player.npcs.rivalName, role: 'Rival' }),
-  media: () => ({ name: 'Les médias', role: 'Presse' }),
-  doctor: () => ({ name: 'Dr. Patel', role: 'Médecin du staff' }),
-  sponsor: () => ({ name: 'Une marque', role: 'Sponsor' }),
-  self: (s) => ({ name: s.player.firstName, role: 'Toi' }),
-  narrator: () => ({ name: '', role: '' }),
+  coach: (s) => ({ name: s.player.npcs.coachName, role: 'Coach', key: 'coach' }),
+  parents: () => ({ name: 'Tes parents', role: 'Famille', key: 'parents' }),
+  agent: (s) => ({ name: s.player.npcs.agentName, role: 'Agent', key: 'agent' }),
+  partner: (s) => ({ name: s.player.npcs.partnerName || 'Ta partenaire', role: 'Relation', key: 'partner' }),
+  rival: (s) => ({ name: s.player.npcs.rivalName, role: 'Rival', key: 'rival' }),
+  media: () => ({ name: 'Les médias', role: 'Presse', key: 'media' }),
+  doctor: () => ({ name: 'Dr. Patel', role: 'Médecin du staff', key: 'doctor' }),
+  sponsor: () => ({ name: 'Une marque', role: 'Sponsor', key: 'sponsor' }),
+  self: (s) => ({ name: s.player.firstName, role: 'Toi', key: 'self' }),
+  narrator: () => ({ name: '', role: '', key: 'narrator' }),
 };
 
 const STATIC = [];

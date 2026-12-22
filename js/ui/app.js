@@ -14,6 +14,7 @@ import {
 import { getPosition } from '../data/positions.js';
 import { getTeam } from '../data/teams.js';
 import { drawAvatar, drawField } from './avatar.js';
+import { portraitHTML, drawPortraitCanvas } from './portraits.js';
 import { pick, randInt, clamp } from '../core/rng.js';
 
 const storage = window.localStorage;
@@ -34,6 +35,7 @@ function defaultDraft() {
   return {
     firstName: '', lastName: '', origin: 'mixte', skinTone: 'medium',
     birthCityId: 'houston', targetHeightCm: 185, hairStyle: 'court', hairColor: 'noir',
+    portraitType: 'avatar', photoDataUrl: null,
   };
 }
 
@@ -67,7 +69,41 @@ function registerMeta() {
 export function boot() {
   document.addEventListener('click', onClick);
   document.addEventListener('input', onInput);
+  document.addEventListener('change', onChange);
   render();
+}
+
+function handlePhotoFile(file, cb) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const side = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      cb(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function onChange(e) {
+  const file = e.target.files?.[0];
+  if (e.target.id === 'photo-input') {
+    handlePhotoFile(file, (dataUrl) => { draft.photoDataUrl = dataUrl; draft.portraitType = 'photo'; render(); });
+  } else if (e.target.id === 'look-photo-input' && state) {
+    handlePhotoFile(file, (dataUrl) => {
+      state.player.portrait = { type: 'photo', photoDataUrl: dataUrl };
+      addHistory(state, 'Nouvelle photo de profil.');
+      commit();
+    });
+  }
 }
 
 function onInput(e) {
@@ -98,7 +134,11 @@ function onClick(e) {
   if (act === 'create-random') { randomizeDraft(); render(); return; }
   if (act === 'create-submit') {
     if (!String(draft.firstName).trim() || !String(draft.lastName).trim()) return;
-    state = createInitialState({ ...draft, targetHeightCm: Number(draft.targetHeightCm) }, meta);
+    state = createInitialState({
+      ...draft,
+      targetHeightCm: Number(draft.targetHeightCm),
+      portrait: { type: draft.portraitType === 'photo' && draft.photoDataUrl ? 'photo' : 'avatar', photoDataUrl: draft.photoDataUrl || null },
+    }, meta);
     mode = 'game';
     tab = 'hub';
     beginLife(state);
@@ -116,6 +156,10 @@ function onClick(e) {
     case 'divest': divest(state, Number(arg)); commit(); break;
     case 'lifestyle': setLifestyle(state, arg); commit(); break;
     case 'look': applyLook(arg); commit(); break;
+    case 'portrait-avatar':
+      state.player.portrait = { type: 'avatar', photoDataUrl: state.player.portrait?.photoDataUrl || null };
+      commit();
+      break;
     case 'end-story': endStory(state); commit(); break;
     case 'new-life':
       registerMeta();
@@ -141,6 +185,8 @@ function randomizeDraft() {
   draft.targetHeightCm = randInt(tmp, 168, 200);
   draft.hairStyle = pick(tmp, HAIR_STYLES).id;
   draft.hairColor = pick(tmp, HAIR_COLORS.slice(0, 5)).id;
+  draft.portraitType = 'avatar';
+  draft.photoDataUrl = null;
 }
 
 function applyLook(arg) {
@@ -211,7 +257,13 @@ function renderCreation() {
     <h2>Crée ton joueur</h2>
     <p class="subtitle">Cette identité te suivra toute ta vie. Tu pourras changer de look en cours de route.</p>
     <div class="card">
-      <div class="avatar-wrap"><canvas id="create-avatar" class="avatar"></canvas></div>
+      <div class="avatar-wrap" id="create-preview"></div>
+      <label class="label">Portrait du joueur</label>
+      ${chipGroup('portraitType', [{ id: 'avatar', label: '🎨 Avatar dessiné' }, { id: 'photo', label: '📷 Ma photo' }], draft.portraitType)}
+      ${draft.portraitType === 'photo' ? `
+        <input type="file" id="photo-input" accept="image/*" />
+        <p class="small muted">Ta photo est recadrée en carré et compressée automatiquement. Tu pourras la changer dans l’onglet Look.</p>
+      ` : '<p class="small muted">L’avatar dessiné reste personnalisable à tout moment (coiffure, barbe, tatouages, tenues…).</p>'}
       <label class="label">Prénom</label>
       <input data-field="firstName" value="${esc(draft.firstName)}" placeholder="Ex. Malik" maxlength="20" />
       <label class="label">Nom</label>
@@ -239,8 +291,15 @@ function renderCreation() {
 }
 
 function updateCreatePreview() {
-  const canvas = $('#create-avatar');
-  if (canvas) drawAvatar(canvas, fakePreviewPlayer());
+  const wrap = $('#create-preview');
+  if (wrap) {
+    if (draft.portraitType === 'photo' && draft.photoDataUrl) {
+      wrap.innerHTML = `<img class="photo-preview" src="${draft.photoDataUrl}" alt="Aperçu de ta photo" />`;
+    } else {
+      wrap.innerHTML = '<canvas id="create-avatar" class="avatar"></canvas>';
+      drawAvatar($('#create-avatar'), fakePreviewPlayer());
+    }
+  }
   const range = document.querySelector('input[type="range"][data-field="targetHeightCm"]');
   if (range) {
     const label = range.previousElementSibling;
@@ -252,9 +311,12 @@ function topbarHTML() {
   const p = state.player;
   return `
     <div class="row spread">
-      <div>
-        <strong>${esc(fullName(p))}</strong>
-        <div class="small muted">${p.age} ans · ${esc(stageLabel(state))} · Semaine ${state.time.week}/12 · ${state.time.year}</div>
+      <div class="row" style="gap:10px">
+        ${portraitHTML({ player: p, size: 46, act: 'tab', arg: 'look' })}
+        <div>
+          <strong>${esc(fullName(p))}</strong>
+          <div class="small muted">${p.age} ans · ${esc(stageLabel(state))} · Semaine ${state.time.week}/12 · ${state.time.year}</div>
+        </div>
       </div>
       <div style="text-align:right">
         <strong class="gold-text">${fmt(p.finances.cash)}</strong>
@@ -289,6 +351,7 @@ function postRender() {
   document.querySelectorAll('canvas[data-avatar]').forEach((canvas) => {
     drawAvatar(canvas, state.player, { jersey: canvas.dataset.avatar === 'jersey' });
   });
+  document.querySelectorAll('canvas[data-portrait]').forEach((canvas) => drawPortraitCanvas(canvas, state));
   const field = $('#field');
   if (field && state.match) drawField(field, state.match, state.player);
 }
@@ -423,18 +486,18 @@ function financesHTML() {
 function relationsHTML() {
   const p = state.player;
   const rows = [
-    ['Tes parents', p.relations.parents],
-    [`Coach ${p.npcs.coachName}`, p.relations.coach],
-    [`Agent ${p.npcs.agentName}`, p.relations.agent],
-    [p.npcs.partnerName ? `❤ ${p.npcs.partnerName}` : 'Vie amoureuse (célibataire)', p.relations.partner],
-    [`Rival ${p.npcs.rivalName}`, p.relations.rival],
-    ['Tes amis', p.relations.friends],
+    { name: 'Tes parents', pn: 'Tes parents', role: 'parents', v: p.relations.parents },
+    { name: `Coach ${p.npcs.coachName}`, pn: p.npcs.coachName, role: 'coach', v: p.relations.coach },
+    { name: `Agent ${p.npcs.agentName}`, pn: p.npcs.agentName, role: 'agent', v: p.relations.agent },
+    { name: p.npcs.partnerName ? `❤ ${p.npcs.partnerName}` : 'Vie amoureuse (célibataire)', pn: p.npcs.partnerName || 'Célibataire', role: 'partner', v: p.relations.partner },
+    { name: `Rival ${p.npcs.rivalName}`, pn: p.npcs.rivalName, role: 'rival', v: p.relations.rival },
+    { name: 'Tes amis', pn: 'Tes amis', role: 'friend', v: p.relations.friends },
   ];
   return `
     <div class="card">
       <h3>Tes relations</h3>
       <p class="small muted">Ils se souviennent de tes choix. Une relation proche de -100 peut fermer des portes.</p>
-      ${rows.map(([name, v]) => `<div class="stat"><div class="row spread"><span class="small">${esc(name)}</span><span class="small">${Math.round(v)}</span></div>${relBar(v)}</div>`).join('')}
+      ${rows.map((r) => `<div class="stat"><div class="row" style="gap:10px">${portraitHTML({ name: r.pn, role: r.role, size: 38 })}<div class="grow"><div class="row spread"><span class="small">${esc(r.name)}</span><span class="small">${Math.round(r.v)}</span></div>${relBar(r.v)}</div></div></div>`).join('')}
     </div>
     <div class="card">
       <h3>Origines</h3>
@@ -462,6 +525,13 @@ function lookHTML() {
   const a = p.appearance;
   return `
     <div class="card center">
+      <h3>Photo de profil</h3>
+      <div class="avatar-wrap">${portraitHTML({ player: p, size: 96 })}</div>
+      <input type="file" id="look-photo-input" accept="image/*" />
+      ${p.portrait?.type === 'photo' ? '<button class="btn" data-act="portrait-avatar">🎨 Revenir à l’avatar dessiné</button>' : ''}
+      <p class="small muted">Le petit rond en haut de l’écran, dans les dialogues et les matchs utilise cette photo — ou ton avatar dessiné. Recadrage carré et compression automatiques.</p>
+    </div>
+    <div class="card center">
       <div class="avatar-wrap"><canvas data-avatar="plain" class="avatar"></canvas></div>
       <p class="small muted">Personnalise ton look à tout moment. Les options payantes débitent tes liquidités (${fmt(p.finances.cash)}).</p>
     </div>
@@ -479,11 +549,15 @@ function lookHTML() {
 function eventHTML() {
   const view = getEvent(state);
   if (!view) return '<div class="card">Événement inconnu.</div>';
-  const initials = view.speaker.name ? view.speaker.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '🏈';
+  const speakerPortrait = view.speaker.key === 'narrator'
+    ? '<div style="width:52px;height:52px;border-radius:50%;background:var(--panel-2);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">🏈</div>'
+    : view.speaker.key === 'self'
+      ? portraitHTML({ player: state.player, size: 52 })
+      : portraitHTML({ name: view.speaker.name, role: view.speaker.key, size: 52 });
   return `
     <div class="card speaker">
       <div class="row">
-        <div style="width:44px;height:44px;border-radius:50%;background:var(--accent-2);display:flex;align-items:center;justify-content:center;font-weight:700">${esc(initials)}</div>
+        ${speakerPortrait}
         <div><strong>${esc(view.speaker.name || 'Narration')}</strong><div class="small muted">${esc(view.speaker.role)}</div></div>
       </div>
       <h2 class="mt">${esc(view.title)}</h2>
@@ -513,6 +587,10 @@ function matchHTML() {
       <span>${esc(m.teamName)}</span>
       <span class="gold-text">${m.scoreUs} - ${m.scoreThem}</span>
       <span>${esc(m.opp.name)}</span>
+    </div>
+    <div class="row" style="gap:10px;margin-bottom:10px">
+      ${portraitHTML({ player: state.player, size: 42, jersey: true })}
+      <div><strong>Toi</strong><div class="small muted">${esc(getPosition(state.player.position)?.name || '')} · OVR ${overall(state.player)}</div></div>
     </div>
     <canvas id="field" class="field"></canvas>
     <div class="log mt">${m.log.slice(-9).reverse().map((l) => `<div>${esc(l)}</div>`).join('')}</div>

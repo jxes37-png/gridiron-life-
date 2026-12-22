@@ -74,6 +74,7 @@ export function createInitialState(creation, meta = null) {
         outfit: 'streetwear',
         accessory: 'aucun',
       },
+      portrait: creation.portrait || { type: 'avatar', photoDataUrl: null },
       team: null,
       scholarship: null,
       contract: null,
@@ -108,6 +109,7 @@ export function createInitialState(creation, meta = null) {
 
 export function updateDerived(state) {
   const p = state.player;
+  if (!p.portrait) p.portrait = { type: 'avatar', photoDataUrl: null };
   p.age = age(state);
   if (p.age < 25) p.heightCm = heightForAge(p.targetHeightCm, p.age);
 }

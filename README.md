@@ -82,10 +82,18 @@ tests/                Tests unitaires, simulations et outils d'équilibrage (Nod
 - Relations avec PNJ qui se souviennent, sponsors, médias, finances, investissements, faillite possible.
 - Sauvegarde automatique locale et méta-progression (points legacy = potentiel bonus).
 
+## Photos de profil (v0.3)
+
+- **Toi** : à la création ou dans l’onglet **Look**, choisis « 📷 Ma photo » : elle est recadrée en carré (256×256) et compressée, puis stockée dans ta sauvegarde. Tu peux revenir à l’avatar dessiné à tout moment, sans perdre les personnalisations.
+- **Pendant la partie**, un **petit rond portrait** t’accompagne : en haut de l’écran (cliquable), dans les dialogues, pendant les matchs et dans l’onglet Relations.
+- **Tes PNJ** ont eux aussi leur portrait dans un cercle. En attendant tes photos, chacun reçoit un **visage vectoriel unique et stable** (déterminé par son nom).
+- **Ta banque de photos** : dépose tes images dans [`assets/portraits/`](assets/portraits/README.md), **un dossier par rôle** (`coach/`, `agent/`, `partner/`, `rival/`, `parents/`, `media/`, `doctor/`, `sponsor/`, `friend/`). Le jeu attribue une photo fixe à chaque PNJ. Après ajout via GitHub, préviens-moi : je régénère le build et je pousse.
+
 ## Versions
 
+- **v0.3.0** (tag Git `v0.3.0`) : photo de profil au choix pour le joueur, portraits circulaires dans toute l’UI, portraits vectoriels uniques par PNJ et banque de photos PNJ par dossiers de rôles (intégrées au fichier autonome via `npm run build`).
+- **v0.2.0** (tag Git `v0.2.0`) : **avatar 2D vectoriel style BitLife** — fini le pixel-art : visage lissé avec dégradés, yeux et expressions qui suivent le moral, coiffures et barbes en courbes, tatouages vectoriels (dont le nom de ta ville), costume avec cravate, rides et cheveux gris avec l’âge, bandage en cas de blessure.
 - **v0.1.0** (tag Git `v0.1.0`) : MVP jouable, avatar pixel-art, fichier autonome. Code préservé définitivement via ce tag.
-- **v0.2.0** (branche `vibe/gridiron-life-mvp-1ca560`, en cours) : **nouvel avatar 2D vectoriel style BitLife** — fini le pixel-art : visage lissé avec dégradés, yeux et expressions qui suivent le moral, coiffures et barbes dessinées en courbes, tatouages vectoriels (dont le nom de ta ville), costume avec cravate, rides et cheveux gris avec l’âge, bandage en cas de blessure. Terrain de match adouci également.
 
 ## Licence
 
