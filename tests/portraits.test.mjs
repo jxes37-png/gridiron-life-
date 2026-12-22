@@ -37,7 +37,9 @@ test('PNJ vectoriel déterministe et varié', () => {
   assert.equal(c.appearance.beard, 'aucune');
   assert.equal(a.skinTone, 'foncee');
   assert.equal(c.skinTone, 'claire');
-  assert.equal(photoUrl('doctor', 'Rick Malone'), null);
+  const doctorPhoto = photoUrl('doctor', 'Rick Malone');
+  assert.ok(doctorPhoto.includes('assets/portraits/doctor/'));
+  assert.equal(doctorPhoto, photoUrl('doctor', 'Rick Malone'));
   const coachPhoto = photoUrl('coach', 'Rick Malone');
   assert.ok(coachPhoto === null || coachPhoto.includes('assets/portraits/coach/'));
   assert.equal(coachPhoto, photoUrl('coach', 'Rick Malone'), 'photo de PNJ déterministe');
@@ -51,6 +53,14 @@ test('portraitHTML : photo joueur, avatar joueur et PNJ', () => {
   assert.ok(photoHtml.includes('<img') && photoHtml.includes('data:image/jpeg;base64,XXXX'));
   const npcHtml = npcPortraitHTML(state, 'coach', 40);
   assert.ok(npcHtml.includes('data-portrait="npc"') || npcHtml.includes('<img'));
+});
+
+test('portrait d’un ami sélectionné parmi les sept amis de la partie', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 42 });
+  const friend = state.player.npcs.friends[1];
+  const html = npcPortraitHTML(state, 'friend', 38, friend);
+  assert.ok(html.includes('<img'));
+  assert.ok(html.includes(`alt="${friend.name}"`));
 });
 
 test('drawPortraitCanvas dessine un PNJ sans erreur', () => {

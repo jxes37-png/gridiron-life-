@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity, partnerForPlayer, roleEntries,
+  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity, resolveIdentityData, partnerForPlayer, roleEntries, MAX_FRIENDS_PER_GAME,
 } from '../js/core/npc.js';
 import { FEMALE_FIRST } from '../js/data/names.js';
-import { createInitialState } from '../js/core/state.js';
+import { createInitialState, updateDerived } from '../js/core/state.js';
 import * as engine from '../js/core/engine.js';
 
 const sofiaEntry = [{
@@ -228,4 +228,51 @@ test('buildIdentities produit des identités stables pour une même graine', () 
   const a = buildIdentities(999, {});
   const b = buildIdentities(999, {});
   assert.deepEqual(a, b);
+});
+
+test('profils complémentaires : genres respectés et portraits à initiales', () => {
+  for (const role of ['coach', 'rival']) {
+    const entries = roleEntries(role);
+    assert.ok(entries.length >= 4, `${role} doit avoir au moins quatre profils`);
+    assert.ok(entries.every((entry) => entry.meta.genre === 'homme'), `${role} doit être exclusivement masculin`);
+  }
+  const doctors = roleEntries('doctor');
+  assert.equal(doctors.length, 4);
+  assert.ok(doctors.filter((entry) => entry.meta.genre === 'femme').length > doctors.filter((entry) => entry.meta.genre === 'homme').length);
+  for (const role of ['doctor', 'media', 'sponsor', 'friend']) {
+    const entries = roleEntries(role);
+    assert.ok(entries.length >= (role === 'friend' ? 14 : role === 'doctor' ? 4 : 3), `pas assez de profils ${role}`);
+    assert.ok(entries.every((entry) => entry.meta.nom && entry.file?.endsWith('.png')), `nom fixe et portrait à initiales requis pour ${role}`);
+  }
+  const agents = roleEntries('agent').filter((entry) => ['agent_3.png', 'agent_4.png'].includes(entry.file));
+  assert.deepEqual(agents.map((entry) => entry.meta.nom).sort(), ['Brad Callahan', 'Marcus Reed']);
+});
+
+test('sept amis uniques, stables pendant la partie et variables selon les graines', () => {
+  const combinations = new Set();
+  for (let seed = 1; seed <= 8; seed++) {
+    const state = createInitialState({ firstName: 'A', lastName: 'B', seed });
+    const friends = state.player.npcs.friends;
+    assert.equal(friends.length, MAX_FRIENDS_PER_GAME);
+    assert.equal(new Set(friends.map((friend) => friend.name)).size, MAX_FRIENDS_PER_GAME);
+    assert.ok(friends.every((friend) => friend.ageMode === 'joueur' && friend.photoFile));
+    combinations.add(friends.map((friend) => friend.name).sort().join('|'));
+    const before = friends.map((friend) => friend.name);
+    state.rng.s += 999;
+    state.time.year = state.player.birthYear + 16;
+    updateDerived(state);
+    assert.deepEqual(state.player.npcs.friends.map((friend) => friend.name), before, 'sélection stable après dérivation de l’état');
+    assert.ok(state.player.npcs.friends.every((friend) => resolveIdentityData(state, friend).age === 16));
+  }
+  assert.ok(combinations.size > 1, 'les parties ne doivent pas toujours avoir les mêmes amis');
+});
+
+test('migration des amis : ancienne sauvegarde et maximum de sept', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 77 });
+  delete state.player.npcs.friends;
+  updateDerived(state);
+  assert.equal(state.player.npcs.friends.length, MAX_FRIENDS_PER_GAME);
+  state.player.npcs.friends = [...state.player.npcs.friends, ...state.player.npcs.friends];
+  updateDerived(state);
+  assert.equal(state.player.npcs.friends.length, MAX_FRIENDS_PER_GAME);
 });

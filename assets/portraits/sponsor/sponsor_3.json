@@ -1,0 +1,10 @@
+{
+  "nom": "Lucas Silva",
+  "genre": "homme",
+  "age": 39,
+  "ethnie": "latino-américain",
+  "description": "Représentant d’une marque locale chaleureux, il privilégie les partenariats de proximité et les projets communautaires.",
+  "background": "Spécialiste des sponsors locaux.",
+  "traits": ["chaleureux", "proche", "généreux"],
+  "style": "polo de marque et veste légère"
+}

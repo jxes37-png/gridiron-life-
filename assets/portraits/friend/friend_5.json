@@ -1,0 +1,9 @@
+{
+  "nom": "Lina Nguyen",
+  "genre": "femme",
+  "ageMode": "joueur",
+  "ethnie": "asiatique-américaine",
+  "description": "Réservée au début mais très attentionnée, elle remarque ce que les autres ne voient pas.",
+  "background": "Amie de classe et partenaire de révisions.",
+  "traits": ["réservée", "attentionnée", "observatrice"]
+}

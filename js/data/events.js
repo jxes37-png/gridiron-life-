@@ -19,9 +19,9 @@ const SPEAKERS = {
   agent: (s) => ({ name: s.player.npcs.agentName, role: 'Agent', key: 'agent' }),
   partner: (s) => ({ name: s.player.npcs.partnerName || 'Ta partenaire', role: 'Relation', key: 'partner' }),
   rival: (s) => ({ name: s.player.npcs.rivalName, role: 'Rival', key: 'rival' }),
-  media: () => ({ name: 'Les médias', role: 'Presse', key: 'media' }),
-  doctor: () => ({ name: 'Dr. Patel', role: 'Médecin du staff', key: 'doctor' }),
-  sponsor: () => ({ name: 'Une marque', role: 'Sponsor', key: 'sponsor' }),
+  media: (s) => ({ name: resolveIdentity(s, 'media')?.name || 'Les médias', role: 'Presse', key: 'media' }),
+  doctor: (s) => ({ name: resolveIdentity(s, 'doctor')?.name || 'Le staff médical', role: 'Staff médical', key: 'doctor' }),
+  sponsor: (s) => ({ name: resolveIdentity(s, 'sponsor')?.name || 'Une marque', role: 'Sponsor', key: 'sponsor' }),
   self: (s) => ({ name: s.player.firstName, role: 'Toi', key: 'self' }),
   narrator: () => ({ name: '', role: '', key: 'narrator' }),
 };

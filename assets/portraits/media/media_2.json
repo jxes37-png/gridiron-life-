@@ -1,0 +1,10 @@
+{
+  "nom": "Tyrone Bell",
+  "genre": "homme",
+  "age": 41,
+  "ethnie": "afro-américain",
+  "description": "Journaliste vétéran respecté dans le milieu, il connaît les coulisses de la NFL et protège ses sources.",
+  "background": "Spécialiste des coulisses de la NFL.",
+  "traits": ["expérimenté", "respecté", "discret"],
+  "style": "veste de costume, chemise claire et micro"
+}

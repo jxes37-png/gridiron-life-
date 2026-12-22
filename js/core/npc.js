@@ -1,8 +1,9 @@
 import { PORTRAIT_FOLDERS, PORTRAIT_META } from '../data/portraits.generated.js';
 import { ORIGINS, FEMALE_FIRST, SKIN_TONES, getOrigin } from '../data/names.js';
-import { hashString, pick, randInt } from './rng.js';
+import { hashString, pick, randInt, shuffle } from './rng.js';
 
 export const NPC_ROLES = ['coach', 'agent', 'partner', 'rival', 'parents', 'doctor', 'media', 'sponsor', 'friend'];
+export const MAX_FRIENDS_PER_GAME = 7;
 
 export const ROLE_LABEL = {
   coach: 'Coach', agent: 'Agent', partner: 'Partenaire', rival: 'Rival', parents: 'Parent',
@@ -124,6 +125,14 @@ export function buildIdentities(seed, existing = {}) {
   return out;
 }
 
+export function buildFriendIdentities(seed, count = MAX_FRIENDS_PER_GAME) {
+  const entries = roleEntries('friend');
+  const tmp = { rng: { s: hashString(`friends:${seed}`) } };
+  return shuffle(tmp, entries)
+    .slice(0, Math.min(count, entries.length))
+    .map((entry, index) => buildIdentity('friend', hashString(`${seed}:${entry.file || entry.fiche}:${index}`), null, [entry]));
+}
+
 export function ensureIdentities(state) {
   const p = state.player;
   if (!p.npcs.identities) {
@@ -138,6 +147,9 @@ export function ensureIdentities(state) {
   p.npcs.agentName = p.npcs.identities.agent.name;
   p.npcs.rivalName = p.npcs.identities.rival.name;
   if (p.npcs.partnerName) p.npcs.identities.partner.name = p.npcs.partnerName;
+  if (!Array.isArray(p.npcs.friends) || !p.npcs.friends.length) p.npcs.friends = buildFriendIdentities(state.familySeed ?? state.rng.s);
+  p.npcs.friends = p.npcs.friends.slice(0, MAX_FRIENDS_PER_GAME);
+  if (p.npcs.friends.length) p.npcs.identities.friend = p.npcs.friends[0];
 }
 
 export function partnerForPlayer(state) {
@@ -164,10 +176,13 @@ export function resolveTokens(state, text) {
     .replaceAll('{partner1}', ficheName(state, 'partner', 'partner_1'));
 }
 
-export function resolveIdentity(state, role) {
-  const id = state.player.npcs.identities?.[role];
+export function resolveIdentityData(state, id) {
   if (!id) return null;
   const out = id.ageMode === 'joueur' ? { ...id, age: state.player.age } : { ...id };
   out.description = resolveTokens(state, out.description);
   return out;
+}
+
+export function resolveIdentity(state, role) {
+  return resolveIdentityData(state, state.player.npcs.identities?.[role]);
 }

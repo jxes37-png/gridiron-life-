@@ -1,0 +1,10 @@
+{
+  "nom": "Jake Sullivan",
+  "genre": "homme",
+  "age": 46,
+  "ethnie": "caucasien américain",
+  "description": "Spécialiste de la préparation physique, précis et pédagogue, il adapte chaque programme au corps du joueur.",
+  "background": "Coach de conditionnement.",
+  "traits": ["précis", "pédagogue", "exigeant"],
+  "style": "survêtement gris, chaussures de sport et tablette"
+}

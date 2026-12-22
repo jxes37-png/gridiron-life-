@@ -1,0 +1,10 @@
+{
+  "nom": "Sofia Nguyen",
+  "genre": "femme",
+  "age": 35,
+  "ethnie": "asiatique-américaine",
+  "description": "Médecin spécialiste de la nutrition et de la récupération, elle suit les progrès avec précision.",
+  "background": "Médecin du staff.",
+  "traits": ["précise", "à l’écoute", "rigoureuse"],
+  "style": "blouse blanche, carnet et stéthoscope"
+}

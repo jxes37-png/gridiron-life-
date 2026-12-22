@@ -2,15 +2,15 @@ import { PORTRAIT_FOLDERS } from '../data/portraits.generated.js';
 import { hashString, pick, randInt, chance } from '../core/rng.js';
 import { SKIN_TONES, HAIR_COLORS, BEARDS, OUTFITS, ACCESSORIES, TATTOOS } from '../data/names.js';
 import { healthyWeight } from '../core/physical.js';
-import { resolveIdentity } from '../core/npc.js';
+import { resolveIdentity, resolveIdentityData } from '../core/npc.js';
 import { drawAvatar } from './avatar.js';
 
 const DATA = typeof PORTRAIT_DATA !== 'undefined' ? PORTRAIT_DATA : {};
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function npcIdentity(state, role) {
-  const resolved = resolveIdentity(state, role);
+export function npcIdentity(state, role, identityOverride = null) {
+  const resolved = identityOverride ? resolveIdentityData(state, identityOverride) : resolveIdentity(state, role);
   if (resolved) return resolved;
   const fallbackName = {
     coach: state.player.npcs.coachName,
@@ -80,12 +80,12 @@ export function portraitHTML({ player, size = 44, act = null, arg = '', jersey =
   return `<span class="portrait" style="width:${size}px;height:${size}px"${attrs}>${inner}</span>`;
 }
 
-export function npcPortraitHTML(state, role, size = 44) {
-  const identity = npcIdentity(state, role);
+export function npcPortraitHTML(state, role, size = 44, identityOverride = null) {
+  const identity = npcIdentity(state, role, identityOverride);
   const photo = photoFor(identity);
   const inner = photo
     ? `<img src="${photo}" alt="${escAttr(identity.name)}" />`
-    : `<canvas data-portrait="npc" data-role="${escAttr(role)}"></canvas>`;
+    : `<canvas data-portrait="npc" data-role="${escAttr(role)}" data-name="${escAttr(identity.name)}"></canvas>`;
   return `<span class="portrait" style="width:${size}px;height:${size}px">${inner}</span>`;
 }
 
@@ -93,6 +93,8 @@ export function drawPortraitCanvas(canvas, state) {
   if (canvas.dataset.portrait === 'player') {
     drawAvatar(canvas, state.player, { jersey: canvas.dataset.jersey === '1' });
   } else {
-    drawAvatar(canvas, npcFakePlayer(npcIdentity(state, canvas.dataset.role)));
+    const role = canvas.dataset.role;
+    const override = role === 'friend' ? (state.player.npcs.friends || []).find((friend) => friend.name === canvas.dataset.name) : null;
+    drawAvatar(canvas, npcFakePlayer(npcIdentity(state, role, override)));
   }
 }

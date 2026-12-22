@@ -1,0 +1,9 @@
+{
+  "nom": "Isaac Murphy",
+  "genre": "homme",
+  "ageMode": "joueur",
+  "ethnie": "caucasien américain",
+  "description": "Réfléchi et bricoleur, il trouve souvent une solution simple aux problèmes compliqués.",
+  "background": "Ami de quartier et coéquipier occasionnel.",
+  "traits": ["réfléchi", "bricoleur", "ingénieux"]
+}

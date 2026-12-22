@@ -1,6 +1,9 @@
 {
+  "nom": "Brad Callahan",
   "genre": "homme",
   "age": 45,
   "ethnie": "caucasien américain, Texan",
-  "description": "Agent requin à l'éthique limite, avec un carnet d'adresses très fourni. Il décroche les meilleurs contrats, mais ses méthodes font grincer des dents."
+  "description": "Agent requin à l'éthique limite, avec un carnet d'adresses très fourni. Il décroche les meilleurs contrats, mais ses méthodes font grincer des dents.",
+  "traits": ["stratège", "exigeant", "éthique limite"],
+  "style": "costume gris, chemise ouverte, montre voyante"
 }

@@ -68,6 +68,9 @@ export function checkInvariants(state) {
   assert(Number.isFinite(p.morale) && p.morale >= 0 && p.morale <= 100, `moral ${p.morale}`);
   assert(Number.isFinite(p.health) && p.health >= 0 && p.health <= 100, `santé ${p.health}`);
   assert(p.history.length <= 400, 'historique trop long');
+  const friends = p.npcs.friends || [];
+  assert(friends.length <= 7, `trop d’amis dans la partie : ${friends.length}`);
+  assert(new Set(friends.map((friend) => friend.name)).size === friends.length, 'amis en double dans la partie');
   const partner = p.npcs.identities?.partner;
   if (partner && p.npcs.partnerName) {
     assert((partner.minPlayerAge || 0) <= p.age, `partenaire ${partner.name} inadaptée à l’âge ${p.age}`);

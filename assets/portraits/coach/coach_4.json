@@ -1,0 +1,10 @@
+{
+  "nom": "Miguel Ortega",
+  "genre": "homme",
+  "age": 41,
+  "ethnie": "hispanique, latino-américain",
+  "description": "Ancien wide receiver, créatif et proche de ses joueurs, il travaille surtout les appuis et la lecture du jeu.",
+  "background": "Coach des receveurs.",
+  "traits": ["créatif", "chaleureux", "tacticien"],
+  "style": "tee-shirt bleu, casquette inversée et basket"
+}
