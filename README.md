@@ -21,10 +21,26 @@ Inspiré des **Sims** et de **BitLife**, avec un ancrage réel : villes, univers
 
 ## Lancer le jeu
 
+### Option 1 — la plus simple (recommandée, aucun technique)
+
+1. Récupère le fichier **`GridironLife.html`** à la racine du projet.
+2. Ouvre-le avec ton navigateur (Chrome, Safari, Firefox…), sur **ordinateur ou téléphone**.
+
+Aucune installation, aucun serveur : le jeu fonctionne **hors-ligne** et sauvegarde dans ton navigateur.
+
+Sur GitHub : clique sur le fichier `GridironLife.html`, puis sur l'icône **« Download raw file »** (télécharger) en haut à droite, et enfin ouvre le fichier téléchargé.
+
+### Option 2 — version développeur (modules ES)
+
 ```bash
-# Simple serveur statique (ou ouvre index.html dans un navigateur)
 python3 -m http.server 8080
 # puis http://localhost:8080
+```
+
+### Régénérer le fichier autonome après une modification
+
+```bash
+npm run build
 ```
 
 ## Tests

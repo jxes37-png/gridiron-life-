@@ -1,0 +1,4037 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Gridiron Life</title>
+  <style>
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --panel-2: #1c2330;
+  --border: #2b3345;
+  --text: #e6edf3;
+  --muted: #8b98a9;
+  --accent: #f0b429;
+  --accent-2: #2f81f7;
+  --good: #3fb950;
+  --bad: #f85149;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+#topbar {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 5;
+}
+
+#screen {
+  flex: 1;
+  padding: 16px;
+  padding-bottom: 90px;
+}
+
+#navbar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+#navbar button {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 10px 2px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+#navbar button .icon { font-size: 20px; }
+#navbar button.active { color: var(--accent); }
+
+h1 { font-size: 24px; margin-bottom: 4px; }
+h2 { font-size: 19px; margin: 18px 0 10px; }
+h3 { font-size: 16px; margin: 14px 0 8px; }
+.subtitle { color: var(--muted); font-size: 14px; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.card.speaker { border-left: 4px solid var(--accent-2); }
+
+.btn {
+  display: block;
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); color: #1a1a1a; font-weight: 700; border: none; }
+.btn.primary:disabled { background: var(--panel-2); color: var(--muted); }
+.btn small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.btn.primary small { color: #5c4a1a; }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+
+.row { display: flex; gap: 10px; align-items: center; }
+.row.wrap { flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+.grow { flex: 1; }
+
+.label { font-size: 13px; color: var(--muted); margin: 12px 0 4px; display: block; }
+
+input, select {
+  width: 100%;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 12px;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chip {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.chip.selected { border-color: var(--accent); color: var(--accent); }
+
+.stat { margin-bottom: 10px; }
+.stat .row { font-size: 13px; margin-bottom: 3px; }
+.bar { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent-2); border-radius: 4px; transition: width 0.3s; }
+.bar.good > div { background: var(--good); }
+.bar.bad > div { background: var(--bad); }
+
+.badge {
+  display: inline-block;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-size: 12px;
+  margin: 0 6px 6px 0;
+}
+.badge.gold { color: var(--accent); border-color: var(--accent); }
+.badge.green { color: var(--good); border-color: var(--good); }
+.badge.red { color: var(--bad); border-color: var(--bad); }
+
+.avatar-wrap { display: flex; justify-content: center; padding: 8px 0; }
+canvas.avatar {
+  background: linear-gradient(180deg, #1c2330 0%, #0d1117 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  image-rendering: pixelated;
+}
+
+.field {
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  image-rendering: pixelated;
+}
+
+.timeline { border-left: 2px solid var(--border); padding-left: 14px; }
+.timeline .event { margin-bottom: 14px; font-size: 14px; }
+.timeline .event .year { color: var(--accent); font-size: 12px; font-weight: 700; }
+
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.center { text-align: center; }
+.mt { margin-top: 14px; }
+.good-text { color: var(--good); }
+.bad-text { color: var(--bad); }
+.gold-text { color: var(--accent); }
+
+.scoreboard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--panel-2);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+
+.log {
+  background: var(--panel-2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.log div { padding: 3px 0; border-bottom: 1px solid var(--border); }
+.log div:last-child { border-bottom: none; }
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar"></header>
+    <main id="screen"></main>
+    <nav id="navbar"></nav>
+  </div>
+  <script>
+(function () {
+'use strict';
+// ==== js/core/rng.js ====
+function nextRandom(state) {
+  let s = state.rng.s | 0;
+  s = (s + 0x6d2b79f5) | 0;
+  state.rng.s = s;
+  let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+const rand = (state, min, max) => min + nextRandom(state) * (max - min);
+const randInt = (state, min, max) => Math.floor(rand(state, min, max + 1));
+const chance = (state, p) => nextRandom(state) < p;
+const pick = (state, arr) => arr[Math.floor(nextRandom(state) * arr.length)];
+
+function pickWeighted(state, items, weightFn) {
+  const weights = items.map(weightFn);
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (total <= 0) return null;
+  let roll = nextRandom(state) * total;
+  for (let i = 0; i < items.length; i++) {
+    roll -= weights[i];
+    if (roll <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+function shuffle(state, arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRandom(state) * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function hashString(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+// ==== js/data/positions.js ====
+const POSITIONS = [
+  { id: 'QB', name: 'Quarterback', idealBMI: [24, 27], minHeight: 178, maxHeight: 205, key: ['footballIQ', 'composure', 'agility'], desc: "Le chef d'orchestre de l'attaque, il lit le jeu et distribue les passes." },
+  { id: 'RB', name: 'Running Back', idealBMI: [23, 26], minHeight: 165, maxHeight: 193, key: ['speed', 'agility', 'strength'], desc: 'Porteur de balle explosif, il gagne des yards après contact.' },
+  { id: 'WR', name: 'Wide Receiver', idealBMI: [22, 25], minHeight: 170, maxHeight: 198, key: ['speed', 'agility', 'endurance'], desc: 'Récepteur rapide, spécialisé dans les passes longues.' },
+  { id: 'TE', name: 'Tight End', idealBMI: [25, 28], minHeight: 188, maxHeight: 203, key: ['strength', 'agility', 'footballIQ'], desc: 'Hybride bloqueur-récepteur, physique imposant.' },
+  { id: 'OL', name: 'Ligne offensive', idealBMI: [29, 33], minHeight: 188, maxHeight: 210, key: ['strength', 'endurance', 'footballIQ'], desc: 'Protecte le quarterback et ouvre les brèches.' },
+  { id: 'DL', name: 'Ligne défensive', idealBMI: [28, 32], minHeight: 183, maxHeight: 203, key: ['strength', 'endurance', 'agility'], desc: 'Plaque le porteur et met la pression sur le QB.' },
+  { id: 'LB', name: 'Linebacker', idealBMI: [25, 28], minHeight: 180, maxHeight: 198, key: ['strength', 'agility', 'footballIQ'], desc: 'Cœur de la défense, polyvalent contre la course et la passe.' },
+  { id: 'CB', name: 'Cornerback', idealBMI: [21, 24], minHeight: 168, maxHeight: 190, key: ['speed', 'agility', 'composure'], desc: 'Couvre les récepteurs, doit être rapide et sanguin-froid.' },
+  { id: 'S', name: 'Safety', idealBMI: [23, 26], minHeight: 175, maxHeight: 193, key: ['speed', 'footballIQ', 'composure'], desc: 'Dernier rempart, il lit le jeu depuis l’arrière.' },
+  { id: 'K', name: 'Kicker', idealBMI: [24, 27], minHeight: 170, maxHeight: 193, key: ['composure', 'footballIQ', 'agility'], desc: 'Botteur, décide des field goals et des points bonus.' },
+];
+
+const getPosition = (id) => POSITIONS.find((p) => p.id === id) || null;
+
+function eligiblePositions(heightCm) {
+  const eligible = POSITIONS.filter((p) => heightCm >= p.minHeight - 12 && heightCm <= p.maxHeight + 12);
+  if (eligible.length) return eligible;
+  const distance = (p) => (heightCm < p.minHeight ? p.minHeight - heightCm : heightCm > p.maxHeight ? heightCm - p.maxHeight : 0);
+  return [...POSITIONS].sort((a, b) => distance(a) - distance(b)).slice(0, 4);
+}
+
+// ==== js/core/physical.js ====
+
+
+
+const STAT_KEYS = ['strength', 'speed', 'agility', 'endurance', 'footballIQ', 'composure', 'charisma', 'reputation'];
+const PHYSICAL_STATS = ['strength', 'speed', 'agility', 'endurance'];
+
+const STAT_LABELS = {
+  strength: 'Force', speed: 'Vitesse', agility: 'Agilité', endurance: 'Endurance',
+  footballIQ: 'QI Foot', composure: 'Sang-froid', charisma: 'Charisme', reputation: 'Réputation',
+};
+
+const GROWTH = [0.30, 0.38, 0.45, 0.50, 0.55, 0.60, 0.64, 0.68, 0.71, 0.74, 0.77, 0.80, 0.84, 0.88, 0.92, 0.95, 0.97, 0.985, 0.995];
+
+function heightForAge(targetCm, age) {
+  const a = clamp(Math.floor(age), 0, 25);
+  const fraction = a < GROWTH.length ? GROWTH[a] : 1;
+  return Math.round(targetCm * fraction * 10) / 10;
+}
+
+const bmi = (player) => player.weightKg / ((player.heightCm / 100) ** 2);
+const healthyWeight = (heightCm, bmiValue) => Math.round(bmiValue * ((heightCm / 100) ** 2) * 10) / 10;
+const round1 = (v) => Math.round(v * 10) / 10;
+
+function idealBMIRange(player) {
+  const pos = getPosition(player.position);
+  if (pos) return pos.idealBMI;
+  return player.age >= 18 ? [20, 25] : [16, 21];
+}
+
+function physicalModifiers(player) {
+  const [idealMin, idealMax] = idealBMIRange(player);
+  const b = bmi(player);
+  let strength = 1, speed = 1, agility = 1, endurance = 1, injuryRisk = 0;
+  if (b > idealMax) {
+    const over = b - idealMax;
+    speed -= over * 0.02;
+    agility -= over * 0.025;
+    endurance -= over * 0.015;
+    strength += Math.min(over * 0.01, 0.08);
+    injuryRisk += over * 0.008;
+  } else if (b < idealMin) {
+    const under = idealMin - b;
+    strength -= under * 0.02;
+    endurance -= under * 0.01;
+    injuryRisk += under * 0.006;
+  }
+  if (b > 32) injuryRisk += (b - 32) * 0.02;
+  if (b < 17) injuryRisk += (17 - b) * 0.02;
+  return {
+    strength: clamp(strength, 0.6, 1.15),
+    speed: clamp(speed, 0.55, 1.1),
+    agility: clamp(agility, 0.55, 1.1),
+    endurance: clamp(endurance, 0.6, 1.1),
+    injuryRisk: clamp(injuryRisk, 0, 0.25),
+  };
+}
+
+function effectiveStat(player, key) {
+  const base = player.stats[key] ?? 0;
+  if (!PHYSICAL_STATS.includes(key)) return base;
+  return clamp(base * physicalModifiers(player)[key], 1, 99);
+}
+
+function overall(player) {
+  const pos = getPosition(player.position);
+  const keys = pos ? pos.key : ['strength', 'speed', 'agility', 'footballIQ'];
+  const avg = keys.reduce((acc, k) => acc + effectiveStat(player, k), 0) / keys.length;
+  return clamp(Math.round(avg * 0.85 + player.stats.reputation * 0.15), 1, 99);
+}
+
+function bmiLabel(player) {
+  const b = bmi(player);
+  const [min, max] = idealBMIRange(player);
+  if (b < min) return { label: 'Trop léger pour son poste', tone: 'bad' };
+  if (b > max) return { label: 'Au-dessus du poids idéal', tone: 'bad' };
+  return { label: 'Poids idéal pour son poste', tone: 'good' };
+}
+
+// ==== js/data/teams.js ====
+const NFL_TEAMS = [
+  { id: 'ari', city: 'Phoenix', name: 'Cardinals', abbr: 'ARI', conf: 'NFC', div: 'Ouest', prestige: 2, colors: ['#97233F', '#FFB612'], stadium: 'State Farm Stadium' },
+  { id: 'atl', city: 'Atlanta', name: 'Falcons', abbr: 'ATL', conf: 'NFC', div: 'Sud', prestige: 2, colors: ['#A71930', '#111111'], stadium: 'Mercedes-Benz Stadium' },
+  { id: 'bal', city: 'Baltimore', name: 'Ravens', abbr: 'BAL', conf: 'AFC', div: 'Nord', prestige: 4, colors: ['#241773', '#9E7C0C'], stadium: 'M&T Bank Stadium' },
+  { id: 'buf', city: 'Buffalo', name: 'Bills', abbr: 'BUF', conf: 'AFC', div: 'Est', prestige: 4, colors: ['#00338D', '#C60C30'], stadium: 'Highmark Stadium' },
+  { id: 'car', city: 'Caroline du Nord', name: 'Panthers', abbr: 'CAR', conf: 'NFC', div: 'Sud', prestige: 2, colors: ['#0085CA', '#101820'], stadium: 'Bank of America Stadium' },
+  { id: 'chi', city: 'Chicago', name: 'Bears', abbr: 'CHI', conf: 'NFC', div: 'Nord', prestige: 3, colors: ['#0B162A', '#C83803'], stadium: 'Soldier Field' },
+  { id: 'cin', city: 'Cincinnati', name: 'Bengals', abbr: 'CIN', conf: 'AFC', div: 'Nord', prestige: 3, colors: ['#FB4F14', '#111111'], stadium: 'Paycor Stadium' },
+  { id: 'cle', city: 'Cleveland', name: 'Browns', abbr: 'CLE', conf: 'AFC', div: 'Nord', prestige: 3, colors: ['#311D00', '#FF3C00'], stadium: 'Cleveland Browns Stadium' },
+  { id: 'dal', city: 'Dallas', name: 'Cowboys', abbr: 'DAL', conf: 'NFC', div: 'Est', prestige: 4, colors: ['#041E42', '#869397'], stadium: 'AT&T Stadium' },
+  { id: 'den', city: 'Denver', name: 'Broncos', abbr: 'DEN', conf: 'AFC', div: 'Ouest', prestige: 3, colors: ['#FB4F14', '#002244'], stadium: 'Empower Field at Mile High' },
+  { id: 'det', city: 'Detroit', name: 'Lions', abbr: 'DET', conf: 'NFC', div: 'Nord', prestige: 3, colors: ['#0076B6', '#B0B7BC'], stadium: 'Ford Field' },
+  { id: 'gb', city: 'Green Bay', name: 'Packers', abbr: 'GB', conf: 'NFC', div: 'Nord', prestige: 4, colors: ['#203731', '#FFB612'], stadium: 'Lambeau Field' },
+  { id: 'hou', city: 'Houston', name: 'Texans', abbr: 'HOU', conf: 'AFC', div: 'Sud', prestige: 2, colors: ['#03202F', '#A71930'], stadium: 'NRG Stadium' },
+  { id: 'ind', city: 'Indianapolis', name: 'Colts', abbr: 'IND', conf: 'AFC', div: 'Sud', prestige: 3, colors: ['#002C5F', '#A2AAAD'], stadium: 'Lucas Oil Stadium' },
+  { id: 'jax', city: 'Jacksonville', name: 'Jaguars', abbr: 'JAX', conf: 'AFC', div: 'Sud', prestige: 2, colors: ['#006778', '#D7A22A'], stadium: 'EverBank Stadium' },
+  { id: 'kc', city: 'Kansas City', name: 'Chiefs', abbr: 'KC', conf: 'AFC', div: 'Ouest', prestige: 5, colors: ['#E31837', '#FFB81C'], stadium: 'GEHA Field at Arrowhead Stadium' },
+  { id: 'lv', city: 'Las Vegas', name: 'Raiders', abbr: 'LV', conf: 'AFC', div: 'Ouest', prestige: 3, colors: ['#111111', '#A5ACAF'], stadium: 'Allegiant Stadium' },
+  { id: 'lac', city: 'Los Angeles', name: 'Chargers', abbr: 'LAC', conf: 'AFC', div: 'Ouest', prestige: 3, colors: ['#0080C6', '#FFC425'], stadium: 'SoFi Stadium' },
+  { id: 'lar', city: 'Los Angeles', name: 'Rams', abbr: 'LAR', conf: 'NFC', div: 'Ouest', prestige: 4, colors: ['#003594', '#FFA300'], stadium: 'SoFi Stadium' },
+  { id: 'mia', city: 'Miami', name: 'Dolphins', abbr: 'MIA', conf: 'AFC', div: 'Est', prestige: 3, colors: ['#008E97', '#FC4C02'], stadium: 'Hard Rock Stadium' },
+  { id: 'min', city: 'Minneapolis', name: 'Vikings', abbr: 'MIN', conf: 'NFC', div: 'Nord', prestige: 3, colors: ['#4F2683', '#FFC72C'], stadium: 'U.S. Bank Stadium' },
+  { id: 'ne', city: 'Boston (Foxborough)', name: 'Patriots', abbr: 'NE', conf: 'AFC', div: 'Est', prestige: 4, colors: ['#002244', '#C60C30'], stadium: 'Gillette Stadium' },
+  { id: 'no', city: 'La Nouvelle-Orléans', name: 'Saints', abbr: 'NO', conf: 'NFC', div: 'Sud', prestige: 3, colors: ['#D3BC8D', '#101820'], stadium: 'Caesars Superdome' },
+  { id: 'nyg', city: 'New York', name: 'Giants', abbr: 'NYG', conf: 'NFC', div: 'Est', prestige: 3, colors: ['#0B2265', '#A71930'], stadium: 'MetLife Stadium' },
+  { id: 'nyj', city: 'New York', name: 'Jets', abbr: 'NYJ', conf: 'AFC', div: 'Est', prestige: 2, colors: ['#125740', '#FFFFFF'], stadium: 'MetLife Stadium' },
+  { id: 'phi', city: 'Philadelphie', name: 'Eagles', abbr: 'PHI', conf: 'NFC', div: 'Est', prestige: 4, colors: ['#004C54', '#A5ACAF'], stadium: 'Lincoln Financial Field' },
+  { id: 'pit', city: 'Pittsburgh', name: 'Steelers', abbr: 'PIT', conf: 'AFC', div: 'Nord', prestige: 4, colors: ['#FFB612', '#101820'], stadium: 'Acrisure Stadium' },
+  { id: 'sf', city: 'San Francisco', name: '49ers', abbr: 'SF', conf: 'NFC', div: 'Ouest', prestige: 4, colors: ['#AA0000', '#B3995D'], stadium: "Levi's Stadium" },
+  { id: 'sea', city: 'Seattle', name: 'Seahawks', abbr: 'SEA', conf: 'NFC', div: 'Ouest', prestige: 4, colors: ['#002244', '#69BE28'], stadium: 'Lumen Field' },
+  { id: 'tb', city: 'Tampa Bay', name: 'Buccaneers', abbr: 'TB', conf: 'NFC', div: 'Sud', prestige: 3, colors: ['#D50A0A', '#34302B'], stadium: 'Raymond James Stadium' },
+  { id: 'ten', city: 'Nashville', name: 'Titans', abbr: 'TEN', conf: 'AFC', div: 'Sud', prestige: 3, colors: ['#0C2340', '#4B92DB'], stadium: 'Nissan Stadium' },
+  { id: 'was', city: 'Washington', name: 'Commanders', abbr: 'WAS', conf: 'NFC', div: 'Est', prestige: 3, colors: ['#5A1414', '#FFB612'], stadium: 'Northwest Stadium' },
+];
+
+const getTeam = (id) => NFL_TEAMS.find((t) => t.id === id) || null;
+const teamFullName = (t) => `${t.city} ${t.name}`;
+
+// ==== js/data/colleges.js ====
+const COLLEGES = [
+  { id: 'alabama', name: 'University of Alabama', short: 'Alabama', city: 'Tuscaloosa', state: 'AL', conf: 'SEC', prestige: 5, colors: ['#9E1B32', '#FFFFFF'] },
+  { id: 'georgia', name: 'University of Georgia', short: 'Georgia', city: 'Athens', state: 'GA', conf: 'SEC', prestige: 5, colors: ['#BA0C2F', '#111111'] },
+  { id: 'ohio-state', name: 'Ohio State University', short: 'Ohio State', city: 'Columbus', state: 'OH', conf: 'Big Ten', prestige: 5, colors: ['#BB0000', '#666666'] },
+  { id: 'michigan', name: 'University of Michigan', short: 'Michigan', city: 'Ann Arbor', state: 'MI', conf: 'Big Ten', prestige: 5, colors: ['#00274C', '#FFCB05'] },
+  { id: 'texas', name: 'University of Texas', short: 'Texas', city: 'Austin', state: 'TX', conf: 'SEC', prestige: 5, colors: ['#BF5700', '#FFFFFF'] },
+  { id: 'lsu', name: 'Louisiana State University', short: 'LSU', city: 'Baton Rouge', state: 'LA', conf: 'SEC', prestige: 5, colors: ['#461D7C', '#FDD023'] },
+  { id: 'clemson', name: 'Clemson University', short: 'Clemson', city: 'Clemson', state: 'SC', conf: 'ACC', prestige: 4, colors: ['#F56600', '#522D80'] },
+  { id: 'notre-dame', name: 'University of Notre Dame', short: 'Notre Dame', city: 'Notre Dame', state: 'IN', conf: 'Indépendant', prestige: 4, colors: ['#0C2340', '#C99700'] },
+  { id: 'usc', name: 'University of Southern California', short: 'USC', city: 'Los Angeles', state: 'CA', conf: 'Big Ten', prestige: 4, colors: ['#990000', '#FFC72C'] },
+  { id: 'oregon', name: 'University of Oregon', short: 'Oregon', city: 'Eugene', state: 'OR', conf: 'Big Ten', prestige: 4, colors: ['#154733', '#FEE123'] },
+  { id: 'florida', name: 'University of Florida', short: 'Florida', city: 'Gainesville', state: 'FL', conf: 'SEC', prestige: 4, colors: ['#0021A5', '#FA4616'] },
+  { id: 'florida-state', name: 'Florida State University', short: 'Florida State', city: 'Tallahassee', state: 'FL', conf: 'ACC', prestige: 4, colors: ['#782F40', '#CEB888'] },
+  { id: 'penn-state', name: 'Penn State University', short: 'Penn State', city: 'State College', state: 'PA', conf: 'Big Ten', prestige: 4, colors: ['#041E42', '#FFFFFF'] },
+  { id: 'oklahoma', name: 'University of Oklahoma', short: 'Oklahoma', city: 'Norman', state: 'OK', conf: 'SEC', prestige: 4, colors: ['#841617', '#FDF9D8'] },
+  { id: 'tennessee', name: 'University of Tennessee', short: 'Tennessee', city: 'Knoxville', state: 'TN', conf: 'SEC', prestige: 4, colors: ['#FF8200', '#FFFFFF'] },
+  { id: 'auburn', name: 'Auburn University', short: 'Auburn', city: 'Auburn', state: 'AL', conf: 'SEC', prestige: 4, colors: ['#0C2340', '#E87722'] },
+  { id: 'texas-am', name: 'Texas A&M University', short: 'Texas A&M', city: 'College Station', state: 'TX', conf: 'SEC', prestige: 4, colors: ['#500000', '#FFFFFF'] },
+  { id: 'miami', name: 'University of Miami', short: 'Miami', city: 'Coral Gables', state: 'FL', conf: 'ACC', prestige: 4, colors: ['#F47321', '#005030'] },
+  { id: 'ole-miss', name: 'University of Mississippi', short: 'Ole Miss', city: 'Oxford', state: 'MS', conf: 'SEC', prestige: 3, colors: ['#CE1126', '#14213D'] },
+  { id: 'wisconsin', name: 'University of Wisconsin', short: 'Wisconsin', city: 'Madison', state: 'WI', conf: 'Big Ten', prestige: 3, colors: ['#C5050C', '#FFFFFF'] },
+  { id: 'iowa', name: 'University of Iowa', short: 'Iowa', city: 'Iowa City', state: 'IA', conf: 'Big Ten', prestige: 3, colors: ['#FFCD00', '#111111'] },
+  { id: 'nebraska', name: 'University of Nebraska', short: 'Nebraska', city: 'Lincoln', state: 'NE', conf: 'Big Ten', prestige: 3, colors: ['#E41C38', '#FDF9D8'] },
+  { id: 'utah', name: 'University of Utah', short: 'Utah', city: 'Salt Lake City', state: 'UT', conf: 'Big 12', prestige: 3, colors: ['#CC0000', '#666666'] },
+  { id: 'washington', name: 'University of Washington', short: 'Washington', city: 'Seattle', state: 'WA', conf: 'Big Ten', prestige: 3, colors: ['#4B2E83', '#B7A57A'] },
+  { id: 'ucla', name: 'University of California, Los Angeles', short: 'UCLA', city: 'Los Angeles', state: 'CA', conf: 'Big Ten', prestige: 3, colors: ['#2774AE', '#FFD100'] },
+  { id: 'virginia-tech', name: 'Virginia Tech', short: 'Virginia Tech', city: 'Blacksburg', state: 'VA', conf: 'ACC', prestige: 3, colors: ['#630031', '#CF4420'] },
+  { id: 'unc', name: 'University of North Carolina', short: 'North Carolina', city: 'Chapel Hill', state: 'NC', conf: 'ACC', prestige: 3, colors: ['#7BAFD4', '#13294B'] },
+  { id: 'nc-state', name: 'North Carolina State University', short: 'NC State', city: 'Raleigh', state: 'NC', conf: 'ACC', prestige: 3, colors: ['#CC0000', '#111111'] },
+  { id: 'kentucky', name: 'University of Kentucky', short: 'Kentucky', city: 'Lexington', state: 'KY', conf: 'SEC', prestige: 3, colors: ['#0033A0', '#FFFFFF'] },
+  { id: 'arkansas', name: 'University of Arkansas', short: 'Arkansas', city: 'Fayetteville', state: 'AR', conf: 'SEC', prestige: 3, colors: ['#9D2235', '#FFFFFF'] },
+  { id: 'missouri', name: 'University of Missouri', short: 'Missouri', city: 'Columbia', state: 'MO', conf: 'SEC', prestige: 3, colors: ['#F1B82D', '#111111'] },
+  { id: 'kansas-state', name: 'Kansas State University', short: 'Kansas State', city: 'Manhattan', state: 'KS', conf: 'Big 12', prestige: 3, colors: ['#512888', '#D1D1D1'] },
+  { id: 'oklahoma-state', name: 'Oklahoma State University', short: 'Oklahoma State', city: 'Stillwater', state: 'OK', conf: 'Big 12', prestige: 3, colors: ['#FF6600', '#111111'] },
+  { id: 'baylor', name: 'Baylor University', short: 'Baylor', city: 'Waco', state: 'TX', conf: 'Big 12', prestige: 3, colors: ['#154734', '#FFB81C'] },
+  { id: 'tcu', name: 'Texas Christian University', short: 'TCU', city: 'Fort Worth', state: 'TX', conf: 'Big 12', prestige: 3, colors: ['#4D1979', '#A3A9AC'] },
+  { id: 'houston', name: 'University of Houston', short: 'Houston', city: 'Houston', state: 'TX', conf: 'Big 12', prestige: 3, colors: ['#C8102E', '#54585A'] },
+  { id: 'stanford', name: 'Stanford University', short: 'Stanford', city: 'Stanford', state: 'CA', conf: 'ACC', prestige: 3, colors: ['#8C1515', '#FFFFFF'] },
+  { id: 'louisville', name: 'University of Louisville', short: 'Louisville', city: 'Louisville', state: 'KY', conf: 'ACC', prestige: 3, colors: ['#AD0000', '#111111'] },
+  { id: 'cincy', name: 'University of Cincinnati', short: 'Cincinnati', city: 'Cincinnati', state: 'OH', conf: 'Big 12', prestige: 3, colors: ['#E00122', '#111111'] },
+  { id: 'ucf', name: 'University of Central Florida', short: 'UCF', city: 'Orlando', state: 'FL', conf: 'Big 12', prestige: 3, colors: ['#BA9B37', '#111111'] },
+  { id: 'iowa-state', name: 'Iowa State University', short: 'Iowa State', city: 'Ames', state: 'IA', conf: 'Big 12', prestige: 3, colors: ['#C8102E', '#F1BE48'] },
+  { id: 'west-virginia', name: 'West Virginia University', short: 'West Virginia', city: 'Morgantown', state: 'WV', conf: 'Big 12', prestige: 3, colors: ['#002855', '#EAAA00'] },
+  { id: 'arizona-state', name: 'Arizona State University', short: 'Arizona State', city: 'Tempe', state: 'AZ', conf: 'Big 12', prestige: 3, colors: ['#8C1D40', '#FFC627'] },
+  { id: 'memphis', name: 'University of Memphis', short: 'Memphis', city: 'Memphis', state: 'TN', conf: 'American', prestige: 2, colors: ['#003087', '#8A8D8F'] },
+  { id: 'boise-state', name: 'Boise State University', short: 'Boise State', city: 'Boise', state: 'ID', conf: 'Mountain West', prestige: 2, colors: ['#0033A0', '#D64309'] },
+  { id: 'sdsu', name: 'San Diego State University', short: 'San Diego State', city: 'San Diego', state: 'CA', conf: 'Mountain West', prestige: 2, colors: ['#A6192E', '#111111'] },
+  { id: 'air-force', name: 'Air Force Academy', short: 'Air Force', city: 'Colorado Springs', state: 'CO', conf: 'Mountain West', prestige: 2, colors: ['#003087', '#8A8D8F'] },
+  { id: 'army', name: 'United States Military Academy', short: 'Army', city: 'West Point', state: 'NY', conf: 'American', prestige: 2, colors: ['#111111', '#D4AF37'] },
+  { id: 'navy', name: 'United States Naval Academy', short: 'Navy', city: 'Annapolis', state: 'MD', conf: 'American', prestige: 2, colors: ['#00004C', '#C5B783'] },
+  { id: 'duke', name: 'Duke University', short: 'Duke', city: 'Durham', state: 'NC', conf: 'ACC', prestige: 2, colors: ['#003087', '#FFFFFF'] },
+  { id: 'northwestern', name: 'Northwestern University', short: 'Northwestern', city: 'Evanston', state: 'IL', conf: 'Big Ten', prestige: 2, colors: ['#4E2A84', '#FFFFFF'] },
+  { id: 'vanderbilt', name: 'Vanderbilt University', short: 'Vanderbilt', city: 'Nashville', state: 'TN', conf: 'SEC', prestige: 2, colors: ['#866D4B', '#111111'] },
+  { id: 'cal', name: 'University of California, Berkeley', short: 'California', city: 'Berkeley', state: 'CA', conf: 'ACC', prestige: 2, colors: ['#003262', '#FDB515'] },
+  { id: 'purdue', name: 'Purdue University', short: 'Purdue', city: 'West Lafayette', state: 'IN', conf: 'Big Ten', prestige: 2, colors: ['#CEB888', '#111111'] },
+  { id: 'indiana', name: 'Indiana University', short: 'Indiana', city: 'Bloomington', state: 'IN', conf: 'Big Ten', prestige: 2, colors: ['#990000', '#FFFFFF'] },
+  { id: 'syracuse', name: 'Syracuse University', short: 'Syracuse', city: 'Syracuse', state: 'NY', conf: 'ACC', prestige: 2, colors: ['#F76900', '#003087'] },
+  { id: 'boston-college', name: 'Boston College', short: 'Boston College', city: 'Chestnut Hill', state: 'MA', conf: 'ACC', prestige: 2, colors: ['#98002E', '#BC9B6A'] },
+  { id: 'pitt', name: 'University of Pittsburgh', short: 'Pittsburgh', city: 'Pittsburgh', state: 'PA', conf: 'ACC', prestige: 2, colors: ['#003594', '#FFB81C'] },
+  { id: 'arizona', name: 'University of Arizona', short: 'Arizona', city: 'Tucson', state: 'AZ', conf: 'Big 12', prestige: 2, colors: ['#CC0033', '#0C234B'] },
+  { id: 'colorado', name: 'University of Colorado', short: 'Colorado', city: 'Boulder', state: 'CO', conf: 'Big 12', prestige: 2, colors: ['#CFB87C', '#111111'] },
+  { id: 'kansas', name: 'University of Kansas', short: 'Kansas', city: 'Lawrence', state: 'KS', conf: 'Big 12', prestige: 2, colors: ['#0051BA', '#E8000D'] },
+  { id: 'usf', name: 'University of South Florida', short: 'South Florida', city: 'Tampa', state: 'FL', conf: 'American', prestige: 2, colors: ['#006747', '#CFC493'] },
+];
+
+const getCollege = (id) => COLLEGES.find((c) => c.id === id) || null;
+
+// ==== js/data/cities.js ====
+const CITIES = [
+  { id: 'houston', city: 'Houston', country: 'États-Unis', state: 'TX', costIndex: 0.95, footballCulture: 0.9 },
+  { id: 'miami', city: 'Miami', country: 'États-Unis', state: 'FL', costIndex: 1.25, footballCulture: 0.9 },
+  { id: 'atlanta', city: 'Atlanta', country: 'États-Unis', state: 'GA', costIndex: 1.05, footballCulture: 0.85 },
+  { id: 'los-angeles', city: 'Los Angeles', country: 'États-Unis', state: 'CA', costIndex: 1.45, footballCulture: 0.8 },
+  { id: 'chicago', city: 'Chicago', country: 'États-Unis', state: 'IL', costIndex: 1.1, footballCulture: 0.8 },
+  { id: 'dallas', city: 'Dallas', country: 'États-Unis', state: 'TX', costIndex: 1.0, footballCulture: 1.0 },
+  { id: 'new-orleans', city: 'La Nouvelle-Orléans', country: 'États-Unis', state: 'LA', costIndex: 0.95, footballCulture: 0.95 },
+  { id: 'detroit', city: 'Detroit', country: 'États-Unis', state: 'MI', costIndex: 0.85, footballCulture: 0.75 },
+  { id: 'philadelphia', city: 'Philadelphie', country: 'États-Unis', state: 'PA', costIndex: 1.05, footballCulture: 0.95 },
+  { id: 'cleveland', city: 'Cleveland', country: 'États-Unis', state: 'OH', costIndex: 0.85, footballCulture: 0.9 },
+  { id: 'baltimore', city: 'Baltimore', country: 'États-Unis', state: 'MD', costIndex: 1.0, footballCulture: 0.9 },
+  { id: 'memphis', city: 'Memphis', country: 'États-Unis', state: 'TN', costIndex: 0.8, footballCulture: 0.7 },
+  { id: 'new-york', city: 'New York', country: 'États-Unis', state: 'NY', costIndex: 1.6, footballCulture: 0.7 },
+  { id: 'las-vegas', city: 'Las Vegas', country: 'États-Unis', state: 'NV', costIndex: 1.05, footballCulture: 0.6 },
+  { id: 'phoenix', city: 'Phoenix', country: 'États-Unis', state: 'AZ', costIndex: 1.0, footballCulture: 0.6 },
+  { id: 'denver', city: 'Denver', country: 'États-Unis', state: 'CO', costIndex: 1.15, footballCulture: 0.6 },
+  { id: 'seattle', city: 'Seattle', country: 'États-Unis', state: 'WA', costIndex: 1.4, footballCulture: 0.7 },
+  { id: 'boston', city: 'Boston', country: 'États-Unis', state: 'MA', costIndex: 1.5, footballCulture: 0.8 },
+  { id: 'nashville', city: 'Nashville', country: 'États-Unis', state: 'TN', costIndex: 1.0, footballCulture: 0.7 },
+  { id: 'charlotte', city: 'Charlotte', country: 'États-Unis', state: 'NC', costIndex: 0.95, footballCulture: 0.75 },
+  { id: 'green-bay', city: 'Green Bay', country: 'États-Unis', state: 'WI', costIndex: 0.85, footballCulture: 1.0 },
+  { id: 'pittsburgh', city: 'Pittsburgh', country: 'États-Unis', state: 'PA', costIndex: 0.9, footballCulture: 0.95 },
+  { id: 'lagos', city: 'Lagos', country: 'Nigeria', state: '', costIndex: 0.5, footballCulture: 0.3 },
+  { id: 'accra', city: 'Accra', country: 'Ghana', state: '', costIndex: 0.5, footballCulture: 0.25 },
+  { id: 'kingston', city: 'Kingston', country: 'Jamaïque', state: '', costIndex: 0.6, footballCulture: 0.2 },
+  { id: 'toronto', city: 'Toronto', country: 'Canada', state: 'ON', costIndex: 1.2, footballCulture: 0.4 },
+  { id: 'mexico', city: 'Mexico', country: 'Mexique', state: '', costIndex: 0.6, footballCulture: 0.3 },
+  { id: 'paris', city: 'Paris', country: 'France', state: '', costIndex: 1.2, footballCulture: 0.15 },
+  { id: 'london', city: 'Londres', country: 'Royaume-Uni', state: '', costIndex: 1.35, footballCulture: 0.2 },
+  { id: 'berlin', city: 'Berlin', country: 'Allemagne', state: '', costIndex: 1.1, footballCulture: 0.25 },
+  { id: 'sydney', city: 'Sydney', country: 'Australie', state: '', costIndex: 1.3, footballCulture: 0.2 },
+  { id: 'tokyo', city: 'Tokyo', country: 'Japon', state: '', costIndex: 1.25, footballCulture: 0.2 },
+  { id: 'sao-paulo', city: 'São Paulo', country: 'Brésil', state: '', costIndex: 0.6, footballCulture: 0.15 },
+];
+
+const getCity = (id) => CITIES.find((c) => c.id === id) || CITIES[0];
+const cityLabel = (c) => (c.state ? `${c.city}, ${c.state} — ${c.country}` : `${c.city} — ${c.country}`);
+
+// ==== js/data/names.js ====
+const ORIGINS = [
+  {
+    id: 'africain-americain', label: 'Africain-Américain',
+    first: ['Darius', 'Malik', 'DeAndre', 'Jalen', 'Terrell', 'Xavier', 'Kamari', 'Deshawn', 'Isaiah', 'Trevon', 'Amari', 'Jaylen'],
+    last: ['Jackson', 'Washington', 'Jefferson', 'Brooks', 'Carter', 'Hayes', 'Barnes', ' Coleman', 'Price', 'Sanders', 'Reed', 'Turner'],
+  },
+  {
+    id: 'caucasien', label: 'Caucasien',
+    first: ['Jack', 'Luke', 'Cole', 'Wyatt', 'Logan', 'Hunter', 'Connor', 'Brady', 'Tanner', 'Garrett', 'Spencer', 'Reid'],
+    last: ['Smith', 'Miller', 'Anderson', 'Clark', 'Murphy', 'Sullivan', "O'Brien", 'Kowalski', 'Schmidt', 'Novak', 'Bergstrom', 'Fischer'],
+  },
+  {
+    id: 'hispanique', label: 'Hispanique / Latino',
+    first: ['Mateo', 'Diego', 'Santiago', 'Joaquin', 'Rafael', 'Adrian', 'Marco', 'Javier', 'Emilio', 'Nico', 'Angel', 'Cesar'],
+    last: ['Garcia', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Perez', 'Torres', 'Flores', 'Ramirez', 'Cruz', 'Reyes'],
+  },
+  {
+    id: 'africain', label: 'Africain',
+    first: ['Kwame', 'Chidi', 'Tunde', 'Kofi', 'Omar', 'Sekou', 'Baraka', 'Jabari', 'Nnamdi', 'Ade', 'Moussa', 'Kito'],
+    last: ['Okafor', 'Adeyemi', 'Mensah', 'Diallo', 'Traore', 'Owusu', 'Bello', 'Ndiaye', 'Kamara', 'Eze', 'Boateng', ' Sow'],
+  },
+  {
+    id: 'asiatique', label: 'Asiatique',
+    first: ['Kenji', 'Hiro', 'Minho', 'Wei', 'Arjun', 'Dae', 'Ren', 'Sora', 'Jiho', 'Lian', 'Kiran', 'Taro'],
+    last: ['Tanaka', 'Kim', 'Chen', 'Patel', 'Nguyen', 'Park', 'Wang', 'Sharma', 'Sato', 'Lee', 'Zhang', ' Gupta'],
+  },
+  {
+    id: 'mixte', label: 'Origines mixtes',
+    first: ['Jordan', 'Cameron', 'Riley', 'Morgan', 'Avery', 'Quinn', 'Skyler', 'Rowan', 'Ellis', 'Sasha', 'Noa', 'Charlie'],
+    last: ['Taylor', 'Morgan', 'Blake', 'Hayes', 'Ellis', 'Quinn', 'Reed', 'Parker', 'Lane', 'Boone', 'Cross', 'Monroe'],
+  },
+];
+
+const getOrigin = (id) => ORIGINS.find((o) => o.id === id) || ORIGINS[0];
+
+const NPC_FIRST = ['Rick', 'Marcus', 'Darnell', 'Pete', 'Sal', 'Vince', 'Andre', 'Tom', 'Elena', 'Sofia', 'Grace', 'Maya', 'Coach', 'Big', 'Lance', 'Cheryl', 'Denise', 'Vanessa'];
+const NPC_LAST = ['Malone', 'Freeman', 'Ruiz', 'Kowalski', 'Barnes', "O'Neil", 'Dupont', 'Grant', 'Fisher', 'Coleman', 'Vega', 'Bishop', 'Holloway', 'Mercer', 'Stanton', 'Delacroix'];
+
+const SKIN_TONES = [
+  { id: 'porcelaine', label: 'Porcelaine', color: '#f5d6c6' },
+  { id: 'claire', label: 'Claire', color: '#eec39a' },
+  { id: 'medium', label: 'Medium', color: '#d9a066' },
+  { id: 'halee', label: 'Hâlée', color: '#b97a4e' },
+  { id: 'brune', label: 'Brune', color: '#8d5524' },
+  { id: 'foncee', label: 'Foncée', color: '#5c3836' },
+];
+
+const HAIR_STYLES = [
+  { id: 'court', label: 'Court', price: 0 },
+  { id: 'buzz', label: 'Tondeuse (buzz cut)', price: 0 },
+  { id: 'afro', label: 'Afro', price: 0 },
+  { id: 'tresses', label: 'Tresses', price: 40 },
+  { id: 'locks', label: 'Dreadlocks', price: 60 },
+  { id: 'long', label: 'Long', price: 30 },
+  { id: 'mohawk', label: 'Iroquois', price: 80 },
+  { id: 'chauve', label: 'Rasé / chauve', price: 0 },
+];
+
+const HAIR_COLORS = [
+  { id: 'noir', label: 'Noir', color: '#1b1b1b', price: 0 },
+  { id: 'brun', label: 'Brun', color: '#4a2c1a', price: 0 },
+  { id: 'blond', label: 'Blond', color: '#d9b36c', price: 0 },
+  { id: 'roux', label: 'Roux', color: '#a5502a', price: 0 },
+  { id: 'gris', label: 'Gris', color: '#9a9a9a', price: 0 },
+  { id: 'bleu', label: 'Bleu électrique', color: '#2f81f7', price: 120 },
+  { id: 'rose', label: 'Rose', color: '#f778ba', price: 120 },
+  { id: 'vert', label: 'Vert', color: '#3fb950', price: 120 },
+];
+
+const BEARDS = [
+  { id: 'aucune', label: 'Aucune', price: 0 },
+  { id: 'boucle', label: 'Barbe de 3 jours', price: 0 },
+  { id: 'complete', label: 'Barbe complète', price: 0 },
+  { id: 'moustache', label: 'Moustache', price: 0 },
+  { id: 'bouc', label: 'Bouc', price: 0 },
+];
+
+const TATTOOS = [
+  { id: 'aucun', label: 'Aucun', price: 0 },
+  { id: 'etoile', label: 'Étoile', price: 150 },
+  { id: 'couronne', label: 'Couronne', price: 250 },
+  { id: 'serpent', label: 'Serpent', price: 300 },
+  { id: 'loup', label: 'Tête de loup', price: 400 },
+  { id: 'couronne-epines', label: 'Couronne d’épines', price: 350 },
+  { id: 'nom-ville', label: 'Nom de ta ville natale', price: 200 },
+  { id: 'croix', label: 'Croix', price: 180 },
+  { id: 'jauge', label: 'Jauge / formes tribales', price: 220 },
+];
+
+const TATTOO_ZONES = [
+  { id: 'bras-droit', label: 'Bras droit' },
+  { id: 'bras-gauche', label: 'Bras gauche' },
+  { id: 'epaule', label: 'Épaule' },
+  { id: 'torse', label: 'Torse' },
+  { id: 'cou', label: 'Cou' },
+];
+
+const OUTFITS = [
+  { id: 'streetwear', label: 'Streetwear', price: 0, color: '#3a3f4b' },
+  { id: 'classique', label: 'Classique', price: 0, color: '#2b3a55' },
+  { id: 'sport', label: 'Sport (survêtement)', price: 60, color: '#1f6f43' },
+  { id: 'luxe', label: 'Luxe (costume)', price: 800, color: '#191970' },
+  { id: 'vintage', label: 'Vintage (thrift)', price: 40, color: '#7a4a2b' },
+  { id: 'flashy', label: 'Flashy (paillettes)', price: 300, color: '#8a2be2' },
+];
+
+const ACCESSORIES = [
+  { id: 'aucun', label: 'Aucun', price: 0 },
+  { id: 'chaine', label: 'Chaîne', price: 200 },
+  { id: 'lunettes', label: 'Lunettes de soleil', price: 120 },
+  { id: 'casquette', label: 'Casquette', price: 40 },
+  { id: 'boucles', label: 'Boucles d’oreilles', price: 80 },
+  { id: 'montre', label: 'Montre de luxe', price: 1500 },
+];
+
+// ==== js/core/state.js ====
+
+
+
+
+
+const SAVE_KEY = 'gridiron_save_v1';
+const META_KEY = 'gridiron_meta_v1';
+const WEEKS_PER_YEAR = 12;
+const SEASON_WEEKS = 10;
+
+const STAGES = {
+  childhood: { label: 'Enfance', min: 0, max: 7 },
+  junior: { label: 'Junior (Pop Warner)', min: 8, max: 10 },
+  middle: { label: 'Collège', min: 11, max: 13 },
+  high: { label: 'Lycée', min: 14, max: 17 },
+  college: { label: 'Université', min: 18, max: 22 },
+  nfl: { label: 'NFL', min: 23, max: 99 },
+  retired: { label: 'Retraite', min: 0, max: 999 },
+  reconversion: { label: 'Reconversion', min: 0, max: 999 },
+};
+
+const age = (state) => state.time.year - state.player.birthYear;
+const stageLabel = (state) => STAGES[state.player.stage]?.label ?? state.player.stage;
+const fullName = (p) => `${p.firstName} ${p.lastName}`.trim();
+
+function addHistory(state, text) {
+  state.player.history.push({ year: state.time.year, age: age(state), text });
+  if (state.player.history.length > 400) state.player.history.shift();
+}
+
+function createInitialState(creation, meta = null) {
+  const seed = (creation.seed ?? hashString(JSON.stringify(creation) + Date.now())) >>> 0;
+  const tmp = { rng: { s: seed } };
+  const city = getCity(creation.birthCityId);
+  const origin = getOrigin(creation.origin);
+  const targetHeight = clamp(Math.round(creation.targetHeightCm || 185), 160, 210);
+  const birthYear = creation.birthYear ?? 2000;
+  const metaBonus = meta ? Math.min(10, Math.floor((meta.totalPoints || 0) / 50) * 2) : 0;
+
+  const stats = {};
+  for (const k of STAT_KEYS) stats[k] = randInt(tmp, 3, 8);
+  const birthHeight = heightForAge(targetHeight, 0);
+  const birthWeight = Math.round(14 * ((birthHeight / 100) ** 2) * 10) / 10;
+
+  const state = {
+    version: 1,
+    rng: { s: tmp.rng.s },
+    time: { year: birthYear, week: 1 },
+    phase: 'event',
+    childhoodStep: 0,
+    player: {
+      firstName: creation.firstName || 'Alex',
+      lastName: creation.lastName || 'Durand',
+      origin: origin.id,
+      skinTone: creation.skinTone || 'medium',
+      birthCityId: city.id,
+      birthYear,
+      age: 0,
+      targetHeightCm: targetHeight,
+      heightCm: birthHeight,
+      weightKg: birthWeight,
+      stage: 'childhood',
+      position: null,
+      stats,
+      potential: clamp(randInt(tmp, 62, 92) + metaBonus, 20, 99),
+      morale: 70,
+      health: 90,
+      injury: null,
+      appearance: {
+        hairStyle: creation.hairStyle || 'court',
+        hairColor: creation.hairColor || 'noir',
+        beard: 'aucune',
+        tattoo: null,
+        outfit: 'streetwear',
+        accessory: 'aucun',
+      },
+      team: null,
+      scholarship: null,
+      contract: null,
+      finances: { cash: 100, debt: 0, investments: 0, lifestyle: 'standard' },
+      relations: { parents: 60, coach: 0, agent: 0, partner: 0, rival: 0, friends: 50 },
+      npcs: {
+        coachName: `${pick(tmp, NPC_FIRST)} ${pick(tmp, NPC_LAST)}`,
+        agentName: `${pick(tmp, NPC_FIRST)} ${pick(tmp, NPC_LAST)}`,
+        partnerName: null,
+        rivalName: `${pick(tmp, NPC_FIRST)} ${pick(tmp, NPC_LAST)}`,
+      },
+      sponsors: [],
+      offers: [],
+      flags: {},
+      history: [],
+      career: {
+        games: 0, wins: 0, yards: 0, tds: 0, tackles: 0, sacks: 0, ints: 0, fg: 0,
+        probowls: 0, allpros: 0, championships: 0, seasonsPro: 0, seasonsCollege: 0,
+        draft: null, lastRating: null, perfSum: 0, perfGames: 0,
+      },
+      retirement: null,
+      legacy: null,
+    },
+    pendingEvent: null,
+    pendingResult: null,
+    match: null,
+    offseasonQueue: [],
+  };
+  addHistory(state, `Naissance à ${cityLabel(city)}. Taille adulte visée : ${targetHeight} cm.`);
+  return state;
+}
+
+function updateDerived(state) {
+  const p = state.player;
+  p.age = age(state);
+  if (p.age < 25) p.heightCm = heightForAge(p.targetHeightCm, p.age);
+}
+
+function applyEffects(state, effects = {}) {
+  const p = state.player;
+  const summary = [];
+  if (effects.stats) {
+    for (const [k, v] of Object.entries(effects.stats)) {
+      if (!(k in p.stats)) continue;
+      p.stats[k] = clamp(round1(p.stats[k] + v), 0, 100);
+      summary.push(`${STAT_LABELS[k]} ${v >= 0 ? '+' : ''}${v}`);
+    }
+  }
+  if (effects.potential) { p.potential = clamp(p.potential + effects.potential, 20, 99); summary.push(`Potentiel ${effects.potential >= 0 ? '+' : ''}${effects.potential}`); }
+  if (effects.morale) { p.morale = clamp(round1(p.morale + effects.morale), 0, 100); summary.push(`Moral ${effects.morale >= 0 ? '+' : ''}${effects.morale}`); }
+  if (effects.health) { p.health = clamp(round1(p.health + effects.health), 0, 100); summary.push(`Santé ${effects.health >= 0 ? '+' : ''}${effects.health}`); }
+  if (effects.cash) {
+    p.finances.cash = round1(p.finances.cash + effects.cash);
+    summary.push(`${effects.cash >= 0 ? '+' : ''}${Math.round(effects.cash).toLocaleString('fr-FR')} <!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Gridiron Life</title>
+  <style>
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --panel-2: #1c2330;
+  --border: #2b3345;
+  --text: #e6edf3;
+  --muted: #8b98a9;
+  --accent: #f0b429;
+  --accent-2: #2f81f7;
+  --good: #3fb950;
+  --bad: #f85149;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+#topbar {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 5;
+}
+
+#screen {
+  flex: 1;
+  padding: 16px;
+  padding-bottom: 90px;
+}
+
+#navbar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+#navbar button {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 10px 2px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+#navbar button .icon { font-size: 20px; }
+#navbar button.active { color: var(--accent); }
+
+h1 { font-size: 24px; margin-bottom: 4px; }
+h2 { font-size: 19px; margin: 18px 0 10px; }
+h3 { font-size: 16px; margin: 14px 0 8px; }
+.subtitle { color: var(--muted); font-size: 14px; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.card.speaker { border-left: 4px solid var(--accent-2); }
+
+.btn {
+  display: block;
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); color: #1a1a1a; font-weight: 700; border: none; }
+.btn.primary:disabled { background: var(--panel-2); color: var(--muted); }
+.btn small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.btn.primary small { color: #5c4a1a; }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+
+.row { display: flex; gap: 10px; align-items: center; }
+.row.wrap { flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+.grow { flex: 1; }
+
+.label { font-size: 13px; color: var(--muted); margin: 12px 0 4px; display: block; }
+
+input, select {
+  width: 100%;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 12px;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chip {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.chip.selected { border-color: var(--accent); color: var(--accent); }
+
+.stat { margin-bottom: 10px; }
+.stat .row { font-size: 13px; margin-bottom: 3px; }
+.bar { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent-2); border-radius: 4px; transition: width 0.3s; }
+.bar.good > div { background: var(--good); }
+.bar.bad > div { background: var(--bad); }
+
+.badge {
+  display: inline-block;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-size: 12px;
+  margin: 0 6px 6px 0;
+}
+.badge.gold { color: var(--accent); border-color: var(--accent); }
+.badge.green { color: var(--good); border-color: var(--good); }
+.badge.red { color: var(--bad); border-color: var(--bad); }
+
+.avatar-wrap { display: flex; justify-content: center; padding: 8px 0; }
+canvas.avatar {
+  background: linear-gradient(180deg, #1c2330 0%, #0d1117 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  image-rendering: pixelated;
+}
+
+.field {
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  image-rendering: pixelated;
+}
+
+.timeline { border-left: 2px solid var(--border); padding-left: 14px; }
+.timeline .event { margin-bottom: 14px; font-size: 14px; }
+.timeline .event .year { color: var(--accent); font-size: 12px; font-weight: 700; }
+
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.center { text-align: center; }
+.mt { margin-top: 14px; }
+.good-text { color: var(--good); }
+.bad-text { color: var(--bad); }
+.gold-text { color: var(--accent); }
+
+.scoreboard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--panel-2);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+
+.log {
+  background: var(--panel-2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.log div { padding: 3px 0; border-bottom: 1px solid var(--border); }
+.log div:last-child { border-bottom: none; }
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar"></header>
+    <main id="screen"></main>
+    <nav id="navbar"></nav>
+  </div>
+  );
+  }
+  if (effects.debt) p.finances.debt = Math.max(0, round1(p.finances.debt + effects.debt));
+  if (effects.weight) { p.weightKg = round1(Math.max(2, p.weightKg + effects.weight)); summary.push(`Poids ${effects.weight >= 0 ? '+' : ''}${effects.weight} kg`); }
+  if (effects.rel) {
+    for (const [k, v] of Object.entries(effects.rel)) {
+      if (!(k in p.relations)) continue;
+      p.relations[k] = clamp(p.relations[k] + v, -100, 100);
+      summary.push(`Relation ${k} ${v >= 0 ? '+' : ''}${v}`);
+    }
+  }
+  if (effects.injury) {
+    p.injury = { label: effects.injury.label, weeksLeft: effects.injury.weeks };
+    summary.push(`Blessure : ${effects.injury.label} (${effects.injury.weeks} semaines)`);
+  }
+  if (effects.flag) p.flags[effects.flag] = true;
+  if (effects.flags) Object.assign(p.flags, effects.flags);
+  if (effects.unflag) delete p.flags[effects.unflag];
+  if (effects.lifestyle) p.finances.lifestyle = effects.lifestyle;
+  if (effects.position) p.position = effects.position;
+  if (effects.sponsor) p.sponsors.push(effects.sponsor);
+  if (effects.partnerName) p.npcs.partnerName = effects.partnerName;
+  return summary;
+}
+
+function saveGame(state, storage) {
+  storage.setItem(SAVE_KEY, JSON.stringify(state));
+}
+
+function loadGame(storage) {
+  try {
+    const raw = storage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const state = JSON.parse(raw);
+    if (state.version !== 1 || !state.player) return null;
+    updateDerived(state);
+    return state;
+  } catch {
+    return null;
+  }
+}
+
+function clearSave(storage) {
+  storage.removeItem(SAVE_KEY);
+}
+
+function loadMeta(storage) {
+  try {
+    return JSON.parse(storage.getItem(META_KEY)) || { lives: 0, totalPoints: 0, bestGrade: null };
+  } catch {
+    return { lives: 0, totalPoints: 0, bestGrade: null };
+  }
+}
+
+function saveMeta(meta, storage) {
+  storage.setItem(META_KEY, JSON.stringify(meta));
+}
+
+// ==== js/core/career.js ====
+
+
+
+
+
+
+const teamFromNfl = (t) => ({ kind: 'nfl', id: t.id, name: teamFullName(t), colors: t.colors, prestige: t.prestige });
+const teamFromCollege = (c) => ({ kind: 'college', id: c.id, name: c.short, colors: c.colors, prestige: c.prestige });
+
+function computeStars(state) {
+  const p = state.player;
+  const score = overall(p) + (p.potential - 50) / 6 + (p.flags.lastRating ? (p.flags.lastRating - 50) / 10 : 0);
+  return clamp(Math.round((score - 32) / 9), 1, 5);
+}
+
+function generateCollegeOffers(state) {
+  const p = state.player;
+  const stars = computeStars(state);
+  p.flags.stars = stars;
+  const count = clamp(stars + randInt(state, -1, 1), 0, 5);
+  const maxPrestige = clamp(stars + 1, 1, 5);
+  const pool = COLLEGES.filter((c) => c.prestige <= maxPrestige && c.prestige >= maxPrestige - 2);
+  const chosen = shuffle(state, pool).slice(0, count);
+  const offers = chosen.map((c) => ({ collegeId: c.id, scholarship: stars >= 2 || chance(state, 0.3) }));
+  const map = new Map(p.offers.map((o) => [o.collegeId, o]));
+  for (const o of offers) map.set(o.collegeId, o);
+  p.offers = [...map.values()];
+  return p.offers;
+}
+
+function commitToCollege(state, collegeId, scholarship) {
+  const p = state.player;
+  const c = getCollege(collegeId);
+  p.scholarship = {
+    collegeId,
+    nilPerWeek: scholarship ? 120 * c.prestige + Math.round(p.stats.reputation * 4) : 0,
+    scholarship,
+  };
+  p.team = teamFromCollege(c);
+  p.offers = [];
+  addHistory(state, `Engagement avec ${c.name} (${c.conf}) — ${scholarship ? 'bourse complète' : 'walk-on sans bourse'}.`);
+  applyEffects(state, { rel: { coach: 10, parents: 5 }, morale: 8, stats: { reputation: 2 } });
+}
+
+function avgRating(player) {
+  return player.career.perfGames ? player.career.perfSum / player.career.perfGames : 50;
+}
+
+function draftScore(state) {
+  const p = state.player;
+  const c = p.career;
+  const production = Math.min(20, c.yards / 400 + c.tds * 0.8 + c.ints * 2 + c.sacks * 1.5 + c.tackles * 0.15)
+    + Math.min(10, avgRating(p) / 10);
+  const combine = p.flags.combineScore ?? 8;
+  return overall(p) * 0.85 + production * 0.4 + combine * 0.5 + (p.potential - 50) * 0.1 + rand(state, -5, 5);
+}
+
+function runDraft(state) {
+  const p = state.player;
+  const score = draftScore(state);
+  const thresholds = [[80, 1], [74, 2], [68, 3], [62, 4], [56, 5], [50, 6], [44, 7]];
+  let round = null;
+  for (const [min, r] of thresholds) { if (score >= min) { round = r; break; } }
+  if (!round) {
+    p.career.draft = { round: null, score: Math.round(score) };
+    addHistory(state, `Non drafté (score ${Math.round(score)}).`);
+    return p.career.draft;
+  }
+  const expectedPrestige = clamp(Math.round(score / 19), 1, 5);
+  const team = pickWeighted(state, NFL_TEAMS, (t) => 1 + Math.max(0, 3 - Math.abs(t.prestige - expectedPrestige)));
+  const pickNumber = round === 1 ? randInt(state, 1, 32) : randInt(state, 1, 24) + (round - 1) * 32;
+  const salaryByRound = { 1: randInt(state, 4, 11) * 1000000, 2: 2000000, 3: 1300000, 4: 1000000, 5: 850000, 6: 780000, 7: 720000 };
+  const salary = Math.round(salaryByRound[round] * (1 - (pickNumber % 32) * 0.008));
+  p.career.draft = { round, pick: pickNumber, teamId: team.id, score: Math.round(score), salary };
+  signNflContract(state, team, salary, 4, true);
+  addHistory(state, `Draft ${state.time.year} : choisi au tour ${round}, pick n°${pickNumber} par ${teamFullName(team)} !`);
+  applyEffects(state, { morale: 15, stats: { reputation: 8 }, rel: { parents: 10 } });
+  return p.career.draft;
+}
+
+function signNflContract(state, team, salary, years, rookie = false) {
+  const p = state.player;
+  const signingBonus = Math.round(salary * (rookie ? 0.4 : 0.25));
+  p.contract = { teamId: team.id, salary, yearsLeft: years, signingBonus, rookie };
+  p.team = teamFromNfl(team);
+  p.finances.cash += signingBonus;
+  addHistory(state, `Contrat avec ${teamFullName(team)} : ${salary.toLocaleString('fr-FR')} $/an sur ${years} ans (prime à la signature ${signingBonus.toLocaleString('fr-FR')} $).`);
+}
+
+function signUndrafted(state) {
+  const p = state.player;
+  const team = pickWeighted(state, NFL_TEAMS, (t) => 6 - t.prestige);
+  signNflContract(state, team, 750000, 2, true);
+  p.career.draft = { ...(p.career.draft || {}), undraftedSigned: team.id };
+  applyEffects(state, { morale: -5, stats: { reputation: 1 } });
+  addHistory(state, `Signé comme agent libre non drafté avec ${teamFullName(team)}.`);
+}
+
+function extensionOffer(state) {
+  const p = state.player;
+  const ov = overall(p);
+  const base = 900000 * ((ov / 70) ** 3) * (1 + p.stats.reputation / 200) * (p.stats.charisma / 100 + 0.6);
+  const salary = Math.round(clamp(base, 800000, 45000000) / 50000) * 50000;
+  const years = ov >= 85 ? randInt(state, 4, 5) : randInt(state, 2, 4);
+  return { salary, years, teamId: p.team?.id };
+}
+
+function marketOffer(state) {
+  const p = state.player;
+  const ov = overall(p);
+  const expectedPrestige = clamp(Math.round(ov / 20), 1, 5);
+  const team = pickWeighted(state, NFL_TEAMS.filter((t) => t.id !== p.team?.id), (t) => 1 + Math.max(0, 3 - Math.abs(t.prestige - expectedPrestige)));
+  const offer = extensionOffer(state);
+  return { ...offer, teamId: team.id, salary: Math.round(offer.salary * rand(state, 0.85, 1.1)) };
+}
+
+function honorsCheck(state) {
+  const p = state.player;
+  const ov = overall(p);
+  if (ov >= 77 && p.stats.reputation >= 50 && chance(state, 0.5)) {
+    p.career.probowls += 1;
+    addHistory(state, `Sélection au Pro Bowl ${state.time.year} !`);
+    applyEffects(state, { stats: { reputation: 4 }, morale: 8, cash: 50000 });
+  }
+  if (ov >= 84 && p.stats.reputation >= 65 && chance(state, 0.35)) {
+    p.career.allpros += 1;
+    addHistory(state, `Élu All-Pro ${state.time.year} !`);
+    applyEffects(state, { stats: { reputation: 5 }, morale: 10 });
+  }
+  const teamPrestige = p.team?.prestige ?? 2;
+  const titleChance = p.stage === 'nfl'
+    ? 0.008 + teamPrestige * 0.008 + Math.max(0, ov - 70) * 0.004
+    : 0.01 + teamPrestige * 0.01 + Math.max(0, ov - 65) * 0.003;
+  if ((p.stage === 'nfl' || p.stage === 'college') && chance(state, titleChance)) {
+    p.career.championships += 1;
+    addHistory(state, p.stage === 'nfl' ? '🏆 Vainqueur du Super Bowl !' : '🏆 Vainqueur du bowl universitaire !');
+    applyEffects(state, { stats: { reputation: 6 }, morale: 15, cash: p.stage === 'nfl' ? 150000 : 10000 });
+  }
+}
+
+function applyRetirement(state, reason) {
+  const p = state.player;
+  const years = p.career.seasonsPro;
+  p.stage = 'retired';
+  p.team = null;
+  p.contract = null;
+  p.scholarship = null;
+  p.sponsors = p.sponsors.slice(0, 1);
+  p.retirement = {
+    age: age(state),
+    reason,
+    pensionPerYear: years >= 3 ? Math.min(years, 10) * 10000 : 0,
+    hofVoteYear: state.time.year + 5,
+    hallOfFame: null,
+    path: null,
+  };
+  addHistory(state, `Retraite sportive à ${age(state)} ans (${reason}).${years >= 3 ? ` Pension : ${p.retirement.pensionPerYear.toLocaleString('fr-FR')} $/an.` : ''}`);
+}
+
+function computeHOF(state) {
+  const p = state.player;
+  const c = p.career;
+  const score = c.probowls * 8 + c.allpros * 12 + c.championships * 8 + Math.min(15, c.seasonsPro)
+    + Math.min(15, c.yards / 2000) + Math.min(8, c.tds / 15)
+    + Math.min(8, c.tackles / 250 + c.sacks / 15 + c.ints * 0.5) + avgRating(p) * 0.08 + p.stats.reputation * 0.1;
+  const inducted = score >= 50;
+  if (p.retirement) p.retirement.hallOfFame = inducted;
+  addHistory(state, inducted ? '🏛️ Élu au Pro Football Hall of Fame !' : `Hall of Fame : non élu (score ${Math.round(score)}).`);
+  return { inducted, score: Math.round(score) };
+}
+
+function computeLegacy(state) {
+  const p = state.player;
+  const c = p.career;
+  const money = p.finances.cash + p.finances.investments - p.finances.debt;
+  const hof = p.retirement?.hallOfFame ? 20 : 0;
+  const score = Math.round(
+    c.probowls * 6 + c.allpros * 9 + c.championships * 6 + hof
+    + Math.min(12, c.seasonsPro * 0.8) + Math.min(8, c.yards / 3000) + Math.min(6, c.tds / 20)
+    + Math.min(8, c.tackles / 250 + c.sacks / 15 + c.ints * 0.5) + Math.min(8, Math.max(0, (avgRating(p) - 55) * 0.25))
+    + p.stats.reputation * 0.08 + (p.stats.charisma - 50) * 0.04
+    + clamp(money / 8000000, -8, 8) + (p.flags.bankruptcy ? -12 : 0)
+    + (p.relations.partner >= 60 ? 4 : 0) + (p.relations.parents >= 60 ? 3 : 0)
+  );
+  let grade, title;
+  if (score >= 80) { grade = 'S'; title = 'Légende immortelle'; }
+  else if (score >= 60) { grade = 'A'; title = 'Star accomplie'; }
+  else if (score >= 40) { grade = 'B'; title = 'Professionnel respecté'; }
+  else if (score >= 24) { grade = 'C'; title = 'Carrière honnête'; }
+  else if (score >= 10) { grade = 'D'; title = 'Rêve inachevé'; }
+  else { grade = 'E'; title = 'Histoire discrète'; }
+  const points = Math.max(5, Math.round(score / 2));
+  p.legacy = { score, grade, title, points, money: Math.round(money) };
+  state.phase = 'end';
+  addHistory(state, `Héritage : ${title} (note ${score}, rang ${grade}).`);
+  return p.legacy;
+}
+
+const salaryPerWeek = (state) => (state.player.contract && state.player.contract.yearsLeft > 0
+  ? state.player.contract.salary / WEEKS_PER_YEAR : 0);
+
+// ==== js/core/match.js ====
+
+
+
+
+
+
+
+const OFF_SKILL = ['QB', 'RB', 'WR', 'TE'];
+const DEF_POSITIONS = ['DL', 'LB', 'CB', 'S'];
+const KEY_MOMENTS = [3, 6, 9];
+const TOTAL_MOMENTS = 12;
+
+function teamRating(state) {
+  const p = state.player;
+  const ov = overall(p);
+  const prestige = p.team?.prestige ?? 2;
+  let base = 30;
+  if (p.stage === 'junior' || p.stage === 'middle') base = 28 + (ov - 20) * 0.25;
+  else if (p.stage === 'high') base = 32 + (p.flags.stars || 2) * 3 + (ov - 40) * 0.3;
+  else if (p.stage === 'college') base = 38 + prestige * 4 + (ov - 50) * 0.3;
+  else if (p.stage === 'nfl') base = 52 + prestige * 2 + (ov - 60) * 0.35;
+  return base + p.relations.coach / 25 + (p.morale - 50) / 40;
+}
+
+function generateOpponent(state) {
+  const p = state.player;
+  if (p.stage === 'nfl') {
+    const t = pick(state, NFL_TEAMS.filter((x) => x.id !== p.team?.id));
+    return { name: teamFullName(t), rating: 52 + t.prestige * 3 + rand(state, -8, 8), colors: t.colors };
+  }
+  if (p.stage === 'college') {
+    const c = pick(state, COLLEGES);
+    return { name: c.short, rating: 38 + c.prestige * 5 + rand(state, -6, 6), colors: c.colors };
+  }
+  const city = getCity(p.birthCityId);
+  const rivals = ['North', 'East', 'West', 'Central', 'Riverside', 'Oakdale', 'Jefferson', 'Lincoln'];
+  const base = p.stage === 'high' ? 32 : 26;
+  return {
+    name: `${pick(state, rivals)} High (${city.city})`,
+    rating: base + rand(state, 0, p.stage === 'high' ? 26 : 20),
+    colors: ['#555555', '#999999'],
+  };
+}
+
+function startMatch(state) {
+  const p = state.player;
+  const opp = generateOpponent(state);
+  state.match = {
+    opp,
+    teamRating: teamRating(state),
+    oppRating: opp.rating,
+    teamName: p.team?.name ?? 'Équipe locale',
+    scoreUs: 0,
+    scoreThem: 0,
+    moment: 0,
+    totalMoments: TOTAL_MOMENTS,
+    possession: chance(state, 0.5) ? 'us' : 'them',
+    log: [`🏈 ${p.team?.name ?? 'Ton équipe'} vs ${opp.name} — coup d'envoi !`],
+    awaitChoice: null,
+    lastChoiceMoment: 0,
+    done: false,
+    edgeMod: 0,
+    turnoverMod: 0,
+    stats: { yards: 0, tds: 0, tackles: 0, sacks: 0, ints: 0, fg: 0 },
+  };
+  state.phase = 'match';
+  simulateUntilChoice(state);
+}
+
+const log = (m, text) => { m.log.push(text); if (m.log.length > 60) m.log.shift(); };
+
+function playerShare(state) {
+  const p = state.player;
+  const ov = overall(p);
+  return clamp(ov / Math.max(40, state.match.teamRating) * 0.35, 0.08, 0.55);
+}
+
+function simulateMoment(state) {
+  const m = state.match;
+  const p = state.player;
+  m.moment += 1;
+  const offense = m.possession;
+  const offRating = (offense === 'us' ? m.teamRating : m.oppRating) + (offense === 'us' ? m.edgeMod : -m.edgeMod);
+  const defRating = offense === 'us' ? m.oppRating : m.teamRating;
+  const edge = offRating - defRating + rand(state, -8, 8);
+  const tdProb = clamp(0.2 + edge * 0.004, 0.06, 0.5);
+  const fgProb = clamp(0.12 + edge * 0.002, 0.04, 0.22);
+  const turnoverProb = clamp(0.09 - edge * 0.002 + m.turnoverMod, 0.03, 0.2);
+  const share = playerShare(state);
+  const pos = p.position;
+  const offName = offense === 'us' ? m.teamName : m.opp.name;
+
+  if (chance(state, tdProb)) {
+    const points = chance(state, 0.95) ? 7 : 6;
+    if (offense === 'us') m.scoreUs += points; else m.scoreThem += points;
+    const yards = randInt(state, 15, 55);
+    let who = '';
+    if (offense === 'us' && OFF_SKILL.includes(pos) && chance(state, share * 1.6)) {
+      m.stats.yards += yards; m.stats.tds += 1;
+      who = ` — ${fullName(p)} ${pos === 'QB' ? 'trouve une passe de' : 'marche sur'} ${yards} yards, TOUCHDOWN !`;
+    }
+    log(m, `🎯 Touchdown ${offName} (${yards} yards)${who} [${m.scoreUs}-${m.scoreThem}]`);
+    m.possession = offense === 'us' ? 'them' : 'us';
+    return;
+  }
+  if (chance(state, fgProb)) {
+    if (offense === 'us') {
+      m.scoreUs += 3;
+      if (pos === 'K') m.stats.fg += 1;
+    } else m.scoreThem += 3;
+    log(m, `🥅 Field goal ${offName} [${m.scoreUs}-${m.scoreThem}]`);
+    m.possession = offense === 'us' ? 'them' : 'us';
+    return;
+  }
+  if (chance(state, turnoverProb)) {
+    const isInt = chance(state, 0.55);
+    log(m, isInt ? `⚠️ Interception de ${offense === 'us' ? m.opp.name : m.teamName} !` : `⚠️ Fumble récupéré par ${offense === 'us' ? m.opp.name : m.teamName} !`);
+    if (offense === 'them' && DEF_POSITIONS.includes(pos)) {
+      if (isInt && (pos === 'CB' || pos === 'S') && chance(state, 0.35)) { m.stats.ints += 1; log(m, `   → Interception de ${fullName(p)} !`); }
+      else if (chance(state, 0.3)) m.stats.tackles += 1;
+    }
+    m.possession = offense === 'us' ? 'them' : 'us';
+    return;
+  }
+  const yards = randInt(state, 2, 18);
+  if (offense === 'us' && OFF_SKILL.includes(pos) && chance(state, share)) {
+    m.stats.yards += Math.round(yards * (pos === 'QB' ? 1.4 : 1));
+  }
+  if (offense === 'them' && DEF_POSITIONS.includes(pos) && chance(state, 0.3)) {
+    m.stats.tackles += 1;
+    if ((pos === 'DL' || pos === 'LB') && chance(state, 0.06)) { m.stats.sacks += 1; log(m, `💥 Sack de ${fullName(p)} !`); }
+  }
+  if (chance(state, 0.5)) log(m, `${offName} gagne ${yards} yards.`);
+  if (chance(state, 0.7)) m.possession = offense === 'us' ? 'them' : 'us';
+}
+
+function buildChoice(state) {
+  const m = state.match;
+  const p = state.player;
+  const diff = m.scoreUs - m.scoreThem;
+  if (m.moment >= m.totalMoments - 1 && Math.abs(diff) <= 8) {
+    const options = [
+      { id: 'hurry', label: 'No-huddle : accélérer', hint: 'Plus de yards, plus de risque de turnover' },
+      { id: 'safe', label: 'Jeu prudent', hint: 'Gérer le match sans risque inutile' },
+    ];
+    if (diff > 0) options.push({ id: 'kneel', label: 'Genou au sol', hint: 'Geler l’horloge et préserver la victoire' });
+    return { type: 'final', title: 'Dernière possession décisive', text: `Score serré (${m.scoreUs}-${m.scoreThem}). Ton appel change le match.`, options };
+  }
+  if (m.possession === 'us') {
+    if (m.moment === 6 && chance(state, 0.4)) {
+      return {
+        type: 'fourth', title: '4e down !', text: 'Le coach te regard dans les yeux : que fait-on ?',
+        options: [
+          { id: 'go', label: 'Tenter le 4e down', hint: 'QI Foot et sang-froid' },
+          { id: 'fg', label: 'Tenter le field goal', hint: '3 points presque assurés' },
+          { id: 'punt', label: 'Punter', hint: 'Rendre la balle proprement' },
+        ],
+      };
+    }
+    return {
+      type: 'offense', title: 'À toi de jouer (attaque)', text: 'Choisis l’appel de jeu : tes stats décident de la réussite.',
+      options: [
+        { id: 'run', label: 'Course intérieure', hint: 'Force · fiable' },
+        { id: 'short', label: 'Passe courte', hint: 'QI Foot · sûre' },
+        { id: 'deep', label: 'Passe profonde', hint: 'Vitesse · gros gain ou interception' },
+        { id: 'playaction', label: 'Play-action', hint: 'Sang-froid · déséQUILIBRE la défense' },
+      ],
+    };
+  }
+  return {
+    type: 'defense', title: 'À toi de jouer (défense)', text: 'L’adversaire prépare son action. Ton ajustement :',
+    options: [
+      { id: 'blitz', label: 'Blitz', hint: 'Force · sack ou gros gain adverse' },
+      { id: 'coverage', label: 'Couverture serrée', hint: 'Agilité · interception possible' },
+      { id: 'runstop', label: 'Stopper la course', hint: 'Endurance · plaquages' },
+    ],
+  };
+}
+
+function simulateUntilChoice(state) {
+  const m = state.match;
+  let guard = 0;
+  while (m && !m.done && !m.awaitChoice && guard++ < 50) {
+    const isKey = KEY_MOMENTS.includes(m.moment + 1) || (m.moment + 1 >= m.totalMoments - 1 && Math.abs(m.scoreUs - m.scoreThem) <= 8);
+    if (isKey && m.moment + 1 <= m.totalMoments && m.lastChoiceMoment !== m.moment + 1) {
+      m.lastChoiceMoment = m.moment + 1;
+      m.awaitChoice = buildChoice(state);
+      return;
+    }
+    if (m.moment >= m.totalMoments) { finishMatch(state); return; }
+    simulateMoment(state);
+  }
+  if (m && m.moment >= m.totalMoments && !m.done) finishMatch(state);
+}
+
+const getMatchChoice = (state) => (state.match && !state.match.done ? state.match.awaitChoice : null);
+
+function successProbability(state, skill, offense) {
+  const m = state.match;
+  const p = state.player;
+  const edge = offense ? (m.teamRating - m.oppRating) : (m.oppRating - m.teamRating);
+  return clamp(
+    0.5 + (effectiveStat(p, skill) - 50) * 0.007 + edge * 0.004 + (p.stats.footballIQ - 50) * 0.002,
+    0.15, 0.9
+  );
+}
+
+function resolveMatchChoice(state, optionId) {
+  const m = state.match;
+  const p = state.player;
+  const choice = m.awaitChoice;
+  if (!choice) return;
+  m.awaitChoice = null;
+  const name = fullName(p);
+  const pos = p.position;
+
+  if (choice.type === 'final') {
+    if (optionId === 'kneel') {
+      log(m, `😤 ${name} prend un genou. L’horloge s écoule, la victoire est préservée !`);
+      m.moment = m.totalMoments;
+      finishMatch(state);
+      return;
+    }
+    if (optionId === 'hurry') { m.edgeMod += 8; m.turnoverMod += 0.05; log(m, '⚡ No-huddle : le tempo s accélère !'); }
+    else { m.edgeMod += 2; log(m, '🧱 Jeu prudent, on garde le contrôle.'); }
+    simulateUntilChoice(state);
+    return;
+  }
+
+  if (choice.type === 'fourth') {
+    if (optionId === 'punt') {
+      log(m, '🦵 Punt : on rend la balle.');
+      m.possession = 'them';
+    } else if (optionId === 'fg') {
+      if (chance(state, clamp(0.75 + p.stats.composure * 0.002, 0.5, 0.95))) {
+        m.scoreUs += 3;
+        if (pos === 'K') m.stats.fg += 1;
+        log(m, `🥅 Field goal réussi ! [${m.scoreUs}-${m.scoreThem}]`);
+      } else log(m, '❌ Field goal manqué !');
+      m.possession = 'them';
+    } else {
+      const prob = successProbability(state, 'footballIQ', true);
+      if (chance(state, prob)) {
+        const yards = randInt(state, 4, 14);
+        log(m, `✅ 4e down converti ! ${yards} yards gagnés.`);
+        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
+      } else {
+        log(m, '❌ 4e down échoué, turnover on downs !');
+        m.possession = 'them';
+      }
+    }
+    simulateUntilChoice(state);
+    return;
+  }
+
+  const offense = choice.type === 'offense';
+  const skillMap = offense
+    ? { run: 'strength', short: 'footballIQ', deep: pos === 'QB' ? 'composure' : 'speed', playaction: 'composure' }
+    : { blitz: 'strength', coverage: 'agility', runstop: 'endurance' };
+  const skill = skillMap[optionId] || 'footballIQ';
+  const prob = successProbability(state, skill, offense);
+  const success = chance(state, prob);
+  const share = playerShare(state);
+
+  if (offense) {
+    if (optionId === 'run') {
+      if (success) {
+        const yards = randInt(state, 8, 26);
+        log(m, `✅ Course réussie : ${yards} yards${OFF_SKILL.includes(pos) ? ` pour ${name}` : ''}.`);
+        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
+        if (chance(state, 0.22)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) { m.stats.tds += 1; } log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+      } else log(m, '❌ Course stoppée pour un petit gain.');
+    } else if (optionId === 'short') {
+      if (success) {
+        const yards = randInt(state, 6, 19);
+        log(m, `✅ Passe courte complétée, ${yards} yards.`);
+        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
+        if (chance(state, 0.12)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+      } else log(m, '❌ Passe incomplète.');
+    } else if (optionId === 'deep') {
+      if (success) {
+        const yards = randInt(state, 25, 55);
+        log(m, `🚀 Bombe réussie : ${yards} yards !`);
+        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
+        if (chance(state, 0.45)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+      } else if (chance(state, 0.35)) {
+        log(m, '🚨 INTERCEPTION sur la passe profonde !');
+        m.possession = 'them';
+      } else log(m, '❌ Passe profonde incomplète.');
+    } else {
+      if (success) {
+        const yards = randInt(state, 15, 40);
+        log(m, `🎭 Play-action payante : ${yards} yards.`);
+        if (OFF_SKILL.includes(pos)) m.stats.yards += yards;
+        if (chance(state, 0.3)) { m.scoreUs += 7; if (OFF_SKILL.includes(pos)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
+      } else if (chance(state, 0.25)) {
+        log(m, '💥 Sack sur la play-action !');
+        m.possession = chance(state, 0.3) ? 'them' : 'us';
+      } else log(m, '❌ Play-action sans suite.');
+    }
+  } else {
+    if (optionId === 'blitz') {
+      if (success) {
+        log(m, `💥 Blitz payant : sack dans le backfield${DEF_POSITIONS.includes(pos) ? ` de ${name}` : ''} !`);
+        if ((pos === 'DL' || pos === 'LB')) m.stats.sacks += 1;
+        if (chance(state, 0.15)) { log(m, '   → Fumble récupéré !'); m.possession = 'us'; }
+      } else {
+        const yards = randInt(state, 15, 35);
+        log(m, `❌ Blitz anticipé, gros gain adverse de ${yards} yards.`);
+        if (chance(state, 0.25)) { m.scoreThem += 7; log(m, `🎯 Touchdown adverse [${m.scoreUs}-${m.scoreThem}]`); }
+      }
+    } else if (optionId === 'coverage') {
+      if (success) {
+        if (chance(state, 0.3)) {
+          log(m, `🙌 Interception${(pos === 'CB' || pos === 'S') ? ` de ${name}` : ''} !`);
+          if (pos === 'CB' || pos === 'S') m.stats.ints += 1;
+          m.possession = 'us';
+        } else log(m, '✅ Couverture parfaite, passe incomplète.');
+      } else log(m, '❌ Réception adverse sur ta couverture.');
+    } else {
+      if (success) {
+        log(m, `🛡️ Course stoppée${DEF_POSITIONS.includes(pos) ? `, plaquage de ${name}` : ''} pour perte de yards.`);
+        if (DEF_POSITIONS.includes(pos)) m.stats.tackles += 1;
+      } else log(m, '❌ Grosse course adverse entre les tackles.');
+    }
+  }
+  simulateUntilChoice(state);
+}
+
+function finishMatch(state) {
+  const m = state.match;
+  const p = state.player;
+  if (!m || m.done) return;
+  m.done = true;
+  const win = m.scoreUs > m.scoreThem;
+  const tie = m.scoreUs === m.scoreThem;
+  const s = m.stats;
+  const rating = clamp(Math.round(50 + s.yards / 12 + s.tds * 8 + s.tackles * 2 + s.sacks * 6 + s.ints * 10 + s.fg * 3 + (win ? 6 : tie ? 0 : -6)), 0, 100);
+
+  p.career.games += 1;
+  if (win) p.career.wins += 1;
+  p.career.yards += s.yards;
+  p.career.tds += s.tds;
+  p.career.tackles += s.tackles;
+  p.career.sacks += s.sacks;
+  p.career.ints += s.ints;
+  p.career.fg = (p.career.fg || 0) + s.fg;
+  p.career.lastRating = rating;
+  p.career.perfSum = (p.career.perfSum || 0) + rating;
+  p.career.perfGames = (p.career.perfGames || 0) + 1;
+  p.flags.lastRating = rating;
+
+  applyEffects(state, {
+    morale: win ? 6 : tie ? 0 : -5,
+    stats: { reputation: clamp(Math.round(rating / 30), 0, 3) + (win ? 1 : 0) },
+    rel: { coach: win ? 3 : -2, friends: 1 },
+  });
+
+  const stageRisk = p.stage === 'nfl' ? 0.05 : p.stage === 'college' ? 0.035 : 0.02;
+  const risk = stageRisk + physicalModifiers(p).injuryRisk + (100 - p.health) * 0.0008;
+  let injuryText = '';
+  if (chance(state, risk)) {
+    const injuries = [
+      { label: 'Entorse de cheville', weeks: randInt(state, 2, 5) },
+      { label: 'Déchirure musculaire', weeks: randInt(state, 3, 8) },
+      { label: 'Commotion cérébrale', weeks: randInt(state, 3, 6) },
+      { label: 'Épaule blessée', weeks: randInt(state, 4, 10) },
+      { label: 'Genou touché', weeks: randInt(state, 8, 20) },
+    ];
+    const inj = pick(state, injuries);
+    applyEffects(state, { injury: inj, morale: -8 });
+    injuryText = `\n🤕 Blessure : ${inj.label} (${inj.weeks} semaines d’arrêt).`;
+    addHistory(state, `Blessure contre ${m.opp.name} : ${inj.label} (${inj.weeks} semaines).`);
+  }
+
+  const resultTxt = win ? 'Victoire' : tie ? 'Match nul' : 'Défaite';
+  const summary = [
+    `${resultTxt} ${m.scoreUs}-${m.scoreThem} contre ${m.opp.name}.`,
+    `Tes stats : ${s.yards} yards, ${s.tds} TD, ${s.tackles} plaquages, ${s.sacks} sacks, ${s.ints} interceptions.`,
+    `Note de performance : ${rating}/100.`,
+  ].join('\n') + injuryText;
+
+  addHistory(state, `${resultTxt} ${m.scoreUs}-${m.scoreThem} vs ${m.opp.name} (note ${rating}).`);
+  state.match = null;
+  state.pendingResult = { text: summary, summary: [], next: 'endWeek', title: 'Fin du match' };
+  state.phase = 'result';
+}
+
+function simulateMatchAuto(state) {
+  let guard = 0;
+  while (state.phase === 'match' && state.match && guard++ < 200) {
+    const choice = getMatchChoice(state);
+    if (choice) {
+      const opt = pick(state, choice.options);
+      resolveMatchChoice(state, opt.id);
+    } else if (state.match && !state.match.done) {
+      simulateUntilChoice(state);
+    } else break;
+  }
+}
+
+// ==== js/data/events.js ====
+
+
+
+
+
+
+
+
+
+
+const SPEAKERS = {
+  coach: (s) => ({ name: s.player.npcs.coachName, role: 'Coach' }),
+  parents: () => ({ name: 'Tes parents', role: 'Famille' }),
+  agent: (s) => ({ name: s.player.npcs.agentName, role: 'Agent' }),
+  partner: (s) => ({ name: s.player.npcs.partnerName || 'Ta partenaire', role: 'Relation' }),
+  rival: (s) => ({ name: s.player.npcs.rivalName, role: 'Rival' }),
+  media: () => ({ name: 'Les médias', role: 'Presse' }),
+  doctor: () => ({ name: 'Dr. Patel', role: 'Médecin du staff' }),
+  sponsor: () => ({ name: 'Une marque', role: 'Sponsor' }),
+  self: (s) => ({ name: s.player.firstName, role: 'Toi' }),
+  narrator: () => ({ name: '', role: '' }),
+};
+
+const STATIC = [];
+const STATIC_MAP = {};
+const def = (o) => { STATIC.push(o); STATIC_MAP[o.id] = o; return o; };
+
+def({ id: 'child_sport', stages: ['childhood'], speaker: 'parents', title: 'Premiers pas sportifs',
+  text: 'À 5 ans, tes parents hésitent : quel sport te faire découvrir ?',
+  options: [
+    { label: 'Football américain (flag)', hint: 'Potentiel +, moral +', effects: { potential: 4, morale: 5, flag: 'footballEarly' }, text: 'Dès le premier match de flag football, tu es accro. Tes parents sourient : ils ont créé un monstre.' },
+    { label: 'Football (soccer)', hint: 'Agilité +, endurance +', effects: { stats: { agility: 2, endurance: 2 } }, text: 'Tu develops des appuis felins. Peut-être utile, un jour, sur un terrain de foot US.' },
+    { label: 'Rien, reste à la maison', hint: 'Moral +, QI Foot + (jeux vidéo)', effects: { morale: 6, stats: { footballIQ: 1 }, weight: 0.4 }, text: 'Manette en main, tu regardes des matchs à la TV. Tu comprends déjà les couvertures défensives.' },
+  ] });
+
+def({ id: 'child_family', stages: ['childhood'], speaker: 'parents', title: 'Situation familiale',
+  text: 'La vie à la maison n’est pas toujours simple. Comment grandis-tu ?',
+  options: [
+    { label: 'Famille soudée et présente', hint: 'Relations parents +, moral +', effects: { rel: { parents: 15 }, morale: 8, flag: 'familySupport' }, text: 'Tes parents assistent à chacun de tes matchs, même sous la pluie.' },
+    { label: 'Famille stricte', hint: 'Sang-froid +, QI Foot +', effects: { stats: { composure: 2, footballIQ: 2 }, rel: { parents: -5 } }, text: 'Des règles strictes, des devoirs d’abord. Tu deviens discipliné.' },
+    { label: 'Famille qui galère financièrement', hint: 'Argent +, mental +', effects: { cash: -50, stats: { composure: 3 }, flag: 'toughStart' }, text: 'Tu apprends tôt la valeur d’un dollar et la faim de réussir.' },
+  ] });
+
+def({ id: 'child_neighborhood', stages: ['childhood'], speaker: 'narrator', title: 'Le quartier',
+  text: (s) => `Tu grandis à ${getCity(s.player.birthCityId).city}. Ton quartier te façonne.`,
+  options: [
+    { label: 'Jouer dehors avec les grands', hint: 'Force +, sang-froid +', effects: { stats: { strength: 2, composure: 2 } }, text: 'Les aînés te recrutent dans leurs équipes. Tu ne recules devant personne.' },
+    { label: 'Clubs et activités encadrées', hint: 'Charisme +, agilité +', effects: { stats: { charisma: 2, agility: 2 } }, text: 'Encadré par des éducateurs, tu apprends le jeu collectif.' },
+    { label: 'Plutôt solitaire', hint: 'QI Foot +, moral -', effects: { stats: { footballIQ: 2 }, morale: -3 }, text: 'Tu observes plus que tu ne joues. Ton cerveau travaille.' },
+  ] });
+
+def({ id: 'child_rolemodel', stages: ['childhood'], speaker: 'narrator', title: 'Une idole locale',
+  text: 'Un joueur du lycée de ta ville fait la une du journal local. Tu décides de…',
+  options: [
+    { label: 'Le suivre partout', hint: 'Potentiel +, moral +', effects: { potential: 3, morale: 5, flag: 'roleModel' }, text: 'Tu retiens chacun de ses mouvements. Un rêve est né.' },
+    { label: 'Le défier un jour', hint: 'Force +, rivalité', effects: { stats: { strength: 2 }, rel: { rival: -10 } }, text: 'Tu te jures de le battre un jour. La rivalité est lancée.' },
+  ] });
+
+def({ id: 'child_food', stages: ['childhood'], speaker: 'parents', title: 'Habitudes alimentaires',
+  text: 'À table, tes habitudes se forment. Elles te suivront longtemps.',
+  options: [
+    { label: 'Bien manger, comme papa', hint: 'Santé +', effects: { health: 5, flag: 'goodDiet' }, text: 'Légumes, protéines, eau. Ton corps te remerciera.' },
+    { label: 'Fast-food et sodas', hint: 'Moral +, poids +, métabolisme lent', effects: { morale: 4, weight: 0.6, flag: 'junkfoodKid' }, text: 'Burger-frites tous les vendredis. Delicious… et collant.' },
+  ] });
+
+def({ id: 'child_school', stages: ['childhood'], speaker: 'narrator', title: 'L’école primaire',
+  text: 'Premiers bulletins scolaires. Tu es plutôt…',
+  options: [
+    { label: 'Bon élève', hint: 'QI Foot +, flag études', effects: { stats: { footballIQ: 2 }, flag: 'goodStudent' }, text: 'Tes notes sont bonnes. Plus tard, cela ouvrira des portes.' },
+    { label: 'Clown de la classe', hint: 'Charisme +', effects: { stats: { charisma: 3 } }, text: 'Tout le monde te connaît. Le charisme, ça se cultive tôt.' },
+  ] });
+
+def({ id: 'junior_first_contact', stages: ['junior'], speaker: 'coach', title: 'Premier vrai contact',
+  text: 'En Pop Warner, on introduit les plaquages. Ton coach te demande si tu es prêt.',
+  options: [
+    { label: 'Oui, je fonce', hint: 'Force +, risque de petite blessure', outcomes: [
+      { p: 3, good: true, text: 'Tu plaqué tout ce qui bouge. Les coaches remarquent ton courage.', effects: { stats: { strength: 2, composure: 1 }, rel: { coach: 8 } } },
+      { p: 1, text: 'Tu te fais mal en plaquant trop fort. Quelque temps de repos.', effects: { injury: { label: 'Bobos de débutant', weeks: 2 }, health: -5 } },
+    ] },
+    { label: 'J’apprends d’abord la technique', hint: 'QI Foot +, agilité +', effects: { stats: { footballIQ: 2, agility: 1 }, rel: { coach: 4 } }, text: 'Épaules basses, tête relevée. Les fondamentaux rentrent.' },
+  ] });
+
+def({ id: 'junior_growth', stages: ['junior'], speaker: 'parents', title: 'Poussée de croissance',
+  text: 'Tes pantalons raccourcissent à vue d’œil. Ton corps change vite.',
+  options: [
+    { label: 'Manger beaucoup pour accompagner', hint: 'Poids +, force +', effects: { weight: 1.5, stats: { strength: 2 }, health: 2 }, text: 'Tu manges comme un ogre. Ta force suit ta croissance.' },
+    { label: 'Garder une alimentation équilibrée', hint: 'Agilité +, santé +', effects: { stats: { agility: 2 }, health: 4 }, text: 'Tu restes souple et rapide malgré les centimètres.' },
+  ] });
+
+def({ id: 'junior_teammate', stages: ['junior'], speaker: 'self', title: 'Un coéquipier en difficulté',
+  text: 'Un coéquipier se fait moquer au vestiaire. Tu…',
+  options: [
+    { label: 'Le défends', hint: 'Relations +, charisme +', effects: { rel: { friends: 10 }, stats: { charisma: 2 } }, text: 'Il te sera reconnaissant toute sa vie. Le vestiaire respecte.' },
+    { label: 'Rire avec les autres', hint: 'Moral + court terme, relations -', effects: { morale: 3, rel: { friends: -10 } }, text: 'Sur le moment c’est drôle. Puis tu croises son regard.' },
+  ] });
+
+def({ id: 'junior_grades', stages: ['junior'], speaker: 'parents', title: 'Bulletins et entraînements',
+  text: 'Tes notes baissent. Tes parents menacent de te retirer du football.',
+  options: [
+    { label: 'Assurer à l’école', hint: 'QI Foot +, relations +', effects: { stats: { footballIQ: 2 }, rel: { parents: 8 }, flag: 'goodStudent' }, text: 'Tu redresses la barre. Football ET études, c’est possible.' },
+    { label: 'Négliger l’école', hint: 'Entraînement +, relations -', effects: { stats: { strength: 1, speed: 1 }, rel: { parents: -12 }, morale: -3 }, text: 'Tu choisies le terrain. Tes parents sont déçus.' },
+  ] });
+
+def({ id: 'junior_video_game', stages: ['junior'], speaker: 'narrator', title: 'Soirée jeu vidéo',
+  text: 'Ton jeu de football préféré sort. Ta soirée est jouée d’avance.',
+  options: [
+    { label: 'Jouer toute la nuit', hint: 'Moral +, QI Foot +, poids +', effects: { morale: 5, stats: { footballIQ: 1 }, weight: 0.3, health: -2 }, text: 'Tu connais maintenant toutes les formations par cœur. Tes yeux piquent.' },
+    { label: 'Jouer une heure puis dormir', hint: 'Santé +', effects: { health: 4, morale: 2 }, text: 'Raisonnable. Demain, tu seras frais pour l’entraînement.' },
+  ] });
+
+def({ id: 'junior_parent_pressure', stages: ['junior'], speaker: 'parents', title: 'Pression parentale',
+  text: 'Ton père rêve de te voir en NFL. Il en parle… beaucoup.',
+  options: [
+    { label: 'Utiliser ça comme motivation', hint: 'Potentiel +, moral -', effects: { potential: 3, morale: -4, rel: { parents: 5 } }, text: 'La pression forge les diamants. Toi, tu forkies.' },
+    { label: 'Lui fixer des limites', hint: 'Sang-froid +, relations -', effects: { stats: { composure: 2 }, rel: { parents: -8 }, morale: 4 }, text: 'Tu lui dis calmement que c’est TA carrière. Il reflechit.' },
+  ] });
+
+def({ id: 'middle_puberty', stages: ['middle'], speaker: 'doctor', title: 'Puberté et morphologie',
+  text: 'Ton corps se transforme. Le médecin scolaire fait un point avec toi.',
+  options: [
+    { label: 'Prendre du muscle proprement', hint: 'Force +, poids +', effects: { stats: { strength: 3 }, weight: 2, health: 2 }, text: 'Un programme adapté. Tu gagnes en puissance sans te blesser.' },
+    { label: 'Rester fin et rapide', hint: 'Vitesse +, agilité +', effects: { stats: { speed: 2, agility: 2 }, weight: -0.5 }, text: 'Tu privilégies la vitesse. Les défenseurs te détestent déjà.' },
+    { label: 'Ne rien changer', hint: 'Moral +', effects: { morale: 4, weight: 0.8 }, text: 'Tu continues ta vie. Ton poids derive un peu, tranquillement.' },
+  ] });
+
+def({ id: 'middle_rival', stages: ['middle'], speaker: 'rival', title: 'Naissance d’une rivalité',
+  text: (s) => `${s.player.npcs.rivalName} te nargue après un match. Il dit que tu ne percepteras jamais.`,
+  options: [
+    { label: 'Répondre sur le terrain', hint: 'Force +, rivalité -', effects: { stats: { strength: 2, composure: 1 }, rel: { rival: -15 }, morale: 4 }, text: 'Tu lui plantes un plaquage mémorable. Il se taira… ou reviendra plus fort.' },
+    { label: 'Sourire et serrer sa main', hint: 'Sang-froid +, charisme +', effects: { stats: { composure: 2, charisma: 2 }, rel: { rival: 5 } }, text: 'Ta classe le désarçonne. Peut-être qu’un respect naît.' },
+  ] });
+
+def({ id: 'middle_weights', stages: ['middle'], speaker: 'coach', title: 'La salle de musculation',
+  text: 'Le coach propose un programme de musculation avancé pour ton âge.',
+  options: [
+    { label: 'Suivre le programme à fond', hint: 'Force ++, risque de blessure', outcomes: [
+      { p: 2, good: true, text: 'Ta force explose. Les coaches adverses notent ton nom.', effects: { stats: { strength: 4 }, weight: 1.5 } },
+      { p: 1, text: 'Trop lourd, trop tôt. Ton dos te fait souffrir.', effects: { injury: { label: 'Dos douloureux', weeks: 4 }, health: -8, stats: { strength: 2 } } },
+    ] },
+    { label: 'Privilégier le poids du corps', hint: 'Agilité +, endurance +', effects: { stats: { agility: 2, endurance: 2 } }, text: 'Pompes, tractions, gainage. Un physique de gymnaste.' },
+  ] });
+
+def({ id: 'middle_crush', stages: ['middle'], speaker: 'narrator', title: 'Première amour',
+  text: 'Quelqu’un te plaît au collège. Tu…',
+  options: [
+    { label: 'L’inviter au prochain match', hint: 'Charisme +, moral +', outcomes: [
+      { p: 2, good: true, text: 'Elle dit oui ! Tu marches sur un nuage pendant une semaine.', effects: { morale: 10, stats: { charisma: 2 }, rel: { partner: 15 } } },
+      { p: 1, text: 'Elle refuse poliment. Toi, tu apprends la résilience.', effects: { morale: -6, stats: { composure: 2 } } },
+    ] },
+    { label: 'Rester concentré sur le foot', hint: 'QI Foot +', effects: { stats: { footballIQ: 2 }, morale: -2 }, text: 'Pas de distraction. Tes playbooks sont impeccables.' },
+  ] });
+
+def({ id: 'middle_scout_camp', stages: ['middle'], speaker: 'coach', title: 'Camp de détection',
+  text: 'Un camp de détection régional arrive en ville. Participation payante.',
+  options: [
+    { label: 'Y participer (50 $)', hint: 'Réputation +, potentiel +', cond: (s) => s.player.finances.cash >= 50, effects: { cash: -50, stats: { reputation: 3 }, potential: 2 }, text: 'Des recruteurs te repère. Ton nom circule déjà.' },
+    { label: 'Passer ton tour', hint: 'Argent économisé', effects: { cash: 10, morale: -2 }, text: 'Tu regardes les autres partir. Peut-être une prochaine fois.' },
+  ] });
+
+def({ id: 'middle_junkfood', stages: ['middle'], speaker: 'self', title: 'Fringale de minuit',
+  text: 'Minuit. Le frigo contient des restes de pizza. Demain, match important.',
+  options: [
+    { label: 'Céder à la pizza', hint: 'Moral +, poids +', effects: { morale: 5, weight: 0.7, health: -2 }, text: 'Délicieux. Ta balance, beaucoup moins.' },
+    { label: 'Prendre un encas sain', hint: 'Santé +, endurance +', effects: { health: 3, stats: { endurance: 1 } }, text: 'Fruits et protéines. Ton corps te remercie en silence.' },
+  ] });
+
+def({ id: 'hs_coach_motivation', stages: ['high'], speaker: 'coach', title: 'Le discours du coach',
+  text: (s) => `${s.player.npcs.coachName} te prend à part : « Tu as du talent, mais le talent ne suffit pas. »`,
+  options: [
+    { label: 'Travailler plus dur que tout le monde', hint: 'Force +, endurance +, santé -', effects: { stats: { strength: 2, endurance: 2 }, health: -4, rel: { coach: 8 } }, text: 'Premier arrivè, dernier parti. Le coach te remarque.' },
+    { label: 'Travailler intelligemment', hint: 'QI Foot +, sang-froid +', effects: { stats: { footballIQ: 2, composure: 2 }, rel: { coach: 5 } }, text: 'Tu étudies les tendencies adverses. Les victoires suivent.' },
+  ] });
+
+def({ id: 'hs_party', stages: ['high'], speaker: 'narrator', title: 'Grosse soirée',
+  text: 'Une fête géante ce samedi. Match crucial le lundi.',
+  options: [
+    { label: 'Y aller et s’amuser', hint: 'Moral ++, risque', outcomes: [
+      { p: 2, good: true, text: 'Soirée légendaire, et tu assures quand même lundi. Mythe.', effects: { morale: 12, stats: { charisma: 2 } } },
+      { p: 1, text: 'Gueule de bois monumental. Le coach te laisse sur le banc.', effects: { morale: -6, health: -8, rel: { coach: -10 }, flag: 'partyBoy' } },
+    ] },
+    { label: 'Rester à la maison', hint: 'Santé +, endurance +', effects: { health: 5, stats: { endurance: 1 }, morale: -2 }, text: 'Tes coéquipiers racontent la soirée. Toi, tu gagnes ton match.' },
+  ] });
+
+def({ id: 'hs_grades', stages: ['high'], speaker: 'parents', title: 'Éligibilité académique',
+  text: 'Tes notes menacent ton éligibilité sportive. Il faut réagir.',
+  options: [
+    { label: 'Suivre des cours de soutien', hint: 'QI Foot +, argent -', effects: { cash: -100, stats: { footballIQ: 2 }, flag: 'goodStudent', rel: { parents: 6 } }, text: 'Tu retrouves ton éligibilité et de meilleures notes.' },
+    { label: 'Tricher sur un devoir', hint: 'Risqué', outcomes: [
+      { p: 1, good: true, text: 'Ça passe. Mais tu ne dors pas bien.', effects: { morale: -4, flag: 'cheater' } },
+      { p: 2, text: 'Pris la main dans le sac. Suspension et réputation en berne.', effects: { stats: { reputation: -8 }, rel: { coach: -15, parents: -15 }, morale: -10, flag: 'cheater' } },
+    ] },
+  ] });
+
+def({ id: 'hs_rival_game', stages: ['high'], speaker: 'rival', title: 'Le match de la rivalité',
+  text: (s) => `Cette semaine, c’est contre ${s.player.npcs.rivalName} et son équipe. Tout le lycée sera là.`,
+  options: [
+    { label: 'Lui promettre une leçon', hint: 'Force +, concentration', effects: { stats: { strength: 2, composure: 1 }, rel: { rival: -5 }, morale: 5 }, text: 'Le match sera électrique. Tu affûtes tes armes.' },
+    { label: 'Rester focus sur le jeu collectif', hint: 'QI Foot +, relations +', effects: { stats: { footballIQ: 2 }, rel: { friends: 5, coach: 4 } }, text: 'Tu recentres le vestiaire. L’équipe te suit.' },
+  ] });
+
+def({ id: 'hs_girlfriend', stages: ['high'], speaker: 'partner', title: 'Une relation sérieusement',
+  text: (s) => { if (!s.player.npcs.partnerName) s.player.npcs.partnerName = `${pick(s, NPC_FIRST)} ${pick(s, NPC_LAST)}`; return `${s.player.npcs.partnerName} veut que tu assayes à ses parents ce week-end.`; },
+  options: [
+    { label: 'Y aller et faire bonne impression', hint: 'Relation +, charisme +', effects: { rel: { partner: 12 }, stats: { charisma: 2 }, morale: 5 }, text: 'Ses parents t’apprécient. Ta relation se solidifie.' },
+    { label: 'Préférer un stage de détection', hint: 'Réputation +, relation -', effects: { stats: { reputation: 3 }, rel: { partner: -12 }, potential: 1 }, text: 'Tu choisis le foot. Elle comprend, mais ça pince.' },
+  ] });
+
+def({ id: 'hs_injury_big', stages: ['high'], speaker: 'doctor', title: 'Blessure pendant un match',
+  text: 'Un plaquage malheureux. Le verdict tombe : tu es sur la touche.',
+  options: [
+    { label: 'Suivre la rééducation à la lettre', hint: 'Retour plus fort', effects: { injury: { label: 'Blessure au genou', weeks: 6 }, health: -5, stats: { composure: 2 }, flag: 'rehabDone' }, text: 'Des mois de rééducation. Tu reviendras plus intelligent.' },
+    { label: 'Brûler les étapes pour revenir vite', hint: 'Risque de rechute', outcomes: [
+      { p: 1, good: true, text: 'Tu reviens plus tôt que prévu. Le staff est impressionné.', effects: { injury: { label: 'Blessure au genou', weeks: 3 }, stats: { strength: 1 } } },
+      { p: 2, text: 'Rechute immédiate. La blessure s’aggrave.', effects: { injury: { label: 'Genou gravement touché', weeks: 14 }, health: -15, morale: -10 } },
+    ] },
+  ] });
+
+def({ id: 'hs_social_media', stages: ['high'], speaker: 'media', title: 'Les réseaux sociaux',
+  text: 'Une vidéo de toi fait le buzz. Les commentaires affluent.',
+  options: [
+    { label: 'Surfer sur la vague', hint: 'Réputation ++, risque', outcomes: [
+      { p: 2, good: true, text: 'Des milliers d’abonnés. Des recruteurs partagent ta vidéo.', effects: { stats: { reputation: 6, charisma: 2 }, morale: 6 } },
+      { p: 1, text: 'Un commentaire vieux de toi refait surface. Bad buzz.', effects: { stats: { reputation: -6 }, morale: -8 } },
+    ] },
+    { label: 'Rester discret', hint: 'Sang-froid +', effects: { stats: { composure: 2 }, morale: 2 }, text: 'Tu laisses ton jeu parler sur le terrain.' },
+  ] });
+
+def({ id: 'hs_tattoo_first', stages: ['high'], speaker: 'parents', title: 'Envie de tatouage',
+  text: 'Ton coéquipier vient de se faire tatouer. Toi aussi, tu y penses.',
+  options: [
+    { label: 'Petit tatouage discret (150 $)', hint: 'Charisme +, parents -', cond: (s) => s.player.finances.cash >= 150 && s.player.age >= 16, run: (s) => {
+      s.player.appearance.tattoo = { motif: pick(s, TATTOOS.filter((t) => t.id !== 'aucun')).id, zone: 'bras-droit' };
+      return { text: 'Un petit motif sur le bras. Tes parents font la tête, tes coéquipiers valider.', effects: { cash: -150, stats: { charisma: 2 }, rel: { parents: -6 } } };
+    } },
+    { label: 'Attendre d’être majeur', hint: 'Sagesse +', effects: { stats: { composure: 1 }, rel: { parents: 5 } }, text: 'Tu patientes. Tes parents te remercient en silence.' },
+  ] });
+
+def({ id: 'hs_job', stages: ['high'], speaker: 'parents', title: 'Un job à mi-temps',
+  text: 'La famille a besoin d’argent. Un job au supermarché s’offre à toi.',
+  options: [
+    { label: 'Travailler le week-end', hint: 'Argent +, fatigue -', effects: { cash: 250, health: -4, morale: -3, stats: { endurance: 1 } }, text: 'Des billets qui arrivent, et des jambes lourdes le lundi.' },
+    { label: 'Refuser pour préserver ta carrière', hint: 'Entraînement +, parents -', effects: { stats: { speed: 1 }, rel: { parents: -8 }, potential: 1 }, text: 'Tu choisis le terrain. Ta famille tirole la gueule.' },
+  ] });
+
+def({ id: 'hs_playing_time', stages: ['high'], speaker: 'coach', title: 'Temps de jeu',
+  text: 'Le coach hésite entre toi et un autre joueur pour le poste de titulaire.',
+  options: [
+    { label: 'Prouver ta valeur à l’entraînement', hint: 'Stats +, coach +', outcomes: [
+      { p: 2, good: true, text: 'Tu arrachés ta place de titulaire.', effects: { rel: { coach: 10 }, stats: { reputation: 3 }, morale: 6 } },
+      { p: 1, text: 'L’autre garde sa place. Tu dois patienter.', effects: { rel: { coach: -4 }, morale: -5 } },
+    ] },
+    { label: 'Faire pression médiatique', hint: 'Réputation +, coach -', effects: { stats: { reputation: 2 }, rel: { coach: -12 }, morale: -2 }, text: 'Ton nom dans les journaux. Le coach déteste ça.' },
+  ] });
+
+def({ id: 'college_hazing', stages: ['college'], speaker: 'narrator', title: 'Bizutage de freshman',
+  text: 'Les seniors te réservent un bizutage « traditionnel » au vestiaire.',
+  options: [
+    { label: 'Participer au spectacle', hint: 'Moral +, relations +', effects: { morale: 8, rel: { friends: 10 }, stats: { charisma: 2 } }, text: 'Déguisé en mascotte adverse, tu gagnes le respect du vestiaire.' },
+    { label: 'Refuser poliment', hint: 'Sang-froid +', effects: { stats: { composure: 2 }, rel: { friends: -5 } }, text: 'Tu poses tes limites dès le début. Certains respectent.' },
+  ] });
+
+def({ id: 'college_classes', stages: ['college'], speaker: 'narrator', title: 'Chargé de cours',
+  text: 'Entre les entraînements et les matchs, les cours s’accumulent.',
+  options: [
+    { label: 'Assurer academiquement', hint: 'QI Foot +, flag études', effects: { stats: { footballIQ: 2 }, flag: 'goodStudent', morale: 3 }, text: 'Tu prépares ta reconversion dès maintenant. Intelligent.' },
+    { label: 'Sécher quelques cours', hint: 'Repos +, risque académique', outcomes: [
+      { p: 2, good: true, text: 'Personne ne remarque. Tu récupères du temps de sommeil.', effects: { health: 5, morale: 4 } },
+      { p: 1, text: 'Convoqué par le coordinateur académique. Avertissement.', effects: { morale: -5, rel: { coach: -6 }, flag: 'academicWarning' } },
+    ] },
+  ] });
+
+def({ id: 'college_depth_chart', stages: ['college'], speaker: 'coach', title: 'Le depth chart',
+  text: 'La feuille de profondeur sort : tu es derrière un upperclassman.',
+  options: [
+    { label: 'Le défier à chaque entraînement', hint: 'Stats +, risque de tension', effects: { stats: { strength: 2, agility: 1 }, rel: { coach: 5, friends: -3 }, morale: 3 }, text: 'Vous vous poussez mutuellement vers le haut.' },
+    { label: 'Apprendre de lui', hint: 'QI Foot +, sang-froid +', effects: { stats: { footballIQ: 3, composure: 1 }, rel: { friends: 5 } }, text: 'Un mentor inattendu. Ton jeu mûrit.' },
+  ] });
+
+def({ id: 'college_nil', stages: ['college'], speaker: 'sponsor', title: 'Opportunité NIL',
+  text: 'Une marque locale te propose de payer de ton image (NIL).',
+  options: [
+    { label: 'Signer le contrat', hint: 'Argent +, temps -', effects: { cash: 1500, sponsor: { name: 'Marque locale', perWeek: 120, weeksLeft: 24 }, health: -2, stats: { reputation: 2 } }, text: 'Te voilà sponsorisé. Les séances photo s’enchaînent.' },
+    { label: 'Négocier plus cher', hint: 'Charisme requis', outcomes: [
+      { p: 2, good: true, text: 'Ils acceptent le double ! Ton agent improvisé est fier.', effects: { cash: 3000, stats: { charisma: 2, reputation: 3 } } },
+      { p: 1, text: 'Ils se retirent. Tu n’as rien.', effects: { morale: -4 } },
+    ], skill: 'charisma' },
+    { label: 'Refuser, rester focus', hint: 'QI Foot +', effects: { stats: { footballIQ: 1 }, morale: 2 }, text: 'Pas de distraction. Le jeu d’abord.' },
+  ] });
+
+def({ id: 'college_scandal', stages: ['college'], speaker: 'media', title: 'Scandale au campus',
+  text: 'Une photo compromettante de toi circule sur le campus.',
+  options: [
+    { label: 'Assumer et présenter des excuses', hint: 'Sang-froid +, réputation -', effects: { stats: { reputation: -4, composure: 3 }, morale: -4, rel: { coach: -4 } }, text: 'Des excuses sincères. Le vestiaire tourne la page.' },
+    { label: 'Nier en bloc', hint: 'Risqué', outcomes: [
+      { p: 1, good: true, text: 'L’histoire s’éteint d’elle-même.', effects: { stats: { composure: 1 } } },
+      { p: 2, text: 'La vérité éclate. Suspension et réputation détruite.', effects: { stats: { reputation: -12 }, rel: { coach: -15 }, morale: -12, flag: 'scandal' } },
+    ] },
+  ] });
+
+def({ id: 'college_agent', stages: ['college'], speaker: 'agent', title: 'Un agent s’intéresse à toi',
+  text: (s) => `${s.player.npcs.agentName} te contacte : « Je vois un futur professionnel en toi. »`,
+  options: [
+    { label: 'Signer avec lui', hint: 'Relation agent +, contrats futurs +', effects: { rel: { agent: 25 }, flag: 'hasAgent', stats: { reputation: 2 } }, text: 'Un allié pour négocier tes futurs contrats.' },
+    { label: 'Rester indépendant', hint: 'Indépendance +', effects: { stats: { composure: 2 }, rel: { agent: -10 } }, text: 'Tu gardes le contrôle. À tes risques et périls.' },
+  ] });
+
+def({ id: 'college_partner', stages: ['college'], speaker: 'partner', title: 'La relation se complique',
+  text: (s) => `${s.player.npcs.partnerName || 'Ta partenaire'} te demande si le football passera toujours avant elle.`,
+  options: [
+    { label: 'Lui prouver qu’elle compte', hint: 'Relation ++, temps -', effects: { rel: { partner: 15 }, morale: 6, health: -2 }, text: 'Tu bloques du temps pour elle. Elle le rend bien.' },
+    { label: 'Prioriser la saison', hint: 'Foot +, relation -', effects: { stats: { footballIQ: 1 }, rel: { partner: -15 }, morale: -4 }, text: 'Ta carrière d’abord. Elle le saura le jour du draft.' },
+  ] });
+
+def({ id: 'college_weight_coach', stages: ['college'], speaker: 'coach', title: 'Le coach de conditionnement',
+  text: (s) => `« ${s.player.firstName}, ton poids n’est pas adapté à ton poste. On doit travailler. » (IMC ${bmi(s.player).toFixed(1)})`,
+  options: [
+    { label: 'Suivre son programme nutrition', hint: 'Poids vers l’idéal, santé +', run: (s) => {
+      const [min, max] = idealBMIRange(s.player);
+      const target = (min + max) / 2;
+      const h = s.player.heightCm / 100;
+      const targetWeight = target * h * h;
+      const delta = Math.round((targetWeight - s.player.weightKg) * 10) / 10;
+      return { text: `Objectif : ${targetWeight.toFixed(1)} kg. Tu t’y tiens sur plusieurs semaines.`, effects: { weight: clamp(delta, -4, 4), health: 5, stats: { endurance: 1 } } };
+    } },
+    { label: 'Faire à ta façon', hint: 'Moral +, poids inchangé', effects: { morale: 4, rel: { coach: -6 } }, text: 'Tu gardes tes habitudes. Le coach note dans son carnet.' },
+  ] });
+
+def({ id: 'college_rivalry', stages: ['college'], speaker: 'narrator', title: 'La grande rivalité universitaire',
+  text: 'Le match de l’année approche : le stade sera noir de monde.',
+  options: [
+    { label: 'En faire un évènement personnel', hint: 'Réputation +, pression', effects: { stats: { reputation: 3 }, morale: 5, rel: { coach: 3 } }, text: 'Tu promises un grand match. Tout le campus en parle.' },
+    { label: 'Rester dans ta bulle', hint: 'Sang-froid +, QI Foot +', effects: { stats: { composure: 2, footballIQ: 1 } }, text: 'Casque sur les oreilles, playbook en main. Rien ne te distrait.' },
+  ] });
+
+def({ id: 'nfl_rookie_week', stages: ['nfl'], speaker: 'narrator', title: 'Semaine de rookie',
+  text: 'Les veterans te réservent un accueil « spécial » : porter leurs affaires et chanter au vestiaire.',
+  options: [
+    { label: 'Jouer le jeu avec humour', hint: 'Relations +, charisme +', effects: { rel: { friends: 12, coach: 4 }, stats: { charisma: 3 }, morale: 6 }, text: 'Ta prestation de chanteur devient légendaire au vestiaire.' },
+    { label: 'Poser tes limites', hint: 'Sang-froid +', effects: { stats: { composure: 3 }, rel: { friends: -6 } }, text: 'Tu te fais respecter dès le jour un.' },
+  ] });
+
+def({ id: 'nfl_media_day', stages: ['nfl'], speaker: 'media', title: 'Media Day',
+  text: 'Des dizaines de micros te tendus. Une question piège arrive.',
+  options: [
+    { label: 'Répondre avec humour', hint: 'Charisme +, réputation +', outcomes: [
+      { p: 2, good: true, text: 'Ta vanne fait le tour du pays. Les fans t’adorent.', effects: { stats: { charisma: 3, reputation: 4 }, morale: 5 } },
+      { p: 1, text: 'Ta blague tombe à plat. Silence gêné.', effects: { morale: -4, stats: { reputation: -2 } } },
+    ], skill: 'charisma' },
+    { label: 'Rester factuel et prudent', hint: 'Sang-froid +', effects: { stats: { composure: 2 }, morale: 1 }, text: 'Pas de vague. Les journalistes respectent ta sobriété.' },
+  ] });
+
+def({ id: 'nfl_mentor', stages: ['nfl'], speaker: 'coach', title: 'Un veteran prend ta main',
+  text: 'Un veteran de 12 saisons te propose de te mentorer.',
+  options: [
+    { label: 'Accepter son aide', hint: 'QI Foot ++, sang-froid +', effects: { stats: { footballIQ: 4, composure: 2 }, rel: { coach: 6 }, potential: 2 }, text: 'Ses secrets de vestiaire valent de l’or. Ta carrière décolle.' },
+    { label: 'Décliner, tu as ta méthode', hint: 'Indépendance', effects: { stats: { composure: 1 }, morale: 2 }, text: 'Tu traces ta route. Peut-être avec plus de détours.' },
+  ] });
+
+def({ id: 'nfl_sponsor', stages: ['nfl'], speaker: 'sponsor', title: 'Gros contrat de sponsoring',
+  text: 'Une grande marque de sport te propose un contrat juteux.',
+  options: [
+    { label: 'Signer (image et autres)','hint': 'Argent ++, réputation +', cond: (s) => s.player.stats.reputation >= 40, effects: { cash: 100000, sponsor: { name: 'Grande marque de sport', perWeek: 4000, weeksLeft: 36 }, stats: { reputation: 3 }, health: -2 }, text: 'Te voilà figure de campagne nationale. Ton compte en banque sourit.' },
+    { label: 'Exiger un contrat à ta valeur', hint: 'Charisme requis', outcomes: [
+      { p: 2, good: true, text: 'Ils cèdent : contrat doublé et créatif libre.', effects: { cash: 250000, sponsor: { name: 'Grande marque (contrat star)', perWeek: 8000, weeksLeft: 36 }, stats: { reputation: 5, charisma: 2 } } },
+      { p: 1, text: 'Ils passent à un autre joueur. Tu rests sans contrat.', effects: { morale: -5, stats: { reputation: -2 } } },
+    ], skill: 'charisma' },
+    { label: 'Refuser pour rester tranquille', hint: 'Moral +', effects: { morale: 5, health: 2 }, text: 'Moins d’argent, plus de paix. Un choix.' },
+  ] });
+
+def({ id: 'nfl_scandal', stages: ['nfl'], speaker: 'media', title: 'La presse te piste',
+  text: 'Un journal people affirme t’avoir vu dans une situation compromettante.',
+  options: [
+    { label: 'Communiqué d’excuses immédiat', hint: 'Réputation -, sang-froid +', effects: { stats: { reputation: -5, composure: 3 }, morale: -5, cash: -20000 }, text: 'Crise gérée, facture de communication salée.' },
+    { label: 'Contre-attaquer en justice', hint: 'Argent --, risqué', outcomes: [
+      { p: 1, good: true, text: 'Le journal se rétracte. Victoire et réputation restaurée.', effects: { cash: -50000, stats: { reputation: 4, composure: 2 } } },
+      { p: 2, text: 'Procès perdu et images supplémentaires. Désastre.', effects: { cash: -150000, stats: { reputation: -12 }, morale: -12, flag: 'scandal' } },
+    ] },
+  ] });
+
+def({ id: 'nfl_weight', stages: ['nfl'], speaker: 'doctor', title: 'Bilan médical de mi-saison',
+  text: (s) => `IMC ${bmi(s.player).toFixed(1)}, poids ${s.player.weightKg} kg. Le staff médical te fait un rapport détaillé.`,
+  options: [
+    { label: 'Suivre le plan du staff', hint: 'Poids ajusté, santé +', run: (s) => {
+      const [min, max] = idealBMIRange(s.player);
+      const targetWeight = ((min + max) / 2) * ((s.player.heightCm / 100) ** 2);
+      const delta = Math.round((targetWeight - s.player.weightKg) * 10) / 10;
+      return { text: `Direction ${targetWeight.toFixed(1)} kg. Diététicien et coach s’en occupent.`, effects: { weight: clamp(delta, -5, 5), health: 8, stats: { endurance: 2 } } };
+    } },
+    { label: 'Ignorer le rapport', hint: 'Risque santé et blessures', effects: { health: -6, morale: 3, rel: { coach: -5 } }, text: 'Tu fais le sourd. Ton corps gardera une trace de ce choix.' },
+  ] });
+
+def({ id: 'nfl_family', stages: ['nfl'], speaker: 'parents', title: 'Retour au pays',
+  text: 'Tes parents veulent te voir jouer « pour de vrai » dans ton stade d’enfance.',
+  options: [
+    { label: 'Organiser un match caritatif au pays', hint: 'Argent -, réputation +, famille +', effects: { cash: -30000, stats: { reputation: 5 }, rel: { parents: 15, friends: 8 }, morale: 10 }, text: 'Le stade de ton enfance est plein. Cercle bouclé, larmes incluses.' },
+    { label: 'Rester concentré sur la saison', hint: 'Foot +, famille -', effects: { stats: { footballIQ: 1 }, rel: { parents: -10 }, morale: -3 }, text: 'Ta famille comprend, mais ton père garde le silence.' },
+  ] });
+
+def({ id: 'nfl_marriage', stages: ['nfl'], speaker: 'partner', title: 'Une grande décision',
+  text: (s) => `${s.player.npcs.partnerName || 'Ta partenaire'} évoque l’idée de se marier et de fonder une famille.`,
+  options: [
+    { label: 'Se marier et fonder une famille', hint: 'Relation ++, dépenses +', cond: (s) => s.player.relations.partner >= 40, run: (s) => {
+      s.player.flags.married = true;
+      return { text: 'Un mariage somptueux, une famille qui grandit. Ta vie change de dimension.', effects: { cash: -80000, morale: 15, rel: { partner: 25, parents: 10 }, lifestyle: 'luxueuse' } };
+    } },
+    { label: 'Repousser la décision', hint: 'Carrière d’abord', effects: { rel: { partner: -20 }, morale: -6, stats: { footballIQ: 1 } }, text: 'Pas maintenant. La question restera suspendue.' },
+  ] });
+
+def({ id: 'nfl_charity', stages: ['nfl'], speaker: 'self', title: 'Fondation caritative',
+  text: 'Créer ta propre fondation pour aider les jeunes de ta ville natale ?',
+  options: [
+    { label: 'Oui, avec 50 000 $ de départ', hint: 'Réputation ++, moral +', cond: (s) => s.player.finances.cash >= 50000, effects: { cash: -50000, stats: { reputation: 8, charisma: 2 }, morale: 10, flag: 'foundation' }, text: 'Des gamins de ton quartier ont maintenant une équipe et un rêve.' },
+    { label: 'Pas pour l’instant', hint: 'Argent conservé', effects: { morale: -2 }, text: 'Peut-être plus tard, quand ta carrière sera terminée.' },
+  ] });
+
+def({ id: 'nfl_holdout', stages: ['nfl'], speaker: 'agent', title: 'Négociation de contrat',
+  text: (s) => `${s.player.npcs.agentName} te propose de faire pression pour un meilleur contrat.`,
+  options: [
+    { label: 'Suivre ton agent (menace de hold-out)', hint: 'Contrat +, risque', outcomes: [
+      { p: 2, good: true, text: 'La franchise cède. Nouveau contrat plus gras.', effects: { cash: 200000, stats: { reputation: 3 }, rel: { agent: 10, coach: -8 } } },
+      { p: 1, text: 'La franchise ne plie pas. Amende et mauvais sang.', effects: { cash: -100000, rel: { coach: -15, agent: -5 }, stats: { reputation: -4 } } },
+    ] },
+    { label: 'Rester loyal à l’équipe', hint: 'Coach +, moral +', effects: { rel: { coach: 12, agent: -5 }, morale: 5, stats: { composure: 2 } }, text: 'Le vestiaire respecte ta loyauté.' },
+  ] });
+
+def({ id: 'retire_body', stages: ['retired', 'reconversion'], speaker: 'doctor', title: 'Le corps d’après-carrière',
+  text: 'Finis les entraînements quotidiens. Ton corps change, ton poids aussi.',
+  options: [
+    { label: 'Garder un programme de sport', hint: 'Poids stable, santé +', effects: { health: 8, weight: -1, flag: 'trainingRetired', morale: 4 }, text: 'Trois séances par semaine. Tu restes en forme pour tes vieux jours.' },
+    { label: 'Profiter de la vie sans compter', hint: 'Moral +, poids ++', effects: { morale: 8, weight: 2.5, health: -5 }, text: 'Burgers et canapé. Le fame « dad body » s’installe.' },
+  ] });
+
+def({ id: 'retire_family', stages: ['retired', 'reconversion'], speaker: 'partner', title: 'Du temps pour la famille',
+  text: 'Tu as enfin du temps. Ta famille aimerait en profiter.',
+  options: [
+    { label: 'Grandes vacances en famille', hint: 'Argent -, moral ++', effects: { cash: -20000, morale: 12, rel: { partner: 12, parents: 8, friends: 5 } }, text: 'Des souvenirs plein la tête. Ça n’a pas de prix. Presque.' },
+    { label: 'Investir dans ton avenir', hint: 'Argent +', effects: { cash: 5000, morale: -3, rel: { partner: -6 } }, text: 'Tu travailles ton dossier pendant que les autres partent.' },
+  ] });
+
+def({ id: 'retire_health_scare', stages: ['retired', 'reconversion'], speaker: 'doctor', title: 'Alerte santé',
+  text: 'Les années de contacts laissent des traces. Un examen révèle un point fragile.',
+  options: [
+    { label: 'Suivre le traitement complet', hint: 'Argent -, santé ++', effects: { cash: -30000, health: 15, morale: -4 }, text: 'Des mois de soins. Tu ressors plus fort et plus sage.' },
+    { label: 'Négliger les symptômes', hint: 'Risqué', outcomes: [
+      { p: 1, good: true, text: 'Rien de grave, finalement. Quelle chance.', effects: { health: -5 } },
+      { p: 2, text: 'Ça s’aggrave. Hospitalisation et long arrêt.', effects: { health: -25, cash: -60000, morale: -15, flag: 'healthIssues' } },
+    ] },
+  ] });
+
+def({ id: 'retire_book', stages: ['retired', 'reconversion'], speaker: 'agent', title: 'Un livre sur ta vie',
+  text: 'Un éditeur te propose d’écrire ton autobiographie.',
+  options: [
+    { label: 'Écrire sans filtre', hint: 'Argent +, réputation risque', outcomes: [
+      { p: 2, good: true, text: 'Best-seller. Tout le monde parle de ton franc-parler.', effects: { cash: 120000, stats: { reputation: 5, charisma: 2 } } },
+      { p: 1, text: 'Des anciens coéquipiers se sentent trahis. Procès et bad buzz.', effects: { cash: 20000, stats: { reputation: -8 }, rel: { friends: -15 }, morale: -8 } },
+    ] },
+    { label: 'Refuser, garder tes secrets', hint: 'Paix +', effects: { morale: 5, rel: { friends: 5 } }, text: 'Certaines histoires restent au vestiaire.' },
+  ] });
+
+def({ id: 'retire_look', stages: ['retired', 'reconversion'], speaker: 'self', title: 'Nouveau chapitre, nouveau look',
+  text: 'Et si tu changeais de style pour ta nouvelle vie ?',
+  options: [
+    { label: 'Refonte complète (500 $)', hint: 'Charisme +, nouveau style', cond: (s) => s.player.finances.cash >= 500, run: (s) => {
+      s.player.appearance.outfit = 'classique';
+      s.player.appearance.hairStyle = pick(s, ['court', 'buzz', 'long']);
+      return { text: 'Nouvelle coupe, nouvelles tenues. Tu te sens renaître.', effects: { cash: -500, stats: { charisma: 3 }, morale: 6 } };
+    } },
+    { label: 'Garder ton style de joueur', hint: 'Authenticité +', effects: { morale: 4, stats: { composure: 1 } }, text: 'Le survêtement reste ton uniforme. Assumés.' },
+  ] });
+
+def({ id: 'reconversion_year', stages: ['retired', 'reconversion'], offseason: true, once: false, speaker: 'narrator', title: 'Une année de reconversion',
+  text: (s) => `Ta nouvelle vie de ${s.player.retirement?.path || 'retraité'} continue. Que fais-tu cette année ?`,
+  options: [
+    { label: 'Investir dans un projet', hint: 'Risqué, gros gain possible', outcomes: [
+      { p: 1, good: true, text: 'Ton investissement porte ses fruits !', effects: { cash: 80000, morale: 8 } },
+      { p: 2, text: 'Le projet coule. Pertes sèches.', effects: { cash: -40000, morale: -8 } },
+    ] },
+    { label: 'Profiter tranquillement', hint: 'Moral +, santé +', effects: { morale: 6, health: 4, weight: 0.6 }, text: 'Golf, famille, siestes. La dolce vita.' },
+    { label: 'Travailler dur sur ta reconversion', hint: 'Argent +, fatigue', effects: { cash: 25000, health: -3, morale: -2, stats: { charisma: 1 } }, text: 'Tu bâtis patiemment ta deuxième carrière.' },
+  ] });
+
+const DYNAMIC = {
+  position_choice: (s) => {
+    const p = s.player;
+    const eligible = shuffle(s, eligiblePositions(p.heightCm)).slice(0, 5);
+    return {
+      id: 'position_choice', offseason: true, speaker: 'coach', title: 'Choix de ton poste au lycée',
+      text: `Ta taille (${p.heightCm} cm) et ton physique orientent les coaches. Quel poste veux-tu tenter ?`,
+      options: eligible.map((pos) => ({
+        label: `${pos.name} (${pos.id})`,
+        hint: `${pos.desc} Poids idéal : IMC ${pos.idealBMI[0]}-${pos.idealBMI[1]}.`,
+        run: (st) => {
+          st.player.position = pos.id;
+          st.player.flags.positionChosen = true;
+          return { text: `Annoncé comme ${pos.name}. Le coach ajuste ton programme en conséquence.`, effects: { morale: 5, rel: { coach: 5 } } };
+        },
+      })),
+    };
+  },
+
+  college_choice: (s) => {
+    const p = s.player;
+    const offers = p.offers.slice(0, 5);
+    return {
+      id: 'college_choice', offseason: true, speaker: 'coach', title: 'Ton choix d’université',
+      text: `Tes ${computeStars(s)} étoiles ont attiré ${offers.length} offre(s). Où iras-tu écrire la suite ?`,
+      options: [
+        ...offers.map((o) => {
+          const c = getCollege(o.collegeId);
+          return {
+            label: `${c.short} (${c.conf})`,
+            hint: `${c.name} — ${c.city}, ${c.state} · Prestige ${c.prestige}/5 · ${o.scholarship ? 'Bourse complète + NIL' : 'Walk-on sans bourse'}`,
+            run: (st) => { commitToCollege(st, o.collegeId, o.scholarship); return { text: `Tu t’engages avec ${c.short}. ${o.scholarship ? 'Bourse et NIL à la clé.' : 'Tu devras prouver ta valeur sans filet.'}` }; },
+          };
+        }),
+        { label: 'Décliner toutes les offres', hint: 'Tenter ta chance en walk-on ou arrêter', run: (st) => {
+          st.player.offers = [];
+          st.player.flags.forceWalkon = true;
+          return { text: 'Tu declines. Un pari risqué : walk-on ou fin du rêve.', effects: { morale: -5 } };
+        } },
+      ],
+    };
+  },
+
+  walkon_choice: (s) => ({
+    id: 'walkon_choice', offseason: true, speaker: 'parents', title: 'Aucune bourse… et maintenant ?',
+    text: 'Pas d’offre de bourse. Tu peux tenter un walk-on dans une petite université, ou raccrocher.',
+    options: [
+      { label: 'Tenter un walk-on', hint: 'Dépend de ta note globale', run: (st) => {
+        const ov = overall(st.player);
+        if (chance(st, clamp(0.15 + ov / 140, 0.1, 0.85))) {
+          const small = pick(st, COLLEGES.filter((c) => c.prestige <= 2));
+          commitToCollege(st, small.id, false);
+          st.player.flags.walkonDone = true;
+          return { text: `${small.short} te donne ta chance comme walk-on. Tout reste à prouver !`, effects: { morale: 8 } };
+        }
+        st.player.flags.walkonFails = (st.player.flags.walkonFails || 0) + 1;
+        if (st.player.flags.walkonFails >= 2) {
+          applyRetirement(st, 'sans équipe, rêve brisé');
+          st.player.flags.walkonDone = true;
+          return { text: 'Deuxième refus. Tu raccroches les crampons, le cœur lourd.', effects: { morale: -20 } };
+        }
+        return { text: 'Refus. Tu retenteras l’an prochain, plus fort.', effects: { morale: -10, stats: { composure: 2 } } };
+      } },
+      { label: 'Raccrocher les crampons', hint: 'Terminer ta carrière sportive', run: (st) => {
+        applyRetirement(st, 'choix personnel précoce');
+        st.player.flags.walkonDone = true;
+        return { text: 'Tu ranges ton casque. Une autre vie commence.', effects: { morale: -10 } };
+      } },
+    ],
+  }),
+
+  declare_draft: (s) => {
+    const forced = age(s) + 1 >= 23;
+    return {
+      id: 'declare_draft', offseason: true, speaker: 'agent', title: 'Déclaration à la draft NFL',
+      text: forced ? 'Ta dernière année d’éligibilité : tu dois te déclarer à la draft.' : 'Tu as au moins 3 saisons universitaires. Te déclarer à la draft NFL ?',
+      options: [
+        { label: 'Se déclarer à la draft', hint: 'Combine puis draft', run: (st) => { st.player.flags.declaredDraft = true; return { text: 'Déclaration envoyée. Direction le combine !', effects: { morale: 6 } }; } },
+        ...(!forced ? [{ label: 'Retourner à l’université', hint: 'Encore une saison pour progresser', run: (st) => { st.player.flags.returnedCollege = true; return { text: 'Tu rempiles pour une saison. Tes stats peuvent encore monter.', effects: { morale: 3, rel: { coach: 5 } } }; } }] : []),
+      ],
+    };
+  },
+
+  combine: (s) => ({
+    id: 'combine', offseason: true, speaker: 'narrator', title: 'NFL Combine',
+    text: 'Sprints, développé couché, interviews : tout se joue sur quelques jours. Sur quoi mises-tu ?',
+    options: [
+      { label: 'Vitesse et agilité', hint: 'Basé sur Vitesse/Agilité', run: (st) => {
+        const score = clamp(Math.round(6 + effectiveStat(st.player, 'speed') * 0.12 + effectiveStat(st.player, 'agility') * 0.06 + rand(st, -2, 2)), 0, 20);
+        st.player.flags.combineScore = score; st.player.flags.combineDone = true;
+        return { text: `Tes chronos : note de combine ${score}/20.`, effects: { health: -5 } };
+      } },
+      { label: 'Force brute', hint: 'Basé sur Force', run: (st) => {
+        const score = clamp(Math.round(6 + effectiveStat(st.player, 'strength') * 0.18 + rand(st, -2, 2)), 0, 20);
+        st.player.flags.combineScore = score; st.player.flags.combineDone = true;
+        return { text: `Développé couché monumental : note ${score}/20.`, effects: { health: -4 } };
+      } },
+      { label: 'Interviews et tests psychologiques', hint: 'Basé sur Charisme/Sang-froid', run: (st) => {
+        const score = clamp(Math.round(6 + st.player.stats.charisma * 0.1 + st.player.stats.composure * 0.08 + rand(st, -2, 2)), 0, 20);
+        st.player.flags.combineScore = score; st.player.flags.combineDone = true;
+        return { text: `Entretiens maîtrisés : note ${score}/20.`, effects: { stats: { composure: 2 } } };
+      } },
+    ],
+  }),
+
+  draft_day: (s) => ({
+    id: 'draft_day', offseason: true, speaker: 'narrator', title: 'Soirée de la draft NFL',
+    text: 'Des millions de téléspectateurs. Ton téléphone est posé devant toi. Prêt ?',
+    options: [{ label: 'Voir le résultat', hint: 'Ton destin se joue', run: (st) => {
+      const d = runDraft(st);
+      st.player.flags.draftDone = true;
+      if (d.round) {
+        const t = getTeam(d.teamId);
+        return { text: `Tour ${d.round}, pick n°${d.pick} : ${teamFullName(t)} t’appelle ! Contrat de ${d.salary.toLocaleString('fr-FR')} $/an.`, effects: { morale: 15 } };
+      }
+      return { text: `Ton nom n’est pas appelé… Non drafté (score ${d.score}). Une porte se ferme, une autre s’ouvre ?`, effects: { morale: -15 } };
+    } }],
+  }),
+
+  undrafted: (s) => ({
+    id: 'undrafted', offseason: true, speaker: 'agent', title: 'Non drafté : et maintenant ?',
+    text: 'Des équipes cherchent des agents libres. Tu peux signer un petit contrat, retourner à l’université ou arrêter.',
+    options: [
+      { label: 'Signer comme agent libre non drafté', hint: 'Petit contrat, tout à prouver', run: (st) => { signUndrafted(st); return { text: 'Une équipe te donne ta chance. Le vestiaire le plus difficile à intégrer.' }; } },
+      ...(age(s) < 23 ? [{ label: 'Retourner à l’université', hint: 'Reprendre ta saison', run: (st) => { st.player.flags.returnedCollege = true; return { text: 'Tu retournes au campus. Un goût d’inachevé, mais une chance de rebondir.', effects: { morale: -3 } }; } }] : []),
+      { label: 'Arrêter le football', hint: 'Fin de carrière', run: (st) => { applyRetirement(st, 'non drafté, abandon'); return { text: 'Tu tournes la page du football professionnel.', effects: { morale: -15 } }; } },
+    ],
+  }),
+
+  contract_end: (s) => {
+    const p = s.player;
+    const current = p.team ? getTeam(p.team.id) : null;
+    const ext = extensionOffer(s);
+    const market = marketOffer(s);
+    const marketTeam = getTeam(market.teamId);
+    return {
+      id: 'contract_end', offseason: true, speaker: 'agent', title: 'Fin de contrat',
+      text: `Ton contrat arrive à terme. ${p.npcs.agentName} a deux propositions sur la table.`,
+      options: [
+        { label: `Prolonger avec ${current ? teamFullName(current) : 'ton équipe'}`, hint: `${ext.salary.toLocaleString('fr-FR')} $/an sur ${ext.years} ans`, run: (st) => {
+          signNflContract(st, current, ext.salary, ext.years);
+          return { text: `Tu resigne pour ${ext.salary.toLocaleString('fr-FR')} $/an. La continuité paie.` };
+        } },
+        { label: `Signer avec ${teamFullName(marketTeam)}`, hint: `${market.salary.toLocaleString('fr-FR')} $/an sur ${market.years} ans · Prestige ${marketTeam.prestige}/5`, run: (st) => {
+          signNflContract(st, marketTeam, market.salary, market.years);
+          return { text: `Nouveau départ à ${marketTeam.city}. Un pari sur ta valeur.` };
+        } },
+        { label: 'Prendre sa retraite', hint: 'Terminer ta carrière NFL', run: (st) => { applyRetirement(st, 'fin de contrat'); return { text: 'Tu accroches ton casque au clou. Merci pour les souvenirs.' }; } },
+      ],
+    };
+  },
+
+  retirement_choice: (s) => ({
+    id: 'retirement_choice', offseason: true, speaker: 'parents', title: 'Et si c’était l’année de trop ?',
+    text: (st) => `${st.player.firstName}, à ${age(st)} ans, ton corps te parle. Continuer ou raccrocher ?`,
+    options: [
+      { label: 'Continuer à jouer', hint: 'Encore une saison', run: (st) => ({ text: 'Tu rempiles. La flamme brûle encore.', effects: { morale: 4 } }) },
+      { label: 'Prendre sa retraite', hint: 'Passer à autre chose', run: (st) => { applyRetirement(st, 'choix personnel'); return { text: 'Decision mûrie : tu raccroches. Ta deuxième vie commence.' }; } },
+    ],
+  }),
+
+  forced_retirement: (s) => ({
+    id: 'forced_retirement', offseason: true, speaker: 'doctor', title: 'Le staff te dit stop',
+    text: 'À cet âge et avec ce passif de blessures, continuer serait dangereux. La retraite est imposée.',
+    options: [{ label: 'Accepter avec gratitude', hint: 'La sagesse gagne', run: (st) => { applyRetirement(st, 'âge et blessures'); return { text: 'Tu sors par la grande porte, préservé. Ta famille te remercie.', effects: { health: 10, morale: 3 } }; } }],
+  }),
+
+  reconversion_path: (s) => ({
+    id: 'reconversion_path', offseason: true, speaker: 'self', title: 'Quelle deuxième carrière ?',
+    text: 'Le football est derrière toi. Quel chemin veux-tu tracer maintenant ?',
+    options: [
+      { label: 'Commentateur sportif TV', hint: 'Revenus médias, réputation', run: (st) => {
+        st.player.retirement.path = 'commentateur TV'; st.player.stage = 'reconversion';
+        st.player.sponsors.push({ name: 'Chaîne de sport', perWeek: 2500, weeksLeft: 9999 });
+        return { text: 'Micro en main, tu analyses les matchs le dimanche. Les téléspectateurs t’écoutent.', effects: { stats: { charisma: 3, reputation: 3 }, morale: 8 } };
+      } },
+      { label: 'Devenir coach', hint: 'Transmettre, revenus stables', run: (st) => {
+        st.player.retirement.path = 'coach'; st.player.stage = 'reconversion';
+        st.player.sponsors.push({ name: 'Programme de coaching', perWeek: 1800, weeksLeft: 9999 });
+        return { text: 'Tu transmets ta science du jeu à une nouvelle génération.', effects: { stats: { footballIQ: 2 }, morale: 8, rel: { coach: 10 } } };
+      } },
+      { label: 'Te lancer en business', hint: 'Risqué, gros gains possibles', run: (st) => {
+        st.player.retirement.path = 'business'; st.player.stage = 'reconversion';
+        return { text: 'Tu investies dans tes propres projets. Ça peut rapporter gros… ou tout perdre.', effects: { cash: -20000, morale: 5, flag: 'businessRisk' } };
+      } },
+      { label: 'Devenir agent de joueurs', hint: 'Utiliser ton réseau', run: (st) => {
+        st.player.retirement.path = 'agent de joueurs'; st.player.stage = 'reconversion';
+        st.player.sponsors.push({ name: 'Cabinet d’agents', perWeek: 2200, weeksLeft: 9999 });
+        return { text: 'Ton carnet d’adresses devient ton outil de travail.', effects: { stats: { charisma: 2 }, rel: { agent: 10 }, morale: 6 } };
+      } },
+    ],
+  }),
+
+  hof_vote: (s) => ({
+    id: 'hof_vote', offseason: true, speaker: 'narrator', title: 'Vote du Hall of Fame',
+    text: 'Cinq ans après ta retraite, le comité se prononce sur ton héritage.',
+    options: [{ label: 'Découvrir le verdict', hint: 'Immortalité ou oubli ?', run: (st) => {
+      const r = computeHOF(st);
+      return { text: r.inducted ? '🏛️ TU ES ÉLU AU PRO FOOTBALL HALL OF FAME ! Ton buste rejoint les légendes.' : `Non élu cette année (score ${r.score}). Ton héritage reste celui des fans.` };
+    } }],
+  }),
+
+  life_end: (s) => ({
+    id: 'life_end', offseason: true, speaker: 'narrator', title: 'Le bilan d’une vie',
+    text: 'Ta route touche à sa fin. Il est temps de regarder dans le rétroviseur.',
+    options: [{ label: 'Découvrir ton héritage', hint: 'Note finale et points legacy', run: (st) => {
+      const l = computeLegacy(st);
+      return { text: `Héritage : ${l.title} — rang ${l.grade}, score ${l.score}. Points legacy gagnés : ${l.points}.` };
+    } }],
+  }),
+};
+
+function drawEvent(state) {
+  const p = state.player;
+  const pool = STATIC.filter((d) => !d.offseason
+    && (d.stages.includes(p.stage) || d.stages.includes('any'))
+    && (d.once === false || !p.flags[`ev_${d.id}`])
+    && (!d.cond || d.cond(state)));
+  const chosen = pickWeighted(state, pool, (d) => d.weight ?? 1);
+  return chosen ? { id: chosen.id } : null;
+}
+
+function drawChildhoodEvent(state) {
+  const p = state.player;
+  const pool = STATIC.filter((d) => d.stages.includes('childhood') && !p.flags[`ev_${d.id}`]);
+  const chosen = pickWeighted(state, pool, () => 1);
+  return chosen ? { id: chosen.id } : null;
+}
+
+function getDef(state, id) {
+  if (DYNAMIC[id]) return DYNAMIC[id](state);
+  return STATIC_MAP[id] || null;
+}
+
+function getEventView(state) {
+  if (!state.pendingEvent) return null;
+  const d = getDef(state, state.pendingEvent.id);
+  if (!d) return null;
+  const speaker = (SPEAKERS[d.speaker] || SPEAKERS.narrator)(state);
+  const options = d.options.filter((o) => !o.cond || o.cond(state));
+  return {
+    id: d.id,
+    title: typeof d.title === 'function' ? d.title(state) : d.title,
+    text: typeof d.text === 'function' ? d.text(state) : d.text,
+    speaker,
+    options: options.map((o) => ({ label: o.label, hint: o.hint || '' })),
+  };
+}
+
+function resolveEventOption(state, optionIndex) {
+  const p = state.player;
+  const d = getDef(state, state.pendingEvent.id);
+  if (!d) { state.pendingEvent = null; return; }
+  const options = d.options.filter((o) => !o.cond || o.cond(state));
+  const option = options[optionIndex];
+  if (!option) return;
+  let text = '';
+  let summary = [];
+
+  if (option.run) {
+    const res = option.run(state) || {};
+    text = res.text || option.label;
+    if (res.effects) summary = applyEffects(state, res.effects);
+  } else if (option.outcomes) {
+    const weights = option.outcomes.map((o) => {
+      let w = o.p ?? 1;
+      if (option.skill) {
+        const st = effectiveStat(p, option.skill);
+        w *= clamp(1 + (st - 50) * 0.012 * (o.good ? 1 : -1), 0.15, 3);
+      }
+      return w;
+    });
+    let roll = rand(state, 0, weights.reduce((a, b) => a + b, 0));
+    let chosen = option.outcomes[0];
+    for (let i = 0; i < option.outcomes.length; i++) { roll -= weights[i]; if (roll <= 0) { chosen = option.outcomes[i]; break; } }
+    text = chosen.text;
+    summary = applyEffects(state, chosen.effects);
+  } else {
+    text = typeof option.text === 'function' ? option.text(state) : (option.text || option.label);
+    summary = applyEffects(state, option.effects);
+  }
+
+  if (d.once !== false && STATIC_MAP[d.id]) p.flags[`ev_${d.id}`] = true;
+  addHistory(state, `${d.title} — ${text}`);
+
+  let next = 'match';
+  if (p.stage === 'childhood') next = 'childhood';
+  else if (d.offseason || state.offseasonQueue.length > 0) next = 'offseason';
+  if (p.legacy) next = 'end';
+
+  state.pendingResult = { title: d.title, text, summary, next };
+  state.pendingEvent = null;
+  state.phase = 'result';
+}
+
+// ==== js/core/engine.js ====
+
+
+
+
+
+
+
+
+const MASCOTS = ['Tigers', 'Eagles', 'Wolves', 'Bears', 'Sharks', 'Bulldogs', 'Panthers', 'Falcons', 'Hawks', 'Bison', 'Comets', 'Giants'];
+
+function localTeam(state, kind) {
+  const city = getCity(state.player.birthCityId);
+  return { kind, id: kind, name: `${city.city} ${pick(state, MASCOTS)}`, colors: ['#2f81f7', '#f0b429'], prestige: 2 };
+}
+
+const ACTIONS = [
+  { id: 'strength', icon: '🏋️', label: 'Musculation', desc: 'Force en hausse, prise de muscle (poids +).', physical: true, stats: { strength: 1 }, effects: { weight: 0.25, health: -1 } },
+  { id: 'bulk', icon: '🍗', label: 'Prise de masse', desc: 'Gros gain de poids et de force (dès 16 ans, 50 $/semaine).', physical: true, minAge: 16, stats: { strength: 1.2 }, effects: { weight: 0.55, health: -1, cash: -50 } },
+  { id: 'speed', icon: '💨', label: 'Sprint & explosivité', desc: 'Vitesse et agilité, poids qui baisse.', physical: true, stats: { speed: 1, agility: 0.6 }, effects: { weight: -0.12, health: -1 } },
+  { id: 'endurance', icon: '🏃', label: 'Endurance', desc: 'Tenir tout le match, poids qui baisse.', physical: true, stats: { endurance: 1 }, effects: { weight: -0.1, health: -1 } },
+  { id: 'film', icon: '🧠', label: 'Étude vidéo', desc: 'QI Foot et sang-froid.', physical: false, stats: { footballIQ: 1, composure: 0.4 }, effects: {} },
+  { id: 'social', icon: '😄', label: 'Vie sociale', desc: 'Charisme, moral et relations.', physical: false, stats: { charisma: 0.8 }, effects: { morale: 4, rel: { friends: 2, partner: 2 } } },
+  { id: 'rest', icon: '😴', label: 'Repos & récupération', desc: 'Santé et moral. Accélère la guérison.', physical: false, stats: {}, effects: { health: 6, morale: 3, weight: 0.05 } },
+  { id: 'media', icon: '📸', label: 'Médias & sponsors', desc: 'Réputation et petits revenus (dès 16 ans).', physical: false, minAge: 16, stats: { reputation: 0.8, charisma: 0.4 }, effects: {} },
+  { id: 'diet', icon: '🥗', label: 'Diète & nutrition', desc: 'Fait baisser le poids, santé + (dès 14 ans).', physical: false, minAge: 14, stats: {}, effects: { weight: -0.35, health: 2 } },
+];
+
+function currentActions(state) {
+  const p = state.player;
+  return ACTIONS.filter((a) => !a.minAge || p.age >= a.minAge).map((a) => {
+    let disabled = null;
+    if (p.injury && a.physical) disabled = 'Blessé : entraînement physique impossible';
+    if (p.stage === 'childhood') disabled = 'Trop jeune';
+    return { ...a, disabled };
+  });
+}
+
+const baseGain = (a) => (a < 12 ? 2 : a < 18 ? 4.5 : a < 25 ? 4 : a < 29 ? 2 : 0.5);
+
+const INJURIES = [
+  { label: 'Entorse de cheville', min: 2, max: 5 },
+  { label: 'Déchirure musculaire', min: 3, max: 8 },
+  { label: 'Commotion cérébrale', min: 3, max: 6 },
+  { label: 'Épaule blessée', min: 4, max: 10 },
+  { label: 'Genou touché', min: 8, max: 20 },
+];
+
+function randomInjury(state, severity = 1) {
+  const inj = pick(state, INJURIES);
+  const weeks = Math.max(1, Math.round(randInt(state, inj.min, inj.max) * severity));
+  applyEffects(state, { injury: { label: inj.label, weeks }, morale: -6 });
+  addHistory(state, `Blessure : ${inj.label} (${weeks} semaines d’arrêt).`);
+  return inj;
+}
+
+function beginLife(state) {
+  const ev = drawChildhoodEvent(state);
+  if (ev) { state.pendingEvent = ev; state.phase = 'event'; }
+  else beginJunior(state);
+}
+
+function beginJunior(state) {
+  const p = state.player;
+  p.stage = 'junior';
+  state.time.year = p.birthYear + 8;
+  state.time.week = 1;
+  updateDerived(state);
+  p.weightKg = healthyWeight(p.heightCm, 17);
+  p.team = localTeam(state, 'junior');
+  p.relations.coach = 40;
+  addHistory(state, `Premiers matchs en junior avec ${p.team.name} (${p.heightCm} cm, ${p.weightKg} kg).`);
+  state.pendingEvent = null;
+  state.pendingResult = null;
+  state.phase = 'action';
+}
+
+function applyAction(state, actionId) {
+  const p = state.player;
+  const action = ACTIONS.find((a) => a.id === actionId);
+  if (!action || state.phase !== 'action') return;
+  if (p.injury && action.physical) return;
+  if (action.minAge && p.age < action.minAge) return;
+
+  for (const [k, intensity] of Object.entries(action.stats)) {
+    if (PHYSICAL_STATS.includes(k) && p.injury) continue;
+    const current = p.stats[k];
+    const gain = intensity * baseGain(p.age) * Math.max(0, 1 - current / (p.potential + 15))
+      * rand(state, 0.7, 1.3) * (0.5 + p.health / 150);
+    p.stats[k] = clamp(round1(current + Math.max(0, gain)), 0, 100);
+  }
+  const effects = { ...action.effects };
+  if (action.id === 'media') effects.cash = Math.round(p.stats.reputation * 12);
+  applyEffects(state, effects);
+  if (action.id === 'rest' && p.injury) p.injury.weeksLeft -= 1;
+
+  if (action.physical) {
+    p.flags.trainLoad = (p.flags.trainLoad || 0) + 1;
+    if (p.flags.trainLoad >= 6) {
+      p.flags.trainLoad = 0;
+      if (chance(state, 0.35)) {
+        applyEffects(state, { health: -10 });
+        randomInjury(state, 0.6);
+      }
+    }
+  } else p.flags.trainLoad = 0;
+
+  const ev = drawEvent(state);
+  if (ev) { state.pendingEvent = ev; state.phase = 'event'; }
+  else proceedToMatchOrEndWeek(state);
+}
+
+const getEvent = (state) => getEventView(state);
+const resolveEvent = (state, optionIndex) => resolveEventOption(state, optionIndex);
+
+function continueAfterResult(state) {
+  const next = state.pendingResult?.next;
+  state.pendingResult = null;
+  switch (next) {
+    case 'childhood': {
+      state.childhoodStep += 1;
+      if (state.childhoodStep < 3) {
+        const ev = drawChildhoodEvent(state);
+        if (ev) { state.pendingEvent = ev; state.phase = 'event'; return; }
+      }
+      beginJunior(state);
+      break;
+    }
+    case 'match': proceedToMatchOrEndWeek(state); break;
+    case 'endWeek': endWeek(state); break;
+    case 'offseason': advanceOffseason(state); break;
+    case 'end': state.phase = 'end'; break;
+    default: state.phase = 'action';
+  }
+}
+
+function shouldPlayMatch(state) {
+  const p = state.player;
+  return ['junior', 'middle', 'high', 'college', 'nfl'].includes(p.stage)
+    && state.time.week <= SEASON_WEEKS && !!p.team && !p.injury;
+}
+
+function proceedToMatchOrEndWeek(state) {
+  if (shouldPlayMatch(state)) startMatch(state);
+  else endWeek(state);
+}
+
+function naturalDevelopment(state) {
+  const p = state.player;
+  for (const k of PHYSICAL_STATS) {
+    if (p.age < 26 && p.stats[k] < p.potential + 15) {
+      p.stats[k] = clamp(round1(p.stats[k] + 0.04 * (1 - p.stats[k] / (p.potential + 15))), 0, 100);
+    }
+    if (p.age > 29) {
+      const decline = 0.05 * (p.age - 29) * (1.2 - p.health / 150);
+      p.stats[k] = clamp(round1(p.stats[k] - decline), 0, 100);
+    }
+  }
+  for (const k of ['footballIQ', 'composure']) {
+    if (p.age < 35) p.stats[k] = clamp(round1(p.stats[k] + 0.03 * (1 - p.stats[k] / 100)), 0, 100);
+  }
+}
+
+function financesTick(state) {
+  const p = state.player;
+  const f = p.finances;
+  const cost = p.stage === 'nfl' ? 1.2 : p.stage === 'college' ? 1.05 : getCity(p.birthCityId).costIndex;
+  const lifestyleMult = { simple: 0.6, standard: 1, luxueuse: 2.2 }[f.lifestyle] || 1;
+  let income = 0;
+  if (p.contract && p.contract.yearsLeft > 0) income += p.contract.salary / WEEKS_PER_YEAR;
+  if (p.scholarship) income += p.scholarship.nilPerWeek || 0;
+  for (const s of p.sponsors) income += s.perWeek;
+  if (p.retirement) income += (p.retirement.pensionPerYear || 0) / WEEKS_PER_YEAR;
+  const kids = ['childhood', 'junior', 'middle', 'high'].includes(p.stage) && !p.contract;
+  if (kids) income += 60;
+  const baseExpense = kids ? 40 : p.stage === 'college' ? 250 : p.stage === 'nfl' ? 6000 : 3000;
+  let expenses = baseExpense * cost * lifestyleMult;
+  if (p.scholarship?.scholarship) expenses *= 0.5;
+  if (p.flags.married) expenses *= 1.3;
+  f.cash = round1(f.cash + income - expenses);
+  if (f.cash < 0) { f.debt = round1(f.debt - f.cash); f.cash = 0; }
+  if (f.debt > 0) f.debt = round1(f.debt * 1.005);
+  if (f.debt > 100000 && !p.flags.bankruptcy) {
+    p.flags.bankruptcy = true;
+    addHistory(state, 'Faillite personnelle : plus de 100 000 $ de dettes.');
+  }
+  p.flags.lastIncome = Math.round(income);
+  p.flags.lastExpenses = Math.round(expenses);
+}
+
+function weeklyTick(state) {
+  const p = state.player;
+  if (p.injury) {
+    p.injury.weeksLeft -= 1;
+    p.health = clamp(round1(p.health - 1), 0, 100);
+    if (p.injury.weeksLeft <= 0) {
+      p.injury = null;
+      addHistory(state, 'Retour de blessure : tu es de nouveau disponible !');
+      applyEffects(state, { morale: 6 });
+    }
+  } else {
+    p.health = clamp(round1(p.health + (p.stage === 'nfl' ? 0.2 : 0.5)), 0, 100);
+  }
+  if (p.age < 18) {
+    const minW = healthyWeight(p.heightCm, 16.5);
+    if (p.weightKg < minW) p.weightKg = round1(p.weightKg + 0.2);
+  }
+  if ((p.stage === 'retired' || p.stage === 'reconversion') && !p.flags.trainingRetired) {
+    p.weightKg = round1(p.weightKg + 0.1);
+  }
+  if (p.flags.junkfoodKid && chance(state, 0.08)) p.weightKg = round1(p.weightKg + 0.2);
+  if (!p.injury && chance(state, physicalModifiers(p).injuryRisk * 0.25)) randomInjury(state, 0.7);
+
+  naturalDevelopment(state);
+  financesTick(state);
+  p.sponsors = p.sponsors.filter((s) => { s.weeksLeft -= 1; return s.weeksLeft > 0; });
+  p.morale = clamp(round1(p.morale + (50 - p.morale) * 0.02), 0, 100);
+}
+
+function endWeek(state) {
+  weeklyTick(state);
+  if (state.time.week < WEEKS_PER_YEAR) {
+    state.time.week += 1;
+    state.phase = 'action';
+  } else {
+    processOffseason(state);
+  }
+}
+
+function processOffseason(state) {
+  const p = state.player;
+  const nextAge = age(state) + 1;
+  const q = [];
+  p.finances.investments = round1(p.finances.investments * 1.05);
+
+  switch (p.stage) {
+    case 'middle':
+      if (nextAge >= 14 && !p.position) q.push('position_choice');
+      break;
+    case 'high':
+      if (nextAge >= 18) {
+        if (!p.scholarship) {
+          if (p.offers.length === 0) generateCollegeOffers(state);
+          if (p.offers.length > 0) q.push('college_choice');
+          else q.push('walkon_choice');
+        }
+      } else {
+        generateCollegeOffers(state);
+        if (p.offers.length) {
+          addHistory(state, `${p.offers.length} offre(s) d’université (${computeStars(state)} étoiles de recrutement).`);
+        }
+      }
+      break;
+    case 'college':
+      p.career.seasonsCollege += 1;
+      honorsCheck(state);
+      if (!p.flags.draftDone) {
+        if (p.flags.declaredDraft) {
+          if (!p.flags.combineDone) q.push('combine');
+          q.push('draft_day');
+        } else if (nextAge >= 21) q.push('declare_draft');
+      }
+      break;
+    case 'nfl':
+      p.career.seasonsPro += 1;
+      honorsCheck(state);
+      if (nextAge >= 36) q.push('forced_retirement');
+      else if (p.contract) {
+        p.contract.yearsLeft -= 1;
+        if (p.contract.yearsLeft <= 0) q.push('contract_end');
+        else if (nextAge >= 30) q.push('retirement_choice');
+      } else if (nextAge >= 30) q.push('retirement_choice');
+      break;
+    case 'retired':
+    case 'reconversion':
+      if (p.retirement) {
+        if (!p.retirement.path) q.push('reconversion_path');
+        else q.push('reconversion_year');
+        if (state.time.year >= p.retirement.hofVoteYear && p.retirement.hallOfFame === null) q.push('hof_vote');
+        if (nextAge >= 50) q.push('life_end');
+      }
+      break;
+    default:
+      break;
+  }
+  state.offseasonQueue = q;
+  advanceOffseason(state);
+}
+
+function advanceOffseason(state) {
+  const p = state.player;
+  if (p.stage === 'college' && p.flags.declaredDraft && !p.flags.draftDone
+    && !state.offseasonQueue.includes('draft_day')) {
+    state.offseasonQueue.unshift('draft_day');
+    if (!p.flags.combineDone) state.offseasonQueue.unshift('combine');
+  }
+  if (p.stage === 'college' && p.flags.draftDone && !p.flags.undraftedHandled
+    && p.career.draft && !p.career.draft.round) {
+    p.flags.undraftedHandled = true;
+    state.offseasonQueue.unshift('undrafted');
+  }
+  if (p.flags.forceWalkon && !p.flags.walkonDone) {
+    p.flags.forceWalkon = false;
+    state.offseasonQueue.unshift('walkon_choice');
+  }
+  if (state.offseasonQueue.length > 0) {
+    state.pendingEvent = { id: state.offseasonQueue.shift() };
+    state.phase = 'event';
+    return;
+  }
+  finalizeNewYear(state);
+}
+
+function finalizeNewYear(state) {
+  const p = state.player;
+  state.time.year += 1;
+  state.time.week = 1;
+  updateDerived(state);
+
+  if (p.stage === 'junior' && p.age >= 11) {
+    p.stage = 'middle';
+    p.team = localTeam(state, 'middle');
+    addHistory(state, `Entrée au collège : ${p.team.name}. Les plaquages deviennent sérieux.`);
+  } else if (p.stage === 'middle' && p.age >= 14) {
+    p.stage = 'high';
+    p.team = localTeam(state, 'high');
+    addHistory(state, `Entrée au lycée : ${p.team.name}. Les recruteurs ouvrent leurs carnets.`);
+  } else if (p.stage === 'high' && p.age >= 18) {
+    if (p.scholarship) {
+      p.stage = 'college';
+      addHistory(state, `Bienvenue à l’université : ${p.team.name}.`);
+    } else {
+      p.flags.prepYears = (p.flags.prepYears || 0) + 1;
+      addHistory(state, 'Année de plus sans université. Il faut rebondir.');
+    }
+  } else if (p.stage === 'college') {
+    if (p.contract) {
+      p.stage = 'nfl';
+      addHistory(state, `Bienvenue en NFL avec ${p.team.name} !`);
+    } else if (p.age >= 24) {
+      applyRetirement(state, 'fin de cursus sans contrat');
+    }
+  } else if (p.stage === 'retired' && p.retirement?.path) {
+    p.stage = 'reconversion';
+  }
+
+  if (p.age < 18) {
+    const minW = healthyWeight(p.heightCm, 16.5);
+    if (p.weightKg < minW) p.weightKg = minW;
+  }
+  state.pendingEvent = null;
+  state.pendingResult = null;
+  state.match = null;
+  state.phase = 'action';
+}
+
+function invest(state, amount) {
+  const f = state.player.finances;
+  const val = Math.min(amount, f.cash);
+  if (val <= 0) return 0;
+  f.cash = round1(f.cash - val);
+  f.investments = round1(f.investments + val);
+  return val;
+}
+
+function divest(state, amount) {
+  const f = state.player.finances;
+  const val = Math.min(amount, f.investments);
+  if (val <= 0) return 0;
+  f.investments = round1(f.investments - val);
+  f.cash = round1(f.cash + val);
+  return val;
+}
+
+function setLifestyle(state, lifestyle) {
+  if (['simple', 'standard', 'luxueuse'].includes(lifestyle)) state.player.finances.lifestyle = lifestyle;
+}
+
+function endStory(state) {
+  if (!state.player.legacy) computeLegacy(state);
+  state.pendingResult = null;
+  state.pendingEvent = null;
+  state.phase = 'end';
+}
+
+const weekLabel = (state) => `Semaine ${state.time.week}/${WEEKS_PER_YEAR} · ${state.time.year}`;
+const isOffseasonWeek = (state) => state.time.week > SEASON_WEEKS;
+
+
+// ==== js/ui/avatar.js ====
+
+
+
+
+const W = 56;
+const H = 72;
+const SCALE = 3;
+
+function rect(ctx, x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function hairColorFor(player) {
+  const a = player.appearance;
+  const flashy = ['bleu', 'rose', 'vert'].includes(a.hairColor);
+  if (player.age >= 45 && !flashy) return '#9a9a9a';
+  return HAIR_COLORS.find((c) => c.id === a.hairColor)?.color || '#1b1b1b';
+}
+
+function drawHair(ctx, player, cx, top) {
+  const style = player.appearance.hairStyle;
+  const color = hairColorFor(player);
+  if (style === 'chauve') return;
+  if (style === 'buzz') { rect(ctx, cx - 6, top - 1, 12, 2, color); return; }
+  if (style === 'court') { rect(ctx, cx - 6, top - 2, 12, 4, color); rect(ctx, cx - 6, top, 2, 3, color); rect(ctx, cx + 4, top, 2, 3, color); return; }
+  if (style === 'afro') { rect(ctx, cx - 8, top - 5, 16, 8, color); rect(ctx, cx - 8, top - 1, 3, 6, color); rect(ctx, cx + 5, top - 1, 3, 6, color); return; }
+  if (style === 'tresses' || style === 'locks') {
+    rect(ctx, cx - 6, top - 2, 12, 4, color);
+    for (let i = -6; i <= 4; i += 3) rect(ctx, cx + i, top, 2, style === 'locks' ? 16 : 12, color);
+    return;
+  }
+  if (style === 'long') { rect(ctx, cx - 7, top - 2, 14, 5, color); rect(ctx, cx - 7, top, 3, 18, color); rect(ctx, cx + 4, top, 3, 18, color); return; }
+  if (style === 'mohawk') { rect(ctx, cx - 2, top - 7, 4, 9, color); rect(ctx, cx - 6, top, 12, 2, color); }
+}
+
+function drawBeard(ctx, player, cx, top) {
+  const beard = player.appearance.beard;
+  const color = hairColorFor(player);
+  if (beard === 'aucune') return;
+  if (beard === 'boucle') { rect(ctx, cx - 5, top + 9, 10, 4, color + '88'); return; }
+  if (beard === 'complete') { rect(ctx, cx - 6, top + 7, 12, 7, color); rect(ctx, cx - 4, top + 6, 8, 2, color); return; }
+  if (beard === 'moustache') { rect(ctx, cx - 3, top + 8, 6, 1, color); return; }
+  if (beard === 'bouc') { rect(ctx, cx - 2, top + 10, 4, 4, color); rect(ctx, cx - 3, top + 8, 6, 1, color); }
+}
+
+function drawTattoo(ctx, player, armX, armY) {
+  const t = player.appearance.tattoo;
+  if (!t) return;
+  const zones = { 'bras-droit': [armX, armY], 'bras-gauche': [W - armX - 4, armY], epaule: [armX, armY - 4], torse: [W / 2 - 2, armY + 4], cou: [W / 2 - 2, 24] };
+  const [x, y] = zones[t.zone] || zones['bras-droit'];
+  const ink = '#20242c';
+  switch (t.motif) {
+    case 'etoile': rect(ctx, x + 1, y, 1, 5, ink); rect(ctx, x, y + 2, 4, 1, ink); break;
+    case 'couronne': rect(ctx, x, y + 2, 5, 2, ink); rect(ctx, x, y, 1, 2, ink); rect(ctx, x + 2, y, 1, 2, ink); rect(ctx, x + 4, y, 1, 2, ink); break;
+    case 'serpent': rect(ctx, x, y, 2, 1, ink); rect(ctx, x + 2, y + 1, 2, 1, ink); rect(ctx, x, y + 2, 2, 1, ink); rect(ctx, x + 2, y + 3, 2, 1, ink); break;
+    case 'loup': rect(ctx, x, y + 1, 4, 3, ink); rect(ctx, x, y, 1, 1, ink); rect(ctx, x + 3, y, 1, 1, ink); break;
+    case 'couronne-epines': rect(ctx, x, y + 1, 5, 1, ink); rect(ctx, x + 1, y, 1, 4, ink); rect(ctx, x + 3, y, 1, 4, ink); break;
+    case 'nom-ville': rect(ctx, x, y, 5, 1, ink); rect(ctx, x, y + 2, 4, 1, ink); rect(ctx, x, y + 4, 5, 1, ink); break;
+    case 'croix': rect(ctx, x + 2, y, 1, 5, ink); rect(ctx, x, y + 2, 5, 1, ink); break;
+    case 'jauge': rect(ctx, x, y, 1, 5, ink); rect(ctx, x + 2, y + 1, 1, 3, ink); rect(ctx, x + 4, y, 1, 5, ink); break;
+    default: rect(ctx, x + 1, y + 1, 2, 2, ink);
+  }
+}
+
+function drawAvatar(canvas, player, opts = {}) {
+  const ctx = canvas.getContext('2d');
+  canvas.width = W * SCALE;
+  canvas.height = H * SCALE;
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, W, H);
+
+  const skin = SKIN_TONES.find((s) => s.id === player.skinTone)?.color || '#d9a066';
+  const build = clamp((bmi(player) - 16) / 16, 0, 1.3);
+  const heightScale = clamp(player.heightCm / 185, 0.7, 1.2);
+  const jersey = opts.jersey && player.team;
+  const outfit = OUTFITS.find((o) => o.id === player.appearance.outfit);
+  const mainColor = jersey ? player.team.colors[0] : (outfit?.color || '#3a3f4b');
+  const secondColor = jersey ? player.team.colors[1] : '#e6edf3';
+  const cx = W / 2;
+  const torsoW = Math.round(16 + build * 12);
+  const torsoY = 28;
+  const torsoH = Math.round(20 * heightScale);
+  const legY = torsoY + torsoH;
+  const legH = Math.round(66 - legY);
+  const armW = 4 + Math.round(build * 2);
+  const armY = torsoY + 2;
+
+  rect(ctx, cx - 6, legY, 5, legH, '#23283a');
+  rect(ctx, cx + 1, legY, 5, legH, '#23283a');
+  rect(ctx, cx - 7, legY + legH - 2, 6, 3, '#111111');
+  rect(ctx, cx + 1, legY + legH - 2, 6, 3, '#111111');
+
+  rect(ctx, cx - torsoW / 2, torsoY, torsoW, torsoH, mainColor);
+  if (jersey) {
+    rect(ctx, cx - torsoW / 2, torsoY, torsoW, 3, secondColor);
+    rect(ctx, cx - 1, torsoY + 5, 2, torsoH - 7, secondColor);
+    ctx.fillStyle = secondColor;
+    ctx.font = '7px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(player.position || '', cx, torsoY + 15);
+  } else if (player.appearance.outfit === 'luxe') {
+    rect(ctx, cx - 1, torsoY, 2, torsoH, secondColor);
+    rect(ctx, cx - 3, torsoY, 6, 4, '#f5f5f5');
+  }
+
+  const leftArmX = cx - torsoW / 2 - armW;
+  const rightArmX = cx + torsoW / 2;
+  rect(ctx, leftArmX, armY, armW, torsoH - 4, mainColor);
+  rect(ctx, rightArmX, armY, armW, torsoH - 4, mainColor);
+  rect(ctx, leftArmX, armY + torsoH - 8, armW, 5, skin);
+  rect(ctx, rightArmX, armY + torsoH - 8, armW, 5, skin);
+  drawTattoo(ctx, player, leftArmX, armY + 6);
+
+  const headW = 13;
+  const headY = 11;
+  rect(ctx, cx - headW / 2, headY, headW, 14, skin);
+  rect(ctx, cx - headW / 2 - 1, headY + 5, 1, 4, skin);
+  rect(ctx, cx + headW / 2, headY + 5, 1, 4, skin);
+  drawHair(ctx, player, cx, headY);
+  drawBeard(ctx, player, cx, headY);
+
+  if (player.appearance.accessory === 'lunettes') {
+    rect(ctx, cx - 5, headY + 5, 10, 3, '#101010');
+  } else {
+    rect(ctx, cx - 4, headY + 5, 2, 2, '#1b1b1b');
+    rect(ctx, cx + 2, headY + 5, 2, 2, '#1b1b1b');
+  }
+  rect(ctx, cx - 2, headY + 11, 4, 1, '#7a4a3a');
+  if (player.age >= 45) {
+    rect(ctx, cx - 5, headY + 8, 2, 1, '#00000033');
+    rect(ctx, cx + 3, headY + 8, 2, 1, '#00000033');
+  }
+
+  const acc = player.appearance.accessory;
+  if (acc === 'chaine') { rect(ctx, cx - 4, torsoY, 8, 1, '#f0b429'); rect(ctx, cx - 1, torsoY + 1, 2, 2, '#f0b429'); }
+  if (acc === 'casquette') { rect(ctx, cx - 7, headY - 4, 14, 4, mainColor); rect(ctx, cx - 7, headY, 16, 1, mainColor); }
+  if (acc === 'boucles') { rect(ctx, cx - headW / 2 - 1, headY + 9, 1, 2, '#f0b429'); rect(ctx, cx + headW / 2, headY + 9, 1, 2, '#f0b429'); }
+  if (acc === 'montre') rect(ctx, rightArmX, armY + torsoH - 9, armW, 2, '#f0b429');
+
+  if (player.injury) {
+    rect(ctx, rightArmX, armY + 4, armW, 3, '#f5f5f5');
+    rect(ctx, rightArmX + 1, armY + 5, armW - 2, 1, '#f85149');
+  }
+}
+
+function drawField(canvas, match, player) {
+  const ctx = canvas.getContext('2d');
+  const FW = 120;
+  const FH = 64;
+  canvas.width = FW * 3;
+  canvas.height = FH * 3;
+  ctx.setTransform(3, 0, 0, 3, 0, 0);
+  for (let i = 0; i < 12; i++) rect(ctx, i * 10, 0, 10, FH, i % 2 ? '#1d4d2b' : '#226237');
+  rect(ctx, 0, 0, 10, FH, player.team?.colors?.[0] || '#2f81f7');
+  rect(ctx, FW - 10, 0, 10, FH, match.opp.colors?.[0] || '#f85149');
+  for (let y = 10; y < FW - 10; y += 10) rect(ctx, y, 0, 0.6, FH, '#ffffff88');
+  for (let x = 0; x < FW; x += 4) { rect(ctx, x, FH / 2 - 8, 0.4, 2, '#ffffff55'); rect(ctx, x, FH / 2 + 6, 0.4, 2, '#ffffff55'); }
+  const yard = 12 + ((match.moment * 13) % (FW - 24));
+  const ballX = match.possession === 'us' ? yard : FW - yard;
+  rect(ctx, ballX, 0, 1, FH, '#2f81f7aa');
+  ctx.fillStyle = '#8b5a2b';
+  ctx.beginPath();
+  ctx.ellipse(ballX, FH / 2, 3, 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '5px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`Q${Math.min(4, Math.floor(match.moment / 3) + 1)}`, FW / 2, 6);
+}
+
+// ==== js/ui/app.js ====
+
+
+
+
+
+
+
+
+
+
+
+
+const storage = window.localStorage;
+let state = null;
+let mode = 'title';
+let tab = 'hub';
+let draft = null;
+let meta = loadMeta(storage);
+
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nl2br = (s) => esc(s).replace(/\n/g, '<br>');
+const fmt = (n) => `${Math.round(n).toLocaleString('fr-FR')} <!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Gridiron Life</title>
+  <style>
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --panel-2: #1c2330;
+  --border: #2b3345;
+  --text: #e6edf3;
+  --muted: #8b98a9;
+  --accent: #f0b429;
+  --accent-2: #2f81f7;
+  --good: #3fb950;
+  --bad: #f85149;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+#topbar {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 5;
+}
+
+#screen {
+  flex: 1;
+  padding: 16px;
+  padding-bottom: 90px;
+}
+
+#navbar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+#navbar button {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 10px 2px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+#navbar button .icon { font-size: 20px; }
+#navbar button.active { color: var(--accent); }
+
+h1 { font-size: 24px; margin-bottom: 4px; }
+h2 { font-size: 19px; margin: 18px 0 10px; }
+h3 { font-size: 16px; margin: 14px 0 8px; }
+.subtitle { color: var(--muted); font-size: 14px; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.card.speaker { border-left: 4px solid var(--accent-2); }
+
+.btn {
+  display: block;
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); color: #1a1a1a; font-weight: 700; border: none; }
+.btn.primary:disabled { background: var(--panel-2); color: var(--muted); }
+.btn small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.btn.primary small { color: #5c4a1a; }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+
+.row { display: flex; gap: 10px; align-items: center; }
+.row.wrap { flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+.grow { flex: 1; }
+
+.label { font-size: 13px; color: var(--muted); margin: 12px 0 4px; display: block; }
+
+input, select {
+  width: 100%;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 12px;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chip {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.chip.selected { border-color: var(--accent); color: var(--accent); }
+
+.stat { margin-bottom: 10px; }
+.stat .row { font-size: 13px; margin-bottom: 3px; }
+.bar { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent-2); border-radius: 4px; transition: width 0.3s; }
+.bar.good > div { background: var(--good); }
+.bar.bad > div { background: var(--bad); }
+
+.badge {
+  display: inline-block;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-size: 12px;
+  margin: 0 6px 6px 0;
+}
+.badge.gold { color: var(--accent); border-color: var(--accent); }
+.badge.green { color: var(--good); border-color: var(--good); }
+.badge.red { color: var(--bad); border-color: var(--bad); }
+
+.avatar-wrap { display: flex; justify-content: center; padding: 8px 0; }
+canvas.avatar {
+  background: linear-gradient(180deg, #1c2330 0%, #0d1117 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  image-rendering: pixelated;
+}
+
+.field {
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  image-rendering: pixelated;
+}
+
+.timeline { border-left: 2px solid var(--border); padding-left: 14px; }
+.timeline .event { margin-bottom: 14px; font-size: 14px; }
+.timeline .event .year { color: var(--accent); font-size: 12px; font-weight: 700; }
+
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.center { text-align: center; }
+.mt { margin-top: 14px; }
+.good-text { color: var(--good); }
+.bad-text { color: var(--bad); }
+.gold-text { color: var(--accent); }
+
+.scoreboard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--panel-2);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+
+.log {
+  background: var(--panel-2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.log div { padding: 3px 0; border-bottom: 1px solid var(--border); }
+.log div:last-child { border-bottom: none; }
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar"></header>
+    <main id="screen"></main>
+    <nav id="navbar"></nav>
+  </div>
+  ;
+const bar = (value, max = 100, cls = '') => `<div class="bar ${cls}"><div style="width:${clamp(value / max * 100, 0, 100)}%"></div></div>`;
+const relBar = (v) => bar((v + 100) / 2, 100, v >= 0 ? 'good' : 'bad');
+
+function defaultDraft() {
+  return {
+    firstName: '', lastName: '', origin: 'mixte', skinTone: 'medium',
+    birthCityId: 'houston', targetHeightCm: 185, hairStyle: 'court', hairColor: 'noir',
+  };
+}
+
+function fakePreviewPlayer() {
+  const h = Number(draft.targetHeightCm) || 185;
+  return {
+    age: 25, heightCm: h, weightKg: healthyWeight(h, 24), skinTone: draft.skinTone,
+    appearance: { hairStyle: draft.hairStyle, hairColor: draft.hairColor, beard: 'aucune', tattoo: null, outfit: 'streetwear', accessory: 'aucun' },
+    team: null, position: null, injury: null,
+  };
+}
+
+function commit() {
+  saveGame(state, storage);
+  render();
+}
+
+function registerMeta() {
+  if (!state?.player.legacy || state.player.flags.metaRegistered) return;
+  const order = { E: 0, D: 1, C: 2, B: 3, A: 4, S: 5 };
+  meta.lives = (meta.lives || 0) + 1;
+  meta.totalPoints = (meta.totalPoints || 0) + state.player.legacy.points;
+  if (!meta.bestGrade || order[state.player.legacy.grade] > order[meta.bestGrade]) meta.bestGrade = state.player.legacy.grade;
+  saveMeta(meta, storage);
+  state.player.flags.metaRegistered = true;
+  saveGame(state, storage);
+}
+
+function boot() {
+  document.addEventListener('click', onClick);
+  document.addEventListener('input', onInput);
+  render();
+}
+
+function onInput(e) {
+  const field = e.target.dataset.field;
+  if (!field || mode !== 'creation') return;
+  draft[field] = e.target.value;
+  updateCreatePreview();
+}
+
+function onClick(e) {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  const arg = el.dataset.arg;
+  if (act === 'draft') {
+    const [key, value] = arg.split(':');
+    draft[key] = value;
+    render();
+    return;
+  }
+  if (act === 'title-new') { mode = 'creation'; draft = defaultDraft(); render(); return; }
+  if (act === 'title-continue') {
+    const loaded = loadGame(storage);
+    if (loaded) { state = loaded; updateDerived(state); mode = 'game'; render(); }
+    return;
+  }
+  if (act === 'to-title') { mode = 'title'; state = null; render(); return; }
+  if (act === 'create-random') { randomizeDraft(); render(); return; }
+  if (act === 'create-submit') {
+    if (!String(draft.firstName).trim() || !String(draft.lastName).trim()) return;
+    state = createInitialState({ ...draft, targetHeightCm: Number(draft.targetHeightCm) }, meta);
+    mode = 'game';
+    tab = 'hub';
+    beginLife(state);
+    commit();
+    return;
+  }
+  if (!state) return;
+  switch (act) {
+    case 'tab': tab = arg; render(); break;
+    case 'action': applyAction(state, arg); commit(); break;
+    case 'event-option': resolveEvent(state, Number(arg)); commit(); break;
+    case 'result-continue': continueAfterResult(state); commit(); break;
+    case 'match-option': resolveMatchChoice(state, arg); commit(); break;
+    case 'invest': invest(state, Number(arg)); commit(); break;
+    case 'divest': divest(state, Number(arg)); commit(); break;
+    case 'lifestyle': setLifestyle(state, arg); commit(); break;
+    case 'look': applyLook(arg); commit(); break;
+    case 'end-story': endStory(state); commit(); break;
+    case 'new-life':
+      registerMeta();
+      clearSave(storage);
+      state = null;
+      mode = 'creation';
+      draft = defaultDraft();
+      meta = loadMeta(storage);
+      render();
+      break;
+    default: break;
+  }
+}
+
+function randomizeDraft() {
+  const tmp = { rng: { s: Date.now() >>> 0 } };
+  const origin = pick(tmp, ORIGINS);
+  draft.origin = origin.id;
+  draft.firstName = pick(tmp, origin.first.map((s) => s.trim()));
+  draft.lastName = pick(tmp, origin.last.map((s) => s.trim()));
+  draft.skinTone = pick(tmp, SKIN_TONES).id;
+  draft.birthCityId = pick(tmp, CITIES).id;
+  draft.targetHeightCm = randInt(tmp, 168, 200);
+  draft.hairStyle = pick(tmp, HAIR_STYLES).id;
+  draft.hairColor = pick(tmp, HAIR_COLORS.slice(0, 5)).id;
+}
+
+function applyLook(arg) {
+  const [key, value] = arg.split(':');
+  const p = state.player;
+  const a = p.appearance;
+  if (key === 'tattooZone') {
+    if (a.tattoo) a.tattoo.zone = value;
+    return;
+  }
+  const lists = { hairStyle: HAIR_STYLES, hairColor: HAIR_COLORS, beard: BEARDS, outfit: OUTFITS, accessory: ACCESSORIES, tattoo: TATTOOS };
+  const list = lists[key];
+  if (!list) return;
+  const item = list.find((i) => i.id === value);
+  if (!item) return;
+  if (key === 'tattoo') {
+    if (value === 'aucun') { a.tattoo = null; return; }
+    if (p.finances.cash < item.price) return;
+    p.finances.cash -= item.price;
+    a.tattoo = { motif: value, zone: a.tattoo?.zone || 'bras-droit' };
+    addHistory(state, `Nouveau tatouage : ${item.label} (${TATTOO_ZONES.find((z) => z.id === a.tattoo.zone)?.label}).`);
+    return;
+  }
+  if (a[key] === value) return;
+  if (p.finances.cash < item.price) return;
+  p.finances.cash -= item.price;
+  a[key] = value;
+}
+
+function render() {
+  if (mode === 'title' || !state) { renderTitleOrCreation(); return; }
+  renderGame();
+}
+
+function renderTitleOrCreation() {
+  $('#navbar').innerHTML = '';
+  $('#topbar').innerHTML = '';
+  if (mode === 'creation') { renderCreation(); return; }
+  const save = loadGame(storage);
+  $('#screen').innerHTML = `
+    <div class="center" style="padding:24px 0 10px">
+      <div style="font-size:52px">🏈</div>
+      <h1>Gridiron Life</h1>
+      <p class="subtitle">Une vie de football américain, de la naissance à l'héritage.</p>
+    </div>
+    <div class="card">
+      <button class="btn primary" data-act="title-new">Nouvelle vie<small>Créer ton joueur et commencer à la naissance</small></button>
+      ${save ? `<button class="btn" data-act="title-continue">Continuer<small>${esc(fullName(save.player))} · ${save.player.age} ans · ${esc(stageLabel(save))}</small></button>` : ''}
+    </div>
+    <div class="card center">
+      <span class="badge gold">Vies vécues : ${meta.lives || 0}</span>
+      <span class="badge">Points legacy : ${meta.totalPoints || 0}</span>
+      ${meta.bestGrade ? `<span class="badge green">Meilleur rang : ${meta.bestGrade}</span>` : ''}
+      <p class="small muted mt">Les points legacy améliorent le potentiel de tes prochaines vies.</p>
+    </div>`;
+}
+
+function chipGroup(key, items, current, withColor = false) {
+  return `<div class="chips">${items.map((i) => `
+    <button class="chip ${current === i.id ? 'selected' : ''}" data-act="draft" data-arg="${key}:${i.id}">
+      ${withColor ? `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${i.color};margin-right:6px;vertical-align:-2px"></span>` : ''}${esc(i.label)}
+    </button>`).join('')}</div>`;
+}
+
+function renderCreation() {
+  const countries = [...new Set(CITIES.map((c) => c.country))];
+  $('#screen').innerHTML = `
+    <h2>Crée ton joueur</h2>
+    <p class="subtitle">Cette identité te suivra toute ta vie. Tu pourras changer de look en cours de route.</p>
+    <div class="card">
+      <div class="avatar-wrap"><canvas id="create-avatar" class="avatar"></canvas></div>
+      <label class="label">Prénom</label>
+      <input data-field="firstName" value="${esc(draft.firstName)}" placeholder="Ex. Malik" maxlength="20" />
+      <label class="label">Nom</label>
+      <input data-field="lastName" value="${esc(draft.lastName)}" placeholder="Ex. Jefferson" maxlength="20" />
+      <label class="label">Ethnie d'origine</label>
+      ${chipGroup('origin', ORIGINS, draft.origin)}
+      <label class="label">Carnation</label>
+      ${chipGroup('skinTone', SKIN_TONES, draft.skinTone, true)}
+      <label class="label">Ville / pays de naissance</label>
+      <select data-field="birthCityId">
+        ${countries.map((country) => `<optgroup label="${esc(country)}">${CITIES.filter((c) => c.country === country).map((c) => `<option value="${c.id}" ${draft.birthCityId === c.id ? 'selected' : ''}>${esc(cityLabel(c))} · coût ${c.costIndex} · culture foot ${Math.round(c.footballCulture * 100)}%</option>`).join('')}</optgroup>`).join('')}
+      </select>
+      <label class="label">Taille adulte visée : <strong>${esc(draft.targetHeightCm)} cm</strong></label>
+      <input type="range" min="160" max="210" step="1" data-field="targetHeightCm" value="${esc(draft.targetHeightCm)}" />
+      <p class="small muted">Ta taille influence les postes accessibles. Ton poids évolueras selon tes choix.</p>
+      <label class="label">Coiffure de départ</label>
+      ${chipGroup('hairStyle', HAIR_STYLES, draft.hairStyle)}
+      <label class="label">Couleur de cheveux</label>
+      ${chipGroup('hairColor', HAIR_COLORS, draft.hairColor, true)}
+    </div>
+    <button class="btn" data-act="create-random">🎲 Personnage aléatoire</button>
+    <button class="btn primary" data-act="create-submit">Commencer sa vie</button>
+    <button class="btn" data-act="to-title">Retour</button>`;
+  updateCreatePreview();
+}
+
+function updateCreatePreview() {
+  const canvas = $('#create-avatar');
+  if (canvas) drawAvatar(canvas, fakePreviewPlayer());
+  const range = document.querySelector('input[type="range"][data-field="targetHeightCm"]');
+  if (range) {
+    const label = range.previousElementSibling;
+    if (label) label.innerHTML = `Taille adulte visée : <strong>${esc(range.value)} cm</strong>`;
+  }
+}
+
+function topbarHTML() {
+  const p = state.player;
+  return `
+    <div class="row spread">
+      <div>
+        <strong>${esc(fullName(p))}</strong>
+        <div class="small muted">${p.age} ans · ${esc(stageLabel(state))} · Semaine ${state.time.week}/12 · ${state.time.year}</div>
+      </div>
+      <div style="text-align:right">
+        <strong class="gold-text">${fmt(p.finances.cash)}</strong>
+        <div class="small muted">${state.time.week > SEASON_WEEKS ? 'Hors-saison' : 'Saison'}</div>
+      </div>
+    </div>`;
+}
+
+const NAV = [['hub', '🏠', 'Vie'], ['career', '📊', 'Carrière'], ['finances', '💰', 'Argent'], ['relations', '❤️', 'Liens'], ['look', '✂️', 'Look']];
+
+function navbarHTML() {
+  return NAV.map(([id, icon, label]) => `<button data-act="tab" data-arg="${id}" class="${tab === id ? 'active' : ''}"><span class="icon">${icon}</span>${label}</button>`).join('');
+}
+
+function renderGame() {
+  if (state.phase === 'end') registerMeta();
+  $('#topbar').innerHTML = topbarHTML();
+  const screen = $('#screen');
+  const nav = $('#navbar');
+  if (state.phase === 'end') { screen.innerHTML = legacyHTML(); nav.innerHTML = ''; }
+  else if (state.phase === 'event') { screen.innerHTML = eventHTML(); nav.innerHTML = ''; }
+  else if (state.phase === 'result') { screen.innerHTML = resultHTML(); nav.innerHTML = ''; }
+  else if (state.phase === 'match') { screen.innerHTML = matchHTML(); nav.innerHTML = ''; }
+  else {
+    screen.innerHTML = { hub: hubHTML, career: careerHTML, finances: financesHTML, relations: relationsHTML, look: lookHTML }[tab]();
+    nav.innerHTML = navbarHTML();
+  }
+  postRender();
+}
+
+function postRender() {
+  document.querySelectorAll('canvas[data-avatar]').forEach((canvas) => {
+    drawAvatar(canvas, state.player, { jersey: canvas.dataset.avatar === 'jersey' });
+  });
+  const field = $('#field');
+  if (field && state.match) drawField(field, state.match, state.player);
+}
+
+function badgesHTML() {
+  const p = state.player;
+  const pos = getPosition(p.position);
+  const badges = [
+    pos ? `<span class="badge gold">${esc(pos.name)}</span>` : '',
+    `<span class="badge">OVR ${overall(p)}</span>`,
+    p.stage === 'high' || p.stage === 'college' ? `<span class="badge gold">${'★'.repeat(computeStars(state))}${'☆'.repeat(5 - computeStars(state))}</span>` : '',
+    p.team ? `<span class="badge green">${esc(p.team.name)}</span>` : '',
+    p.injury ? `<span class="badge red">🤕 ${esc(p.injury.label)} (${p.injury.weeksLeft} sem.)</span>` : '',
+    p.retirement?.hallOfFame ? '<span class="badge gold">🏛️ Hall of Fame</span>' : '',
+  ];
+  return badges.join('');
+}
+
+function physicalHTML() {
+  const p = state.player;
+  const [min, max] = idealBMIRange(p);
+  const info = bmiLabel(p);
+  return `
+    <div class="card">
+      <h3>Physique</h3>
+      <div class="row spread small"><span>Taille</span><strong>${p.heightCm} cm</strong></div>
+      <div class="row spread small"><span>Poids</span><strong>${p.weightKg} kg</strong></div>
+      <div class="row spread small"><span>IMC</span><strong class="${info.tone === 'good' ? 'good-text' : 'bad-text'}">${bmi(p).toFixed(1)} <span class="muted">(idéal ${min}-${max})</span></strong></div>
+      <p class="small ${info.tone === 'good' ? 'good-text' : 'bad-text'}">${esc(info.label)}</p>
+      <div class="stat mt"><div class="row spread"><span class="small">Santé</span><span class="small">${Math.round(p.health)}</span></div>${bar(p.health, 100, p.health > 50 ? 'good' : 'bad')}</div>
+      <div class="stat"><div class="row spread"><span class="small">Moral</span><span class="small">${Math.round(p.morale)}</span></div>${bar(p.morale, 100, p.morale > 50 ? 'good' : 'bad')}</div>
+    </div>`;
+}
+
+function hubHTML() {
+  const p = state.player;
+  const actions = currentActions(state);
+  return `
+    <div class="card center">
+      <div class="avatar-wrap"><canvas data-avatar="${p.team ? 'jersey' : 'plain'}" class="avatar"></canvas></div>
+      <div>${badgesHTML()}</div>
+    </div>
+    ${physicalHTML()}
+    <div class="card">
+      <h3>Ta semaine</h3>
+      <p class="small muted">Choisis une action. Ensuite : événement éventuel, puis match le week-end.</p>
+      ${actions.map((a) => `
+        <button class="btn" data-act="action" data-arg="${a.id}" ${a.disabled ? 'disabled' : ''}>
+          ${a.icon} ${esc(a.label)}<small>${esc(a.disabled || a.desc)}</small>
+        </button>`).join('')}
+      ${['retired', 'reconversion'].includes(p.stage) ? '<button class="btn danger" data-act="end-story">Terminer l’histoire et voir ton héritage</button>' : ''}
+    </div>`;
+}
+
+function careerHTML() {
+  const p = state.player;
+  const c = p.career;
+  const potentialLabel = p.potential >= 90 ? 'Élite' : p.potential >= 80 ? 'Élevé' : p.potential >= 70 ? 'Moyen' : 'Faible';
+  const nflTeam = p.team?.kind === 'nfl' ? getTeam(p.team.id) : null;
+  return `
+    <div class="card">
+      <h3>Statistiques</h3>
+      <p class="small muted">Potentiel estimé : <strong>${potentialLabel}</strong> · Note globale : <strong>${overall(p)}</strong></p>
+      ${STAT_KEYS.map((k) => {
+        const eff = effectiveStat(p, k);
+        const modified = Math.abs(eff - p.stats[k]) > 0.5;
+        return `<div class="stat"><div class="row spread"><span class="small">${STAT_LABELS[k]}</span><span class="small">${Math.round(p.stats[k])}${modified ? ` <span class="bad-text">(eff. ${Math.round(eff)})</span>` : ''}</span></div>${bar(p.stats[k])}</div>`;
+      }).join('')}
+    </div>
+    <div class="card">
+      <h3>Équipe & contrat</h3>
+      ${p.team ? `<p><strong>${esc(p.team.name)}</strong></p>` : '<p class="muted">Sans équipe.</p>'}
+      ${nflTeam ? `<p class="small muted">${esc(nflTeam.stadium)} · ${esc(nflTeam.conf)} ${esc(nflTeam.div)}</p>` : ''}
+      ${p.contract ? `<p class="small">Salaire : <strong>${fmt(p.contract.salary)}</strong>/an · ${p.contract.yearsLeft} an(s) restant(s)</p>` : ''}
+      ${p.scholarship ? `<p class="small">Université : ${esc(p.team?.name || '')} · ${p.scholarship.scholarship ? 'Bourse' : 'Walk-on'} · NIL ${fmt(p.scholarship.nilPerWeek || 0)}/sem.</p>` : ''}
+      ${c.draft ? `<p class="small">Draft : ${c.draft.round ? `tour ${c.draft.round}, pick ${c.draft.pick}` : 'non drafté'}</p>` : ''}
+      ${p.retirement ? `<p class="small">Retraite à ${p.retirement.age} ans · pension ${fmt(p.retirement.pensionPerYear)}/an · voie : ${esc(p.retirement.path || 'à définir')}</p>` : ''}
+    </div>
+    <div class="card">
+      <h3>Palmarès</h3>
+      <span class="badge">Matchs ${c.games}</span><span class="badge">Victoires ${c.wins}</span>
+      <span class="badge">Yards ${c.yards}</span><span class="badge">TD ${c.tds}</span>
+      <span class="badge">Plaquages ${c.tackles}</span><span class="badge">Sacks ${c.sacks}</span>
+      <span class="badge">Interceptions ${c.ints}</span><span class="badge">FG ${c.fg || 0}</span>
+      <span class="badge gold">Pro Bowls ${c.probowls}</span><span class="badge gold">All-Pro ${c.allpros}</span>
+      <span class="badge gold">Titres ${c.championships}</span>
+      <span class="badge">Saisons pro ${c.seasonsPro}</span><span class="badge">Note moy. ${avgRating(p).toFixed(0)}</span>
+    </div>
+    <div class="card">
+      <h3>Ta histoire</h3>
+      <div class="timeline">${p.history.slice(-40).reverse().map((h) => `<div class="event"><div class="year">${h.year} · ${h.age} ans</div>${esc(h.text)}</div>`).join('')}</div>
+    </div>`;
+}
+
+function financesHTML() {
+  const p = state.player;
+  const f = p.finances;
+  return `
+    <div class="card">
+      <h3>Patrimoine</h3>
+      <div class="row spread"><span>Liquidités</span><strong class="gold-text">${fmt(f.cash)}</strong></div>
+      <div class="row spread"><span>Investissements</span><strong>${fmt(f.investments)}</strong></div>
+      <div class="row spread"><span>Dettes</span><strong class="${f.debt > 0 ? 'bad-text' : ''}">${fmt(f.debt)}</strong></div>
+      <p class="small muted mt">Revenus semaine : ${fmt(p.flags.lastIncome || 0)} · Dépenses : ${fmt(p.flags.lastExpenses || 0)}</p>
+      ${p.flags.bankruptcy ? '<p class="bad-text small">⚠️ Tu as fait faillite. Ton héritage en souffre.</p>' : ''}
+    </div>
+    <div class="card">
+      <h3>Train de vie</h3>
+      <div class="chips">
+        ${[['simple', 'Simple'], ['standard', 'Standard'], ['luxueuse', 'Luxueuse']].map(([id, label]) => `<button class="chip ${f.lifestyle === id ? 'selected' : ''}" data-act="lifestyle" data-arg="${id}">${label}</button>`).join('')}
+      </div>
+      <p class="small muted">Un train de vie luxueux coûte 2,2× plus cher chaque semaine.</p>
+    </div>
+    <div class="card">
+      <h3>Investir ( +5 % / an )</h3>
+      <div class="row">
+        <button class="btn" data-act="invest" data-arg="1000" ${f.cash < 1000 ? 'disabled' : ''}>Investir 1 000 $</button>
+        <button class="btn" data-act="invest" data-arg="10000" ${f.cash < 10000 ? 'disabled' : ''}>Investir 10 000 $</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-act="divest" data-arg="1000" ${f.investments < 1000 ? 'disabled' : ''}>Retirer 1 000 $</button>
+        <button class="btn" data-act="divest" data-arg="10000" ${f.investments < 10000 ? 'disabled' : ''}>Retirer 10 000 $</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Sponsors & revenus</h3>
+      ${p.sponsors.length ? p.sponsors.map((s) => `<p class="small">📣 ${esc(s.name)} : ${fmt(s.perWeek)}/sem. (${s.weeksLeft} sem. restantes)</p>`).join('') : '<p class="small muted">Aucun sponsor actif.</p>'}
+      ${p.retirement ? `<p class="small">🏦 Pension NFL : ${fmt(p.retirement.pensionPerYear)}/an</p>` : ''}
+    </div>`;
+}
+
+function relationsHTML() {
+  const p = state.player;
+  const rows = [
+    ['Tes parents', p.relations.parents],
+    [`Coach ${p.npcs.coachName}`, p.relations.coach],
+    [`Agent ${p.npcs.agentName}`, p.relations.agent],
+    [p.npcs.partnerName ? `❤ ${p.npcs.partnerName}` : 'Vie amoureuse (célibataire)', p.relations.partner],
+    [`Rival ${p.npcs.rivalName}`, p.relations.rival],
+    ['Tes amis', p.relations.friends],
+  ];
+  return `
+    <div class="card">
+      <h3>Tes relations</h3>
+      <p class="small muted">Ils se souviennent de tes choix. Une relation proche de -100 peut fermer des portes.</p>
+      ${rows.map(([name, v]) => `<div class="stat"><div class="row spread"><span class="small">${esc(name)}</span><span class="small">${Math.round(v)}</span></div>${relBar(v)}</div>`).join('')}
+    </div>
+    <div class="card">
+      <h3>Origines</h3>
+      <p class="small">${esc(getOrigin(p.origin).label)} · né à ${esc(cityLabel(getCity(p.birthCityId)))}</p>
+      <p class="small muted">Taille adulte visée : ${p.targetHeightCm} cm</p>
+    </div>`;
+}
+
+function lookSection(key, title, items, current, withColor = false) {
+  const cash = state.player.finances.cash;
+  return `
+    <h3>${title}</h3>
+    <div class="chips">${items.map((i) => {
+      const selected = current === i.id;
+      const disabled = !selected && cash < (i.price || 0);
+      return `<button class="chip ${selected ? 'selected' : ''}" data-act="look" data-arg="${key}:${i.id}" ${disabled ? 'disabled' : ''}>
+        ${withColor ? `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${i.color};margin-right:6px;vertical-align:-2px"></span>` : ''}
+        ${esc(i.label)}${i.price ? ` · ${i.price} <!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <title>Gridiron Life</title>
+  <style>
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --panel-2: #1c2330;
+  --border: #2b3345;
+  --text: #e6edf3;
+  --muted: #8b98a9;
+  --accent: #f0b429;
+  --accent-2: #2f81f7;
+  --good: #3fb950;
+  --bad: #f85149;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+#topbar {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 5;
+}
+
+#screen {
+  flex: 1;
+  padding: 16px;
+  padding-bottom: 90px;
+}
+
+#navbar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+#navbar button {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 10px 2px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+#navbar button .icon { font-size: 20px; }
+#navbar button.active { color: var(--accent); }
+
+h1 { font-size: 24px; margin-bottom: 4px; }
+h2 { font-size: 19px; margin: 18px 0 10px; }
+h3 { font-size: 16px; margin: 14px 0 8px; }
+.subtitle { color: var(--muted); font-size: 14px; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.card.speaker { border-left: 4px solid var(--accent-2); }
+
+.btn {
+  display: block;
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--accent); color: #1a1a1a; font-weight: 700; border: none; }
+.btn.primary:disabled { background: var(--panel-2); color: var(--muted); }
+.btn small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.btn.primary small { color: #5c4a1a; }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+
+.row { display: flex; gap: 10px; align-items: center; }
+.row.wrap { flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+.grow { flex: 1; }
+
+.label { font-size: 13px; color: var(--muted); margin: 12px 0 4px; display: block; }
+
+input, select {
+  width: 100%;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 12px;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chip {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.chip.selected { border-color: var(--accent); color: var(--accent); }
+
+.stat { margin-bottom: 10px; }
+.stat .row { font-size: 13px; margin-bottom: 3px; }
+.bar { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--accent-2); border-radius: 4px; transition: width 0.3s; }
+.bar.good > div { background: var(--good); }
+.bar.bad > div { background: var(--bad); }
+
+.badge {
+  display: inline-block;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-size: 12px;
+  margin: 0 6px 6px 0;
+}
+.badge.gold { color: var(--accent); border-color: var(--accent); }
+.badge.green { color: var(--good); border-color: var(--good); }
+.badge.red { color: var(--bad); border-color: var(--bad); }
+
+.avatar-wrap { display: flex; justify-content: center; padding: 8px 0; }
+canvas.avatar {
+  background: linear-gradient(180deg, #1c2330 0%, #0d1117 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  image-rendering: pixelated;
+}
+
+.field {
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  image-rendering: pixelated;
+}
+
+.timeline { border-left: 2px solid var(--border); padding-left: 14px; }
+.timeline .event { margin-bottom: 14px; font-size: 14px; }
+.timeline .event .year { color: var(--accent); font-size: 12px; font-weight: 700; }
+
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.center { text-align: center; }
+.mt { margin-top: 14px; }
+.good-text { color: var(--good); }
+.bad-text { color: var(--bad); }
+.gold-text { color: var(--accent); }
+
+.scoreboard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--panel-2);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+
+.log {
+  background: var(--panel-2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.log div { padding: 3px 0; border-bottom: 1px solid var(--border); }
+.log div:last-child { border-bottom: none; }
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar"></header>
+    <main id="screen"></main>
+    <nav id="navbar"></nav>
+  </div>
+   : ''}
+      </button>`;
+    }).join('')}</div>`;
+}
+
+function lookHTML() {
+  const p = state.player;
+  const a = p.appearance;
+  return `
+    <div class="card center">
+      <div class="avatar-wrap"><canvas data-avatar="plain" class="avatar"></canvas></div>
+      <p class="small muted">Personnalise ton look à tout moment. Les options payantes débitent tes liquidités (${fmt(p.finances.cash)}).</p>
+    </div>
+    <div class="card">
+      ${lookSection('hairStyle', 'Coiffure', HAIR_STYLES, a.hairStyle)}
+      ${lookSection('hairColor', 'Couleur de cheveux', HAIR_COLORS, a.hairColor, true)}
+      ${lookSection('beard', 'Barbe', BEARDS, a.beard)}
+      ${lookSection('tattoo', 'Tatouage', TATTOOS, a.tattoo?.motif || 'aucun')}
+      ${a.tattoo ? `<h3>Zone du tatouage</h3><div class="chips">${TATTOO_ZONES.map((z) => `<button class="chip ${a.tattoo.zone === z.id ? 'selected' : ''}" data-act="look" data-arg="tattooZone:${z.id}">${esc(z.label)}</button>`).join('')}</div>` : ''}
+      ${lookSection('outfit', 'Style vestimentaire', OUTFITS, a.outfit, true)}
+      ${lookSection('accessory', 'Accessoires', ACCESSORIES, a.accessory)}
+    </div>`;
+}
+
+function eventHTML() {
+  const view = getEvent(state);
+  if (!view) return '<div class="card">Événement inconnu.</div>';
+  const initials = view.speaker.name ? view.speaker.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '🏈';
+  return `
+    <div class="card speaker">
+      <div class="row">
+        <div style="width:44px;height:44px;border-radius:50%;background:var(--accent-2);display:flex;align-items:center;justify-content:center;font-weight:700">${esc(initials)}</div>
+        <div><strong>${esc(view.speaker.name || 'Narration')}</strong><div class="small muted">${esc(view.speaker.role)}</div></div>
+      </div>
+      <h2 class="mt">${esc(view.title)}</h2>
+      <p>${nl2br(view.text)}</p>
+    </div>
+    ${view.options.map((o, i) => `<button class="btn" data-act="event-option" data-arg="${i}">${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`).join('')}`;
+}
+
+function resultHTML() {
+  const r = state.pendingResult;
+  if (!r) return '<div class="card">…</div>';
+  return `
+    <div class="card">
+      <h2>${esc(r.title || 'Résultat')}</h2>
+      <p>${nl2br(r.text)}</p>
+      ${r.summary?.length ? `<div class="mt">${r.summary.map((s) => `<span class="badge">${esc(s)}</span>`).join('')}</div>` : ''}
+    </div>
+    <button class="btn primary" data-act="result-continue">Continuer</button>`;
+}
+
+function matchHTML() {
+  const m = state.match;
+  if (!m) return '<div class="card">Pas de match.</div>';
+  const choice = getMatchChoice(state);
+  return `
+    <div class="scoreboard">
+      <span>${esc(m.teamName)}</span>
+      <span class="gold-text">${m.scoreUs} - ${m.scoreThem}</span>
+      <span>${esc(m.opp.name)}</span>
+    </div>
+    <canvas id="field" class="field"></canvas>
+    <div class="log mt">${m.log.slice(-9).reverse().map((l) => `<div>${esc(l)}</div>`).join('')}</div>
+    ${choice ? `
+      <div class="card speaker">
+        <h3>${esc(choice.title)}</h3>
+        <p class="small">${esc(choice.text)}</p>
+      </div>
+      ${choice.options.map((o) => `<button class="btn primary" data-act="match-option" data-arg="${o.id}">${esc(o.label)}<small>${esc(o.hint)}</small></button>`).join('')}
+    ` : '<div class="card center">Simulation en cours…</div>'}`;
+}
+
+function legacyHTML() {
+  const p = state.player;
+  const l = p.legacy;
+  const c = p.career;
+  if (!l) return '<div class="card">Héritage indisponible.</div>';
+  return `
+    <div class="card center">
+      <div class="avatar-wrap"><canvas data-avatar="plain" class="avatar"></canvas></div>
+      <div style="font-size:64px;font-weight:800" class="gold-text">${l.grade}</div>
+      <h2>${esc(l.title)}</h2>
+      <p class="subtitle">${esc(fullName(p))} · ${p.age} ans · score d'héritage ${l.score}</p>
+      <span class="badge gold">+${l.points} points legacy</span>
+      ${p.retirement?.hallOfFame ? '<span class="badge gold">🏛️ Hall of Fame</span>' : ''}
+    </div>
+    <div class="card">
+      <h3>Carrière en bref</h3>
+      <span class="badge">Saisons pro ${c.seasonsPro}</span><span class="badge">Matchs ${c.games}</span>
+      <span class="badge">Yards ${c.yards}</span><span class="badge">TD ${c.tds}</span>
+      <span class="badge gold">Pro Bowls ${c.probowls}</span><span class="badge gold">Titres ${c.championships}</span>
+      <p class="small mt">Patrimoine final : <strong>${fmt(l.money)}</strong></p>
+      <p class="small">Draft : ${c.draft?.round ? `tour ${c.draft.round} (pick ${c.draft.pick})` : 'non drafté'} · Retraite : ${p.retirement ? `${p.retirement.age} ans (${esc(p.retirement.reason)})` : 'précoce'}</p>
+    </div>
+    <div class="card">
+      <h3>Moments clés</h3>
+      <div class="timeline">${p.history.filter((h) => /Draft|Super Bowl|Hall of Fame|Pro Bowl|Engagement|Retraite|Naissance|bienvenue|Bienvenue/i.test(h.text)).slice(-12).reverse().map((h) => `<div class="event"><div class="year">${h.year} · ${h.age} ans</div>${esc(h.text)}</div>`).join('')}</div>
+    </div>
+    <button class="btn primary" data-act="new-life">Commencer une nouvelle vie<small>Tes points legacy rendent la prochaine vie plus forte</small></button>
+    <button class="btn" data-act="to-title">Retour au menu</button>`;
+}
+
+// ==== js/main.js ====
+
+
+boot();
+
+})();
+</script>
+</body>
+</html>

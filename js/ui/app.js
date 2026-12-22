@@ -2,7 +2,7 @@ import {
   createInitialState, loadGame, saveGame, clearSave, loadMeta, saveMeta,
   age, stageLabel, fullName, updateDerived, addHistory, SEASON_WEEKS,
 } from '../core/state.js';
-import * as engine from '../core/engine.js';
+import { currentActions, applyAction, getEvent, resolveEvent, continueAfterResult, invest, divest, setLifestyle, endStory, beginLife } from '../core/js';
 import { getMatchChoice, resolveMatchChoice } from '../core/match.js';
 import { overall, bmi, idealBMIRange, bmiLabel, STAT_LABELS, STAT_KEYS, effectiveStat, heightForAge, healthyWeight } from '../core/physical.js';
 import { computeStars, avgRating } from '../core/career.js';
@@ -99,22 +99,22 @@ function onClick(e) {
     state = createInitialState({ ...draft, targetHeightCm: Number(draft.targetHeightCm) }, meta);
     mode = 'game';
     tab = 'hub';
-    engine.beginLife(state);
+    beginLife(state);
     commit();
     return;
   }
   if (!state) return;
   switch (act) {
     case 'tab': tab = arg; render(); break;
-    case 'action': engine.applyAction(state, arg); commit(); break;
-    case 'event-option': engine.resolveEvent(state, Number(arg)); commit(); break;
-    case 'result-continue': engine.continueAfterResult(state); commit(); break;
+    case 'action': applyAction(state, arg); commit(); break;
+    case 'event-option': resolveEvent(state, Number(arg)); commit(); break;
+    case 'result-continue': continueAfterResult(state); commit(); break;
     case 'match-option': resolveMatchChoice(state, arg); commit(); break;
-    case 'invest': engine.invest(state, Number(arg)); commit(); break;
-    case 'divest': engine.divest(state, Number(arg)); commit(); break;
-    case 'lifestyle': engine.setLifestyle(state, arg); commit(); break;
+    case 'invest': invest(state, Number(arg)); commit(); break;
+    case 'divest': divest(state, Number(arg)); commit(); break;
+    case 'lifestyle': setLifestyle(state, arg); commit(); break;
     case 'look': applyLook(arg); commit(); break;
-    case 'end-story': engine.endStory(state); commit(); break;
+    case 'end-story': endStory(state); commit(); break;
     case 'new-life':
       registerMeta();
       clearSave(storage);
@@ -323,7 +323,7 @@ function physicalHTML() {
 
 function hubHTML() {
   const p = state.player;
-  const actions = engine.currentActions(state);
+  const actions = currentActions(state);
   return `
     <div class="card center">
       <div class="avatar-wrap"><canvas data-avatar="${p.team ? 'jersey' : 'plain'}" class="avatar"></canvas></div>
@@ -475,7 +475,7 @@ function lookHTML() {
 }
 
 function eventHTML() {
-  const view = engine.getEvent(state);
+  const view = getEvent(state);
   if (!view) return '<div class="card">Événement inconnu.</div>';
   const initials = view.speaker.name ? view.speaker.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() : '🏈';
   return `
