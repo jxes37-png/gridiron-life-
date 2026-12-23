@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity, resolveIdentityData, resolveParents, partnerForPlayer, roleEntries, MAX_FRIENDS_PER_GAME, familyStatusText,
+  buildIdentity, buildIdentities, ensureIdentities, originFromEthnie, skinFromCarnation, NPC_ROLES, resolveIdentity, resolveIdentityData, resolveParents, partnerForPlayer, roleEntries, MAX_FRIENDS_PER_GAME, familyStatusText, editableNpcs, findEditableNpc, updateNpcIdentity,
 } from '../js/core/npc.js';
 import { FEMALE_FIRST } from '../js/data/names.js';
-import { createInitialState, updateDerived } from '../js/core/state.js';
+import { createInitialState, updateDerived, saveGame, loadGame, SAVE_KEY } from '../js/core/state.js';
 import * as engine from '../js/core/engine.js';
 
 const sofiaEntry = [{
@@ -321,6 +321,8 @@ test('foyer : deux parents homme/femme ou un parent seul avec une raison stable'
 test('migration famille : parent existant conservé et second parent ajouté', () => {
   const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 5 });
   const existing = state.player.npcs.identities.parents;
+  existing.name = 'Existing Parent';
+  existing.nameEdited = false;
   delete state.player.npcs.parents;
   delete state.player.npcs.familyStatus;
   updateDerived(state);
@@ -354,4 +356,110 @@ test('cohérence familiale : Talia exclue des partenaires si la parent 4 est la 
     state.rng.s += 97;
     assert.notEqual(partnerForPlayer(state).name, 'Talia Kibasawa');
   }
+});
+
+test('registre PNJ et modification complète avec âge évolutif sauvegardé', () => {
+  const state = createInitialState({ firstName: 'Alex', lastName: 'Durand', seed: 42, birthYear: 2000 });
+  state.time.year = 2016;
+  updateDerived(state);
+  const entries = editableNpcs(state);
+  assert.equal(new Set(entries.map((entry) => entry.key)).size, entries.length);
+  assert.deepEqual(new Set(entries.map((entry) => entry.role)), new Set(NPC_ROLES));
+  assert.ok(findEditableNpc(state, 'coach'));
+  const result = updateNpcIdentity(state, 'coach', {
+    name: 'Ada Lovelace', age: 50, description: 'Nouvelle histoire.', skinTone: 'claire',
+    appearance: { hairStyle: 'long', hairColor: 'blond', outfit: 'classique' }, portrait: { type: 'avatar' },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.identity.nameEdited, true);
+  assert.equal(result.identity.edited, true);
+  assert.equal(result.identity.ageOffset, 34);
+  assert.equal(resolveIdentity(state, 'coach').age, 50);
+  assert.equal(state.player.npcs.coachName, 'Ada Lovelace');
+  assert.equal(result.identity.appearance.hairStyle, 'long');
+  state.time.year = 2017;
+  updateDerived(state);
+  assert.equal(resolveIdentity(state, 'coach').age, 51);
+  const memory = new Map();
+  const storage = { getItem: (key) => memory.get(key) || null, setItem: (key, value) => memory.set(key, value), removeItem: (key) => memory.delete(key) };
+  saveGame(state, storage);
+  assert.ok(memory.has(SAVE_KEY));
+  const loaded = loadGame(storage);
+  assert.equal(resolveIdentity(loaded, 'coach').name, 'Ada Lovelace');
+  assert.equal(resolveIdentity(loaded, 'coach').age, 51);
+  assert.equal(loaded.player.npcs.identities.coach.appearance.hairColor, 'blond');
+  assert.equal(loaded.player.npcs.identities.coach.portrait.type, 'avatar');
+});
+
+test('migration des anciennes identités vers les identifiants de fiches', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 3 });
+  for (const entry of editableNpcs(state)) delete entry.identity.sourceId;
+  updateDerived(state);
+  for (const entry of editableNpcs(state)) {
+    assert.notEqual(entry.identity.sourceId, undefined);
+    if (entry.identity.photoFile) assert.equal(entry.identity.sourceId, entry.identity.photoFile.replace(/\.[^.]+$/, ''));
+  }
+});
+
+test('validation des modifications PNJ et photo personnalisée', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 7 });
+  const dataUrl = 'data:image/jpeg;base64,abc123';
+  const result = updateNpcIdentity(state, 'doctor', { description: 'Background modifié.', portrait: { type: 'photo', photoDataUrl: dataUrl } });
+  assert.equal(result.ok, true);
+  assert.equal(result.identity.description, 'Background modifié.');
+  assert.equal(result.identity.portrait.photoDataUrl, dataUrl);
+  assert.ok(updateNpcIdentity(state, 'doctor', { name: '' }).error);
+  assert.ok(updateNpcIdentity(state, 'doctor', { age: -1 }).error);
+  assert.ok(updateNpcIdentity(state, 'doctor', { portrait: { type: 'photo', photoDataUrl: 'https://example.com/photo.jpg' } }).error);
+});
+
+test('les noms modifiés se propagent dans les liens familiaux', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 123 });
+  const agent1 = buildIdentity('agent', state.familySeed, null, roleEntries('agent').filter((entry) => entry.file === 'agent_1.jpg'));
+  const partner1 = buildIdentity('partner', state.familySeed, null, roleEntries('partner').filter((entry) => entry.file === 'partner_1.jpg'));
+  const parent4 = buildIdentity('parents', state.familySeed, null, roleEntries('parents').filter((entry) => entry.file === 'parent_4.jpg'));
+  state.player.npcs.identities.agent = agent1;
+  state.player.npcs.identities.partner = partner1;
+  state.player.npcs.parents = [parent4];
+  state.player.npcs.identities.parents = parent4;
+  state.player.npcs.familyStatus = { type: 'monoparental', reason: 'divorce', absentParent: { name: 'Parent Absent', gender: 'homme' } };
+  assert.equal(updateNpcIdentity(state, 'agent', { name: 'Agent Modifié' }).ok, true);
+  assert.equal(updateNpcIdentity(state, 'partner', { name: 'Talia Modifiée' }).ok, true);
+  const description = resolveIdentityData(state, parent4).description;
+  assert.ok(description.includes('Agent Modifié'), description);
+  assert.ok(description.includes('Talia Modifiée'), description);
+});
+
+test('modification volontaire des deux noms parentaux avec avertissement', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'Durand', seed: 1 });
+  assert.equal(state.player.npcs.familyStatus.type, 'couple');
+  const first = updateNpcIdentity(state, 'parents:0', { name: 'Père Libre' });
+  assert.equal(first.ok, true);
+  const second = updateNpcIdentity(state, 'parents:1', { name: 'Mère Libre' });
+  assert.equal(second.ok, true);
+  assert.ok(second.warning.includes('Attention'));
+  assert.deepEqual(state.player.npcs.parents.map((parent) => parent.name), ['Père Libre', 'Mère Libre']);
+});
+
+test('les retouches partenaire respectent les âges et survive aux tirages', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 1, birthYear: 2000 });
+  state.time.year = 2016;
+  updateDerived(state);
+  const partner = buildIdentity('partner', state.familySeed, null, roleEntries('partner').filter((entry) => entry.file === 'partner_1.jpg'));
+  state.player.npcs.identities.partner = partner;
+  state.player.npcs.partnerName = partner.name;
+  assert.ok(updateNpcIdentity(state, 'partner', { age: 17 }).error);
+  assert.ok(updateNpcIdentity(state, 'partner', { age: 18 }).error);
+  assert.equal(updateNpcIdentity(state, 'partner', { age: 16, ageMode: 'joueur' }).ok, true);
+  state.player.npcs.partnerName = null;
+  assert.equal(updateNpcIdentity(state, 'partner', { name: 'Future Star', age: 18 }).ok, true);
+  assert.notEqual(partnerForPlayer(state).name, 'Future Star');
+  state.time.year = 2018;
+  updateDerived(state);
+  let found = false;
+  for (let i = 0; i < 50; i++) {
+    state.rng.s += 97;
+    if (partnerForPlayer(state).name === 'Future Star') { found = true; break; }
+  }
+  assert.equal(found, true, 'la retouche du partenaire doit être réappliquée après un nouveau tirage');
 });

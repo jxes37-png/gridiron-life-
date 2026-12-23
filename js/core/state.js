@@ -96,6 +96,7 @@ export function createInitialState(creation, meta = null) {
         partnerName: null,
         rivalName: identities.rival.name,
         identities,
+        partnerEdits: {},
         parents: family.parents,
         familyStatus: family.familyStatus,
         friends,

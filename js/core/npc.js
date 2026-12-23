@@ -114,6 +114,7 @@ export function buildIdentity(role, seed, existingName = null, entriesOverride =
       ? `${meta.description.trim()}${meta.background ? ` ${meta.background.trim()}` : ''}`
       : defaultDescription(role, gender, ageText, origin, tmp, meta.background || ''),
     photoFile: entry?.url ? entry.file : null,
+    sourceId: entry ? (entry.file || entry.fiche || '').replace(/\.[^.]+$/, '') : null,
     minPlayerAge: meta.minPlayerAge || 0,
     hasCustomMeta: Boolean(entry && Object.keys(meta).length),
   };
@@ -178,10 +179,12 @@ export function buildFamily(seed, lastName = '') {
 function ensureFamily(state) {
   const npcs = state.player.npcs;
   const seed = state.familySeed ?? state.rng.s;
+  let preservedParent = null;
   if (!Array.isArray(npcs.parents) || !npcs.parents.length || !npcs.familyStatus) {
     const existing = npcs.identities?.parents;
     const generated = buildFamily(seed, state.player.lastName);
     if (existing && (!Array.isArray(npcs.parents) || !npcs.parents.length)) {
+      preservedParent = existing;
       const complement = buildParentPool(seed).find((parent) => parent.gender !== existing.gender);
       npcs.parents = complement ? [existing, complement] : [existing];
       npcs.familyStatus = complement ? { type: 'couple', reason: null, absentParent: null } : generated.familyStatus;
@@ -193,7 +196,12 @@ function ensureFamily(state) {
   npcs.parents = npcs.parents.slice(0, 2);
   const familyName = String(state.player.lastName || '').trim();
   if (npcs.parents.length === 2 && npcs.familyStatus?.type === 'couple' && !npcs.parents.some((parent) => hasFamilyName(parent, familyName))) {
-    npcs.parents[1] = withFamilyName(npcs.parents[1], familyName);
+    let index = -1;
+    for (let i = npcs.parents.length - 1; i >= 0; i--) {
+      if (!npcs.parents[i].nameEdited && npcs.parents[i] !== preservedParent) { index = i; break; }
+    }
+    if (index < 0) index = npcs.parents.findIndex((parent) => !parent.nameEdited);
+    if (index >= 0) npcs.parents[index] = withFamilyName(npcs.parents[index], familyName);
   }
   npcs.identities.parents = npcs.parents[0];
 }
@@ -208,14 +216,75 @@ export function ensureIdentities(state) {
   for (const role of NPC_ROLES) {
     if (!p.npcs.identities[role]) p.npcs.identities[role] = buildIdentity(role, state.rng.s, null);
   }
+  if (!p.npcs.partnerEdits) p.npcs.partnerEdits = {};
   p.npcs.coachName = p.npcs.identities.coach.name;
   p.npcs.agentName = p.npcs.identities.agent.name;
   p.npcs.rivalName = p.npcs.identities.rival.name;
-  if (p.npcs.partnerName) p.npcs.identities.partner.name = p.npcs.partnerName;
+  if (p.npcs.partnerName) {
+    if (p.npcs.identities.partner.nameEdited) p.npcs.partnerName = p.npcs.identities.partner.name;
+    else p.npcs.identities.partner.name = p.npcs.partnerName;
+  }
   if (!Array.isArray(p.npcs.friends) || !p.npcs.friends.length) p.npcs.friends = buildFriendIdentities(state.familySeed ?? state.rng.s);
   p.npcs.friends = p.npcs.friends.slice(0, MAX_FRIENDS_PER_GAME);
   if (p.npcs.friends.length) p.npcs.identities.friend = p.npcs.friends[0];
   ensureFamily(state);
+  for (const entry of editableNpcs(state)) {
+    const identity = entry.identity;
+    if (identity.sourceId !== undefined) continue;
+    if (identity.photoFile) identity.sourceId = identity.photoFile.replace(/\.[^.]+$/, '');
+    else {
+      const match = roleEntries(entry.role).find((candidate) => candidate.meta?.nom && candidate.meta.nom === identity.name);
+      identity.sourceId = match ? (match.file || match.fiche || '').replace(/\.[^.]+$/, '') : null;
+    }
+  }
+}
+
+export function editableNpcs(state) {
+  const npcs = state.player.npcs;
+  const out = [];
+  for (const role of ['coach', 'agent', 'partner', 'rival']) {
+    if (npcs.identities?.[role]) out.push({ key: role, role, identity: npcs.identities[role] });
+  }
+  (npcs.parents || []).forEach((identity, index) => out.push({ key: `parents:${index}`, role: 'parents', identity }));
+  (npcs.friends || []).forEach((identity, index) => out.push({ key: `friend:${index}`, role: 'friend', identity }));
+  for (const role of ['doctor', 'media', 'sponsor']) {
+    if (npcs.identities?.[role]) out.push({ key: role, role, identity: npcs.identities[role] });
+  }
+  return out;
+}
+
+export function findEditableNpc(state, key) {
+  return editableNpcs(state).find((entry) => entry.key === key) || null;
+}
+
+export function partnerIdentityEligible(state, identity) {
+  const p = state.player;
+  if ((identity.minPlayerAge || 0) > p.age) return false;
+  if (identity.ageMode === 'joueur') return true;
+  const npcAge = identity.ageOffset !== undefined && identity.ageOffset !== null ? p.age + identity.ageOffset : identity.age;
+  return p.age >= 18 && Number.isFinite(npcAge) && npcAge >= 18;
+}
+
+function partnerEditSnapshot(identity) {
+  return {
+    name: identity.name,
+    nameEdited: identity.nameEdited,
+    age: identity.age,
+    ageMode: identity.ageMode,
+    ageOffset: identity.ageOffset,
+    ageEdited: identity.ageEdited,
+    description: identity.description,
+    skinTone: identity.skinTone,
+    appearance: identity.appearance ? { ...identity.appearance } : undefined,
+    portrait: identity.portrait ? { ...identity.portrait } : undefined,
+    edited: true,
+  };
+}
+
+function applyPartnerEdit(state, identity) {
+  const edit = state.player.npcs.partnerEdits?.[identity.sourceId || 'partner'];
+  if (edit) Object.assign(identity, edit);
+  return identity;
 }
 
 export function partnerForPlayer(state) {
@@ -223,17 +292,105 @@ export function partnerForPlayer(state) {
   const all = roleEntries('partner');
   const parents = p.npcs.parents?.length ? p.npcs.parents : (p.npcs.identities?.parents ? [p.npcs.identities.parents] : []);
   const taliaRelated = parents.some((parent) => (parent.photoFile || '').startsWith('parent_4'));
+  const current = p.npcs.identities.partner;
+  if (current?.edited && !(taliaRelated && current.sourceId === 'partner_1') && partnerIdentityEligible(state, current)) return current;
   const eligible = all.filter((entry) => {
     const base = entry.file || entry.fiche || '';
-    return (entry.meta?.minPlayerAge || 0) <= p.age && !(taliaRelated && base.startsWith('partner_1'));
+    if ((entry.meta?.minPlayerAge || 0) > p.age || (taliaRelated && base.startsWith('partner_1'))) return false;
+    const candidate = applyPartnerEdit(state, buildIdentity('partner', state.rng.s, null, [entry]));
+    return partnerIdentityEligible(state, candidate);
   });
-  const pool = eligible.length ? eligible : [{ file: null, url: null, meta: { ageMode: 'joueur' } }];
-  const identity = buildIdentity('partner', state.rng.s, null, pool);
+  if (!eligible.length) {
+    const fallback = buildIdentity('partner', state.rng.s, null, [{ file: null, url: null, meta: { ageMode: 'joueur' } }]);
+    p.npcs.identities.partner = fallback;
+    return fallback;
+  }
+  const identity = applyPartnerEdit(state, buildIdentity('partner', state.rng.s, null, eligible));
   p.npcs.identities.partner = identity;
   return identity;
 }
 
+export function updateNpcIdentity(state, key, changes = {}) {
+  const found = findEditableNpc(state, key);
+  if (!found) return { ok: false, error: 'Personnage introuvable.' };
+  const current = found.identity;
+  const candidate = { ...current };
+  if (changes.name !== undefined) {
+    const name = String(changes.name).trim().replace(/\s+/g, ' ');
+    if (!name) return { ok: false, error: 'Le prénom et le nom ne peuvent pas être vides.' };
+    if (name.length > 120) return { ok: false, error: 'Le nom est trop long (120 caractères maximum).' };
+    candidate.name = name;
+    if (name !== current.name) candidate.nameEdited = true;
+  }
+  if (changes.description !== undefined) {
+    const description = String(changes.description).trim();
+    if (description.length > 2000) return { ok: false, error: 'Le background est trop long (2000 caractères maximum).' };
+    candidate.description = description;
+  }
+  if (changes.age !== undefined || changes.ageMode === 'joueur') {
+    if (found.role === 'partner' && changes.ageMode === 'joueur') {
+      candidate.ageMode = 'joueur';
+      candidate.age = null;
+      candidate.ageOffset = null;
+      candidate.ageEdited = true;
+    } else {
+      const value = Number(changes.age);
+      if (!Number.isInteger(value) || value < 0 || value > 120) return { ok: false, error: 'Âge invalide : utilise un nombre entier entre 0 et 120.' };
+      candidate.ageMode = null;
+      candidate.age = value;
+      candidate.ageOffset = value - state.player.age;
+      candidate.ageEdited = true;
+    }
+  }
+  if (changes.skinTone !== undefined) {
+    if (!SKIN_TONES.some((tone) => tone.id === changes.skinTone)) return { ok: false, error: 'Carnation invalide.' };
+    candidate.skinTone = changes.skinTone;
+  }
+  if (changes.appearance) {
+    const appearance = { ...(current.appearance || {}) };
+    for (const field of ['hairStyle', 'hairColor', 'beard', 'outfit', 'accessory']) {
+      if (typeof changes.appearance[field] === 'string') appearance[field] = changes.appearance[field].slice(0, 50);
+    }
+    if (Object.hasOwn(changes.appearance, 'tattoo')) {
+      const tattoo = changes.appearance.tattoo;
+      appearance.tattoo = tattoo ? { motif: String(tattoo.motif || 'aucun').slice(0, 50), zone: String(tattoo.zone || 'bras-droit').slice(0, 50) } : null;
+    }
+    candidate.appearance = appearance;
+  }
+  if (changes.portrait !== undefined) {
+    const portrait = changes.portrait;
+    if (!portrait || portrait.type === 'original') candidate.portrait = null;
+    else if (portrait.type === 'avatar') candidate.portrait = { type: 'avatar', photoDataUrl: null };
+    else if (portrait.type === 'photo') {
+      const dataUrl = String(portrait.photoDataUrl || '');
+      if (!/^data:image\/(jpeg|png);base64,/.test(dataUrl) || dataUrl.length > 400000) return { ok: false, error: 'Photo invalide ou trop lourde.' };
+      candidate.portrait = { type: 'photo', photoDataUrl: dataUrl };
+    } else return { ok: false, error: 'Type de portrait invalide.' };
+  }
+  if (found.role === 'partner') {
+    const npcAge = candidate.ageMode === 'joueur' ? state.player.age : candidate.ageOffset !== undefined && candidate.ageOffset !== null ? state.player.age + candidate.ageOffset : candidate.age;
+    if (candidate.ageMode !== 'joueur' && (!Number.isFinite(npcAge) || npcAge < 18)) return { ok: false, error: 'Un partenaire avec un âge fixe doit avoir au moins 18 ans.' };
+    if (state.player.npcs.partnerName && !partnerIdentityEligible(state, candidate)) return { ok: false, error: 'Cet âge est incompatible avec les règles de la relation actuelle.' };
+  }
+  candidate.edited = true;
+  Object.assign(current, candidate);
+  if (found.role === 'partner') {
+    if (!state.player.npcs.partnerEdits) state.player.npcs.partnerEdits = {};
+    state.player.npcs.partnerEdits[current.sourceId || 'partner'] = partnerEditSnapshot(current);
+  }
+  ensureIdentities(state);
+  const saved = findEditableNpc(state, key)?.identity || current;
+  const parents = state.player.npcs.parents || [];
+  const warning = found.role === 'parents' && state.player.npcs.familyStatus?.type === 'couple' && !parents.some((parent) => hasFamilyName(parent, state.player.lastName))
+    ? 'Attention : aucun parent ne porte plus le nom de famille du joueur.'
+    : '';
+  return { ok: true, identity: saved, warning };
+}
+
 export function ficheName(state, role, base) {
+  const edited = editableNpcs(state).find((entry) => entry.role === role && entry.identity.sourceId === base && entry.identity.nameEdited);
+  if (edited) return edited.identity.name;
+  if (role === 'partner' && state.player.npcs.partnerEdits?.[base]?.nameEdited) return state.player.npcs.partnerEdits[base].name;
   const entries = roleEntries(role).filter((e) => (e.file || e.fiche || '').startsWith(base));
   if (!entries.length) return base;
   const seed = state.familySeed ?? state.rng.s;
@@ -284,7 +441,9 @@ export function familyStatusText(state) {
 
 export function resolveIdentityData(state, id) {
   if (!id) return null;
-  const out = id.ageMode === 'joueur' ? { ...id, age: state.player.age } : { ...id };
+  const out = { ...id };
+  if (id.ageOffset !== undefined && id.ageOffset !== null) out.age = Math.max(0, state.player.age + id.ageOffset);
+  else if (id.ageMode === 'joueur') out.age = state.player.age;
   out.description = resolveTokens(state, out.description);
   return out;
 }

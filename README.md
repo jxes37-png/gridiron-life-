@@ -81,13 +81,14 @@ tests/                Tests unitaires, simulations et outils d'équilibrage (Nod
 - Recrutement à étoiles, offres de bourses, NIL, combine, draft, contrats, Pro Bowl, All-Pro, Super Bowl, Hall of Fame.
 - Matchs play-by-play avec choix clés (attaque, défense, 4e down, dernière possession).
 - Relations avec PNJ qui se souviennent, sponsors, médias, finances, investissements, faillite possible.
+- Édition des PNJ à tout moment via le bouton **PNJ** du bandeau, l’onglet **PNJ** ou les boutons **Modifier** dans **Liens** : prénom, nom, âge évolutif, background, carnation, avatar 2D complet ou photo importée. Les noms modifiés se propagent dans les dialogues et liens familiaux, et les retouches sont conservées dans la sauvegarde.
 - Sauvegarde automatique locale et méta-progression (points legacy = potentiel bonus).
 
 ## Photos de profil (v0.3)
 
 - **Toi** : à la création ou dans l’onglet **Look**, choisis « 📷 Ma photo » : elle est recadrée en carré (256×256) et compressée, puis stockée dans ta sauvegarde. Tu peux revenir à l’avatar dessiné à tout moment, sans perdre les personnalisations.
 - **Pendant la partie**, un **petit rond portrait** t’accompagne : en haut de l’écran (cliquable), dans les dialogues, pendant les matchs et dans l’onglet Relations.
-- **Tes PNJ** ont eux aussi leur portrait dans un cercle. En attendant tes photos, chacun reçoit un **visage vectoriel unique et stable** (déterminé par son nom).
+- **Tes PNJ** ont eux aussi leur portrait dans un cercle. Dans l’écran **PNJ**, tu peux choisir un avatar 2D personnalisable, importer une photo compressée ou revenir au portrait d’origine.
 - **Ta banque de photos** : dépose tes images dans [`assets/portraits/`](assets/portraits/README.md), **un dossier par rôle** (`coach/`, `agent/`, `partner/`, `rival/`, `parents/`, `media/`, `doctor/`, `sponsor/`, `friend/`). Le jeu attribue une photo fixe à chaque PNJ. Après ajout via GitHub, préviens-moi : je régénère le build et je pousse.
 
 ## Versions

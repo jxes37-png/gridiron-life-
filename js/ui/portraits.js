@@ -2,7 +2,7 @@ import { PORTRAIT_FOLDERS } from '../data/portraits.generated.js';
 import { hashString, pick, randInt, chance } from '../core/rng.js';
 import { SKIN_TONES, HAIR_COLORS, BEARDS, OUTFITS, ACCESSORIES, TATTOOS } from '../data/names.js';
 import { healthyWeight } from '../core/physical.js';
-import { resolveIdentity, resolveIdentityData, resolveParents } from '../core/npc.js';
+import { resolveIdentity, resolveIdentityData, resolveParents, editableNpcs } from '../core/npc.js';
 import { drawAvatar } from './avatar.js';
 
 const DATA = typeof PORTRAIT_DATA !== 'undefined' ? PORTRAIT_DATA : {};
@@ -22,6 +22,8 @@ export function npcIdentity(state, role, identityOverride = null) {
 }
 
 export function photoFor(identity) {
+  if (identity?.portrait?.type === 'photo') return identity.portrait.photoDataUrl || null;
+  if (identity?.portrait?.type === 'avatar') return null;
   if (!identity?.photoFile) return null;
   const files = PORTRAIT_FOLDERS[identity.role] || [];
   const idx = files.findIndex((f) => f.split('/').pop() === identity.photoFile);
@@ -48,10 +50,10 @@ export function npcFakePlayer(identity) {
     ? ['long', 'tresses', 'afro', 'locks', 'court', 'buzz']
     : ['court', 'buzz', 'afro', 'tresses', 'locks', 'mohawk', 'chauve'];
   const heightCm = randInt(tmp, female ? 162 : 172, female ? 182 : 200);
-  return {
+  const player = {
     firstName: parts[0] || 'Inconnu',
     lastName: parts.slice(1).join(' ') || 'PNJ',
-    age: id.age || 35,
+    age: id.age ?? 35,
     heightCm,
     weightKg: healthyWeight(heightCm, randInt(tmp, 20, 31)),
     skinTone: id.skinTone || pick(tmp, SKIN_TONES).id,
@@ -69,6 +71,8 @@ export function npcFakePlayer(identity) {
       accessory: pick(tmp, ACCESSORIES).id,
     },
   };
+  if (id.appearance) player.appearance = { ...player.appearance, ...id.appearance };
+  return player;
 }
 
 export function portraitHTML({ player, size = 44, act = null, arg = '', jersey = false }) {
@@ -84,8 +88,8 @@ export function npcPortraitHTML(state, role, size = 44, identityOverride = null)
   const identity = npcIdentity(state, role, identityOverride);
   const photo = photoFor(identity);
   const inner = photo
-    ? `<img src="${photo}" alt="${escAttr(identity.name)}" />`
-    : `<canvas data-portrait="npc" data-role="${escAttr(role)}" data-name="${escAttr(identity.name)}"></canvas>`;
+    ? `<img src="${escAttr(photo)}" alt="${escAttr(identity.name)}" />`
+    : `<canvas data-portrait="npc" data-role="${escAttr(role)}" data-name="${escAttr(identity.name)}" data-source="${escAttr(identity.sourceId || '')}"></canvas>`;
   return `<span class="portrait" style="width:${size}px;height:${size}px">${inner}</span>`;
 }
 
@@ -98,8 +102,8 @@ export function drawPortraitCanvas(canvas, state) {
     drawAvatar(canvas, state.player, { jersey: canvas.dataset.jersey === '1' });
   } else {
     const role = canvas.dataset.role;
-    const collection = role === 'friend' ? state.player.npcs.friends : role === 'parents' ? state.player.npcs.parents : null;
-    const override = collection?.find((identity) => identity.name === canvas.dataset.name) || null;
+    const source = canvas.dataset.source || '';
+    const override = editableNpcs(state).find((entry) => entry.role === role && (source ? entry.identity.sourceId === source : entry.identity.name === canvas.dataset.name))?.identity || null;
     drawAvatar(canvas, npcFakePlayer(npcIdentity(state, role, override)));
   }
 }

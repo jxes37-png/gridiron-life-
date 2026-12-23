@@ -83,7 +83,7 @@ export function checkInvariants(state) {
   } else {
     assert(parents.length === 2, 'foyer avec deux parents incomplet');
     assert(new Set(parents.map((parent) => parent.gender)).size === 2, 'couple parental sans homme et femme');
-    assert(parents.some((parent) => parent.name === p.lastName || parent.name.endsWith(` ${p.lastName}`)), 'aucun parent ne porte le nom de famille du joueur');
+    assert(parents.some((parent) => parent.name === p.lastName || parent.name.endsWith(` ${p.lastName}`)) || parents.every((parent) => parent.nameEdited), 'aucun parent ne porte le nom de famille du joueur sans modification volontaire');
   }
   const friends = p.npcs.friends || [];
   assert(friends.length <= 7, `trop d’amis dans la partie : ${friends.length}`);

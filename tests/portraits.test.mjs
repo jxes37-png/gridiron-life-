@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { scanPortraits } from '../build-standalone.mjs';
-import { photoUrl, npcFakePlayer, portraitHTML, npcPortraitHTML, npcFamilyPortraitHTML, drawPortraitCanvas } from '../js/ui/portraits.js';
+import { photoUrl, photoFor, npcFakePlayer, portraitHTML, npcPortraitHTML, npcFamilyPortraitHTML, drawPortraitCanvas } from '../js/ui/portraits.js';
 import { createInitialState, updateDerived } from '../js/core/state.js';
 
 test('scanPortraits : dossiers par rôle et data URLs', () => {
@@ -86,6 +86,31 @@ test('drawPortraitCanvas dessine un PNJ sans erreur', () => {
   const canvas = { dataset: { portrait: 'npc', name: 'Rick Malone', role: 'coach' }, getContext: () => ctx, width: 0, height: 0 };
   drawPortraitCanvas(canvas, state);
   assert.ok(calls.length > 20);
+});
+
+test('photoFor privilégie la photo importée et permet de revenir à l’avatar ou à l’original', () => {
+  const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 2 });
+  const identity = state.player.npcs.identities.coach;
+  const original = photoFor(identity);
+  const dataUrl = 'data:image/jpeg;base64,custom';
+  assert.equal(photoFor({ ...identity, portrait: { type: 'photo', photoDataUrl: dataUrl } }), dataUrl);
+  assert.equal(photoFor({ ...identity, portrait: { type: 'avatar', photoDataUrl: null } }), null);
+  assert.equal(photoFor({ ...identity, portrait: null }), original);
+  const html = npcPortraitHTML(state, 'coach', 40, { ...identity, portrait: { type: 'photo', photoDataUrl: dataUrl } });
+  assert.ok(html.includes(dataUrl));
+});
+
+test('npcFakePlayer applique l’apparence personnalisée', () => {
+  const fake = npcFakePlayer({
+    name: 'Ada Lovelace', role: 'coach', gender: 'femme', age: 50, skinTone: 'claire',
+    appearance: { hairStyle: 'long', hairColor: 'blond', outfit: 'classique', accessory: 'lunettes', tattoo: null },
+  });
+  assert.equal(fake.appearance.hairStyle, 'long');
+  assert.equal(fake.appearance.hairColor, 'blond');
+  assert.equal(fake.appearance.outfit, 'classique');
+  assert.equal(fake.appearance.accessory, 'lunettes');
+  assert.equal(fake.skinTone, 'claire');
+  assert.equal(npcFakePlayer({ name: 'Baby', role: 'friend', age: 0 }).age, 0);
 });
 
 test('migration : les vieilles sauvegardes récupèrent un portrait avatar', () => {

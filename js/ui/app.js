@@ -14,9 +14,9 @@ import {
 import { positionLabel } from '../data/positions.js';
 import { getTeam } from '../data/teams.js';
 import { drawAvatar, drawField } from './avatar.js';
-import { portraitHTML, drawPortraitCanvas, npcPortraitHTML, npcIdentity, npcFamilyPortraitHTML } from './portraits.js';
+import { portraitHTML, drawPortraitCanvas, npcPortraitHTML, npcIdentity, npcFamilyPortraitHTML, npcFakePlayer } from './portraits.js';
 import { pick, randInt, clamp } from '../core/rng.js';
-import { MAX_FRIENDS_PER_GAME, familyStatusText, resolveParents } from '../core/npc.js';
+import { MAX_FRIENDS_PER_GAME, ROLE_LABEL, familyStatusText, resolveParents, resolveIdentityData, editableNpcs, findEditableNpc, updateNpcIdentity } from '../core/npc.js';
 
 const storage = window.localStorage;
 let state = null;
@@ -24,6 +24,11 @@ let mode = 'title';
 let tab = 'hub';
 let draft = null;
 let meta = loadMeta(storage);
+let editingNpcKey = null;
+let npcError = '';
+let npcWarning = '';
+let npcOverlay = false;
+let npcReturnTab = 'hub';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -104,6 +109,18 @@ function onChange(e) {
       addHistory(state, 'Nouvelle photo de profil.');
       commit();
     });
+  } else if (e.target.id === 'npc-photo-input' && state) {
+    const key = e.target.dataset.key;
+    handlePhotoFile(file, (dataUrl) => {
+      const formResult = applyNpcForm(key);
+      if (!formResult.ok) { npcError = formResult.error; render(); return; }
+      const result = updateNpcIdentity(state, key, { portrait: { type: 'photo', photoDataUrl: dataUrl } });
+      if (!result.ok) { npcError = result.error; render(); return; }
+      npcError = '';
+      npcWarning = result.warning || '';
+      addHistory(state, `Nouveau portrait pour ${result.identity.name}.`);
+      try { commit(); } catch { npcError = 'Stockage plein : réinitialise le portrait d’un autre PNJ puis réessaie.'; render(); }
+    });
   }
 }
 
@@ -128,10 +145,10 @@ function onClick(e) {
   if (act === 'title-new') { mode = 'creation'; draft = defaultDraft(); render(); return; }
   if (act === 'title-continue') {
     const loaded = loadGame(storage);
-    if (loaded) { state = loaded; updateDerived(state); mode = 'game'; render(); }
+    if (loaded) { state = loaded; updateDerived(state); mode = 'game'; npcOverlay = false; render(); }
     return;
   }
-  if (act === 'to-title') { mode = 'title'; state = null; render(); return; }
+  if (act === 'to-title') { mode = 'title'; state = null; npcOverlay = false; render(); return; }
   if (act === 'create-random') { randomizeDraft(); render(); return; }
   if (act === 'create-submit') {
     if (!String(draft.firstName).trim() || !String(draft.lastName).trim()) return;
@@ -142,13 +159,36 @@ function onClick(e) {
     }, meta);
     mode = 'game';
     tab = 'hub';
+    npcOverlay = false;
     beginLife(state);
     commit();
     return;
   }
   if (!state) return;
   switch (act) {
-    case 'tab': tab = arg; render(); break;
+    case 'npc-overlay':
+      npcReturnTab = tab;
+      npcOverlay = true;
+      editingNpcKey = null;
+      tab = 'npcs';
+      npcError = '';
+      npcWarning = '';
+      render();
+      break;
+    case 'npc-overlay-close':
+      npcOverlay = false;
+      editingNpcKey = null;
+      tab = npcReturnTab;
+      npcError = '';
+      npcWarning = '';
+      render();
+      break;
+    case 'tab':
+      npcOverlay = false;
+      if (arg !== 'npc-edit') { editingNpcKey = null; npcError = ''; npcWarning = ''; }
+      tab = arg;
+      render();
+      break;
     case 'action': applyAction(state, arg); commit(); break;
     case 'event-option': resolveEvent(state, Number(arg)); commit(); break;
     case 'result-continue': continueAfterResult(state); commit(); break;
@@ -161,6 +201,50 @@ function onClick(e) {
       state.player.portrait = { type: 'avatar', photoDataUrl: state.player.portrait?.photoDataUrl || null };
       commit();
       break;
+    case 'npc-edit':
+      editingNpcKey = arg;
+      tab = 'npc-edit';
+      npcError = '';
+      npcWarning = '';
+      render();
+      break;
+    case 'npc-list':
+      editingNpcKey = null;
+      tab = 'npcs';
+      npcError = '';
+      npcWarning = '';
+      render();
+      break;
+    case 'npc-save': {
+      const result = applyNpcForm(arg);
+      if (!result.ok) { npcError = result.error; render(); break; }
+      npcError = '';
+      npcWarning = result.warning || '';
+      addHistory(state, `PNJ modifié : ${result.identity.name}.`);
+      editingNpcKey = null;
+      tab = 'npcs';
+      try { commit(); } catch {
+        editingNpcKey = arg;
+        tab = 'npc-edit';
+        npcError = 'Stockage plein : réinitialise le portrait d’un autre PNJ puis réessaie.';
+        render();
+      }
+      break;
+    }
+    case 'npc-portrait': {
+      const separator = arg.lastIndexOf(':');
+      const key = arg.slice(0, separator);
+      const portraitMode = arg.slice(separator + 1);
+      const formResult = applyNpcForm(key);
+      if (!formResult.ok) { npcError = formResult.error; render(); break; }
+      const result = updateNpcIdentity(state, key, { portrait: { type: portraitMode } });
+      if (!result.ok) { npcError = result.error; render(); break; }
+      npcError = '';
+      npcWarning = result.warning || '';
+      addHistory(state, `Portrait modifié pour ${result.identity.name}.`);
+      try { commit(); } catch { npcError = 'Stockage plein : réinitialise le portrait d’un autre PNJ puis réessaie.'; render(); }
+      break;
+    }
     case 'end-story': endStory(state); commit(); break;
     case 'new-life':
       registerMeta();
@@ -322,11 +406,12 @@ function topbarHTML() {
       <div style="text-align:right">
         <strong class="gold-text">${fmt(p.finances.cash)}</strong>
         <div class="small muted">${state.time.week > SEASON_WEEKS ? 'Hors-saison' : 'Saison'}</div>
+        <button class="chip" data-act="${npcOverlay ? 'npc-overlay-close' : 'npc-overlay'}">${npcOverlay ? '← Retour au jeu' : '👥 PNJ'}</button>
       </div>
     </div>`;
 }
 
-const NAV = [['hub', '🏠', 'Vie'], ['career', '📊', 'Carrière'], ['finances', '💰', 'Argent'], ['relations', '❤️', 'Liens'], ['look', '✂️', 'Look']];
+const NAV = [['hub', '🏠', 'Vie'], ['career', '📊', 'Carrière'], ['finances', '💰', 'Argent'], ['relations', '❤️', 'Liens'], ['npcs', '👥', 'PNJ'], ['look', '✂️', 'Look']];
 
 function navbarHTML() {
   return NAV.map(([id, icon, label]) => `<button data-act="tab" data-arg="${id}" class="${tab === id ? 'active' : ''}"><span class="icon">${icon}</span>${label}</button>`).join('');
@@ -337,12 +422,15 @@ function renderGame() {
   $('#topbar').innerHTML = topbarHTML();
   const screen = $('#screen');
   const nav = $('#navbar');
-  if (state.phase === 'end') { screen.innerHTML = legacyHTML(); nav.innerHTML = ''; }
+  if (npcOverlay) {
+    screen.innerHTML = tab === 'npc-edit' ? npcEditHTML() : npcsHTML();
+    nav.innerHTML = '<button class="btn" data-act="npc-overlay-close">← Retour au jeu</button>';
+  } else if (state.phase === 'end') { screen.innerHTML = legacyHTML(); nav.innerHTML = ''; }
   else if (state.phase === 'event') { screen.innerHTML = eventHTML(); nav.innerHTML = ''; }
   else if (state.phase === 'result') { screen.innerHTML = resultHTML(); nav.innerHTML = ''; }
   else if (state.phase === 'match') { screen.innerHTML = matchHTML(); nav.innerHTML = ''; }
   else {
-    screen.innerHTML = { hub: hubHTML, career: careerHTML, finances: financesHTML, relations: relationsHTML, look: lookHTML }[tab]();
+    screen.innerHTML = { hub: hubHTML, career: careerHTML, finances: financesHTML, relations: relationsHTML, npcs: npcsHTML, 'npc-edit': npcEditHTML, look: lookHTML }[tab]();
     nav.innerHTML = navbarHTML();
   }
   postRender();
@@ -490,12 +578,12 @@ function relationsHTML() {
   const parents = resolveParents(state);
   const friends = (p.npcs.friends?.length ? p.npcs.friends : (ids.friend ? [ids.friend] : [])).slice(0, MAX_FRIENDS_PER_GAME);
   const rows = [
-    ...parents.map((parent) => ({ name: `${parent.gender === 'femme' ? 'Mère' : 'Père'} ${parent.name}`, role: 'parents', v: p.relations.parents, identity: parent })),
-    { name: `Coach ${ids.coach?.name || p.npcs.coachName}`, role: 'coach', v: p.relations.coach },
-    { name: `Agent ${ids.agent?.name || p.npcs.agentName}`, role: 'agent', v: p.relations.agent },
-    { name: p.npcs.partnerName ? `❤ ${p.npcs.partnerName}` : 'Vie amoureuse (célibataire)', role: 'partner', v: p.relations.partner },
-    { name: `Rival ${ids.rival?.name || p.npcs.rivalName}`, role: 'rival', v: p.relations.rival },
-    ...friends.map((friend) => ({ name: friend.name, role: 'friend', v: p.relations.friends, identity: friend })),
+    ...parents.map((parent, index) => ({ name: `${parent.gender === 'femme' ? 'Mère' : 'Père'} ${parent.name}`, role: 'parents', key: `parents:${index}`, v: p.relations.parents, identity: parent })),
+    { name: `Coach ${ids.coach?.name || p.npcs.coachName}`, role: 'coach', key: 'coach', v: p.relations.coach },
+    { name: `Agent ${ids.agent?.name || p.npcs.agentName}`, role: 'agent', key: 'agent', v: p.relations.agent },
+    { name: p.npcs.partnerName ? `❤ ${p.npcs.partnerName}` : 'Vie amoureuse (célibataire)', role: 'partner', key: 'partner', v: p.relations.partner },
+    { name: `Rival ${ids.rival?.name || p.npcs.rivalName}`, role: 'rival', key: 'rival', v: p.relations.rival },
+    ...friends.map((friend, index) => ({ name: friend.name, role: 'friend', key: `friend:${index}`, v: p.relations.friends, identity: friend })),
   ];
   return `
     <div class="card">
@@ -503,13 +591,124 @@ function relationsHTML() {
       <p class="small muted">Ils se souviennent de tes choix. Une relation proche de -100 peut fermer des portes.</p>
       <p class="small">${esc(familyStatusText(state))}</p>
       <p class="small muted">Tes ${friends.length} amis sont tirés au sort parmi les profils disponibles, avec un maximum de ${MAX_FRIENDS_PER_GAME} par partie.</p>
-      ${rows.map((r) => `<div class="stat"><div class="row" style="gap:10px">${npcPortraitHTML(state, r.role, 38, r.identity)}<div class="grow"><div class="row spread"><span class="small">${esc(r.name)}</span><span class="small">${Math.round(r.v)}</span></div>${relBar(r.v)}</div></div></div>`).join('')}
+      ${rows.map((r) => `<div class="stat"><div class="row" style="gap:10px">${npcPortraitHTML(state, r.role, 38, r.identity)}<div class="grow"><div class="row spread"><span class="small">${esc(r.name)}</span><span class="small">${Math.round(r.v)}</span></div>${relBar(r.v)}</div>${r.key ? `<button class="btn" data-act="npc-edit" data-arg="${r.key}">Modifier</button>` : ''}</div></div>`).join('')}
     </div>
     <div class="card">
       <h3>Origines</h3>
       <p class="small">${esc(getOrigin(p.origin).label)} · né à ${esc(cityLabel(getCity(p.birthCityId)))}</p>
       <p class="small muted">Taille adulte visée : ${p.targetHeightCm} cm</p>
     </div>`;
+}
+
+function npcRoleLabel(entry) {
+  if (entry.role === 'parents') return `Parent ${Number(entry.key.split(':')[1]) + 1}`;
+  if (entry.role === 'friend') return `Ami ${Number(entry.key.split(':')[1]) + 1}`;
+  return ROLE_LABEL[entry.role] || entry.role;
+}
+
+function npcsHTML() {
+  const npcs = editableNpcs(state);
+  return `
+    <div class="card">
+      <h3>Personnages PNJ</h3>
+      <p class="small muted">Modifie leurs identités, leur âge, leur background et leur apparence. Les changements sont sauvegardés dans cette vie.</p>
+      ${npcWarning ? `<p class="small bad-text">${esc(npcWarning)}</p>` : ''}
+      ${npcs.map((entry) => {
+        const resolved = resolveIdentityData(state, entry.identity);
+        return `<div class="stat"><div class="row" style="gap:10px">
+          ${npcPortraitHTML(state, entry.role, 44, entry.identity)}
+          <div class="grow"><strong class="small">${esc(resolved.name)}</strong><div class="small muted">${esc(npcRoleLabel(entry))} · ${resolved.age ?? '?'} ans${entry.identity.edited ? ' · modifié' : ''}</div></div>
+          <button class="btn" data-act="npc-edit" data-arg="${entry.key}">Modifier</button>
+        </div></div>`;
+      }).join('')}
+    </div>`;
+}
+
+function npcSelectField(id, label, items, current) {
+  return `<label class="label" for="${id}">${esc(label)}</label><select id="${id}">${items.map((item) => `<option value="${item.id}" ${item.id === current ? 'selected' : ''}>${esc(item.label)}</option>`).join('')}</select>`;
+}
+
+function npcEditHTML() {
+  const found = findEditableNpc(state, editingNpcKey);
+  if (!found) return '<div class="card">Personnage introuvable.</div>';
+  const { key, role, identity } = found;
+  const resolved = resolveIdentityData(state, identity);
+  const fake = npcFakePlayer(resolved);
+  const appearance = { ...fake.appearance, ...(identity.appearance || {}) };
+  const parts = resolved.name.trim().split(/\s+/);
+  const firstName = parts.shift() || '';
+  const lastName = parts.join(' ');
+  const portraitMode = identity.portrait?.type || 'original';
+  return `
+    <div class="card">
+      <button class="btn" data-act="npc-list">← Tous les PNJ</button>
+      <h3>Modifier ${esc(resolved.name)}</h3>
+      <div class="center"><div class="avatar-wrap">${npcPortraitHTML(state, role, 96, identity)}</div></div>
+      ${npcError ? `<p class="small bad-text">${esc(npcError)}</p>` : ''}
+      ${npcWarning ? `<p class="small bad-text">${esc(npcWarning)}</p>` : ''}
+      <label class="label" for="npc-first-name">Prénom</label>
+      <input id="npc-first-name" value="${esc(firstName)}" maxlength="60" />
+      <label class="label" for="npc-last-name">Nom</label>
+      <input id="npc-last-name" value="${esc(lastName)}" maxlength="60" />
+      <label class="label" for="npc-age">Âge</label>
+      <input id="npc-age" type="number" min="0" max="120" step="1" value="${resolved.age ?? 0}" />
+      ${role === 'partner' ? `<label class="label"><input id="npc-same-age" type="checkbox" ${identity.ageMode === 'joueur' ? 'checked' : ''} /> Même âge que le joueur</label>` : ''}
+      <p class="small muted">Après l’enregistrement, cet âge évoluera en même temps que celui du joueur.</p>
+      <label class="label" for="npc-background">Background / présentation</label>
+      <textarea id="npc-background" rows="5" maxlength="2000">${esc(resolved.description)}</textarea>
+    </div>
+    <div class="card">
+      <h3>Portrait</h3>
+      <div class="chips">
+        <button class="chip ${portraitMode === 'avatar' ? 'selected' : ''}" data-act="npc-portrait" data-arg="${key}:avatar">🎨 Avatar 2D</button>
+        <button class="chip ${portraitMode === 'original' ? 'selected' : ''}" data-act="npc-portrait" data-arg="${key}:original">↺ Portrait d’origine</button>
+      </div>
+      <label class="label" for="npc-photo-input">Importer une photo</label>
+      <input type="file" id="npc-photo-input" data-key="${key}" accept="image/*" />
+      <p class="small muted">Recadrage carré, compression JPEG et sauvegarde locale automatiques. ${portraitMode === 'photo' ? 'Une photo personnalisée est active.' : ''}</p>
+    </div>
+    <div class="card">
+      <h3>Apparence de l’avatar</h3>
+      ${npcSelectField('npc-skin-tone', 'Carnation', SKIN_TONES, resolved.skinTone)}
+      ${npcSelectField('npc-hair-style', 'Coiffure', HAIR_STYLES, appearance.hairStyle)}
+      ${npcSelectField('npc-hair-color', 'Couleur de cheveux', HAIR_COLORS, appearance.hairColor)}
+      ${npcSelectField('npc-beard', 'Barbe', BEARDS, appearance.beard)}
+      ${npcSelectField('npc-tattoo', 'Tatouage', TATTOOS, appearance.tattoo?.motif || 'aucun')}
+      ${npcSelectField('npc-tattoo-zone', 'Zone du tatouage', TATTOO_ZONES, appearance.tattoo?.zone || 'bras-droit')}
+      ${npcSelectField('npc-outfit', 'Tenue', OUTFITS, appearance.outfit)}
+      ${npcSelectField('npc-accessory', 'Accessoire', ACCESSORIES, appearance.accessory)}
+    </div>
+    <button class="btn primary" data-act="npc-save" data-arg="${key}">Enregistrer les modifications</button>
+    <button class="btn" data-act="npc-list">Annuler</button>`;
+}
+
+function applyNpcForm(key) {
+  const found = findEditableNpc(state, key);
+  if (!found) return { ok: false, error: 'Personnage introuvable.' };
+  const firstName = $('#npc-first-name')?.value.trim() || '';
+  const lastName = $('#npc-last-name')?.value.trim() || '';
+  if (!firstName || !lastName) return { ok: false, error: 'Le prénom et le nom sont obligatoires.' };
+  const ageText = $('#npc-age')?.value.trim() || '';
+  if (!ageText) return { ok: false, error: 'L’âge est obligatoire.' };
+  const resolved = resolveIdentityData(state, found.identity);
+  const description = $('#npc-background')?.value || '';
+  const tattoo = $('#npc-tattoo')?.value || 'aucun';
+  const changes = {
+    name: `${firstName} ${lastName}`,
+    age: Number(ageText),
+    description: description === resolved.description ? found.identity.description : description,
+    skinTone: $('#npc-skin-tone')?.value,
+    appearance: {
+      hairStyle: $('#npc-hair-style')?.value,
+      hairColor: $('#npc-hair-color')?.value,
+      beard: $('#npc-beard')?.value,
+      outfit: $('#npc-outfit')?.value,
+      accessory: $('#npc-accessory')?.value,
+      tattoo: tattoo === 'aucun' ? null : { motif: tattoo, zone: $('#npc-tattoo-zone')?.value || 'bras-droit' },
+    },
+  };
+  if (found.role === 'partner' && $('#npc-same-age')?.checked) changes.ageMode = 'joueur';
+  return updateNpcIdentity(state, key, changes);
 }
 
 function lookSection(key, title, items, current, withColor = false) {
