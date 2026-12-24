@@ -4,15 +4,100 @@ import { age, addHistory, applyEffects, fullName } from './state.js';
 import { NFL_TEAMS, teamFullName } from '../data/teams.js';
 import { COLLEGES } from '../data/colleges.js';
 import { getCity } from '../data/cities.js';
-import { playerPositionIds } from '../data/positions.js';
+import { playerPositionIds, getPositionTrack, positionLabel } from '../data/positions.js';
 
 const OFF_SKILL = ['QB', 'RB', 'WR', 'TE'];
+const OFF_POSITIONS = ['QB', 'RB', 'WR', 'TE', 'OL'];
 const DEF_POSITIONS = ['DL', 'LB', 'CB', 'S'];
 
 function hasPosition(player, ...ids) {
   const current = playerPositionIds(player);
   return ids.some((id) => current.includes(id));
 }
+
+const OFFENSE_CHOICES = {
+  QB: [
+    { id: 'short', label: 'Passe courte', hint: 'QI Foot · lecture rapide de la défense' },
+    { id: 'deep', label: 'Passe profonde', hint: 'Sang-froid · gros gain ou interception' },
+    { id: 'playaction', label: 'Play-action', hint: 'Sang-froid · déséquilibrer la défense' },
+  ],
+  RB: [
+    { id: 'run', label: 'Course intérieure', hint: 'Force et vitesse · gains après contact' },
+    { id: 'short', label: 'Option de check-down', hint: 'Agilité · solution de passe sûre' },
+    { id: 'deep', label: 'Route profonde', hint: 'Vitesse · gros gain ou interception' },
+  ],
+  WR: [
+    { id: 'short', label: 'Route courte', hint: 'Agilité · réception sûre' },
+    { id: 'deep', label: 'Route profonde', hint: 'Vitesse · gros gain ou interception' },
+    { id: 'run', label: 'End-around', hint: 'Vitesse · course après la réception' },
+  ],
+  TE: [
+    { id: 'run', label: 'Blocage et course', hint: 'Force · ouvrir la brèche' },
+    { id: 'short', label: 'Route courte', hint: 'Agilité · option de passe' },
+    { id: 'playaction', label: 'Play-action', hint: 'Force · fixer les défenseurs' },
+  ],
+  OL: [
+    { id: 'run', label: 'Ouvrir la brèche', hint: 'Force · protéger la course' },
+    { id: 'short', label: 'Protection de passe', hint: 'Endurance · protéger le quarterback' },
+  ],
+};
+
+const DEFENSE_CHOICES = {
+  DL: [
+    { id: 'blitz', label: 'Pass rush', hint: 'Force · sack ou pression sur le QB' },
+    { id: 'runstop', label: 'Stopper la course', hint: 'Endurance · plaquages dans la brèche' },
+  ],
+  LB: [
+    { id: 'blitz', label: 'Blitz', hint: 'Force · sack ou gros gain adverse' },
+    { id: 'coverage', label: 'Zone de couverture', hint: 'QI Foot · défendre la passe' },
+    { id: 'runstop', label: 'Stopper la course', hint: 'Endurance · plaquages' },
+  ],
+  CB: [
+    { id: 'coverage', label: 'Couverture serrée', hint: 'Agilité · interception possible' },
+    { id: 'blitz', label: 'Blitz de corner', hint: 'Vitesse · surprendre le quarterback' },
+  ],
+  S: [
+    { id: 'coverage', label: 'Lecture de la passe', hint: 'QI Foot · interception possible' },
+    { id: 'runstop', label: 'Dernier rempart', hint: 'Vitesse · plaquage derrière la ligne' },
+    { id: 'blitz', label: 'Blitz de safety', hint: 'Sang-froid · pression surprise' },
+  ],
+};
+
+export function playerMatchUnits(player) {
+  const ids = playerPositionIds(player);
+  const units = new Set();
+  if (ids.some((id) => OFF_POSITIONS.includes(id))) units.add('offense');
+  if (ids.some((id) => DEF_POSITIONS.includes(id))) units.add('defense');
+  if (ids.includes('K')) units.add('special');
+  if (!units.size) {
+    const side = getPositionTrack(player.positionTrack)?.side;
+    if (side === 'twoWay') { units.add('offense'); units.add('defense'); }
+    else if (side) units.add(side);
+  }
+  return units;
+}
+
+function positionIdsForUnit(player, unit) {
+  const allowed = unit === 'offense' ? OFF_POSITIONS : DEF_POSITIONS;
+  const current = playerPositionIds(player).filter((id) => allowed.includes(id));
+  if (current.length) return current;
+  return (getPositionTrack(player.positionTrack)?.options || []).filter((id) => allowed.includes(id));
+}
+
+function optionsForUnit(player, unit) {
+  const map = unit === 'offense' ? OFFENSE_CHOICES : DEFENSE_CHOICES;
+  const seen = new Set();
+  const options = [];
+  for (const position of positionIdsForUnit(player, unit)) {
+    for (const option of map[position] || []) {
+      if (seen.has(option.id)) continue;
+      seen.add(option.id);
+      options.push(option);
+    }
+  }
+  return options;
+}
+
 const KEY_MOMENTS = [3, 6, 9];
 const TOTAL_MOMENTS = 12;
 
@@ -139,46 +224,74 @@ function simulateMoment(state) {
   if (chance(state, 0.7)) m.possession = offense === 'us' ? 'them' : 'us';
 }
 
-function buildChoice(state) {
+export function buildChoice(state) {
   const m = state.match;
   const p = state.player;
   const diff = m.scoreUs - m.scoreThem;
+  const units = playerMatchUnits(p);
+  const unit = m.possession === 'us' ? 'offense' : 'defense';
+  const role = positionLabel(p) || 'ton poste';
   if (m.moment >= m.totalMoments - 1 && Math.abs(diff) <= 8) {
+    if (m.possession === 'us' && units.has('special')) {
+      return {
+        type: 'final', title: 'Field goal décisif', text: `Score serré (${m.scoreUs}-${m.scoreThem}). Le coach compte sur ton pied.`,
+        options: [
+          { id: 'fg', label: 'Tenter le field goal', hint: 'Sang-froid · 3 points' },
+          { id: 'coach', label: 'Suivre le plan du coach', hint: 'Laisser l’attaque gérer la possession' },
+        ],
+      };
+    }
+    if (!units.has(unit)) return null;
+    if (unit === 'defense') {
+      return {
+        type: 'final', title: 'Dernière défense décisive', text: `Score serré (${m.scoreUs}-${m.scoreThem}). Ton ajustement de ${role} change le match.`,
+        options: [
+          { id: 'press', label: 'Pressing agressif', hint: 'Force · turnover possible, gros gain adverse aussi' },
+          { id: 'prevent', label: 'Défense de prévention', hint: 'Discipline · limiter les gros gains' },
+        ],
+      };
+    }
     const options = [
       { id: 'hurry', label: 'No-huddle : accélérer', hint: 'Plus de yards, plus de risque de turnover' },
       { id: 'safe', label: 'Jeu prudent', hint: 'Gérer le match sans risque inutile' },
     ];
-    if (diff > 0) options.push({ id: 'kneel', label: 'Genou au sol', hint: 'Geler l’horloge et préserver la victoire' });
-    return { type: 'final', title: 'Dernière possession décisive', text: `Score serré (${m.scoreUs}-${m.scoreThem}). Ton appel change le match.`, options };
+    if (diff > 0 && hasPosition(p, 'QB')) options.push({ id: 'kneel', label: 'Genou au sol', hint: 'Geler l’horloge et préserver la victoire' });
+    return { type: 'final', title: 'Dernière possession décisive', text: `Score serré (${m.scoreUs}-${m.scoreThem}). Ton appel de ${role} change le match.`, options };
   }
-  if (m.possession === 'us') {
-    if (m.moment === 6 && chance(state, 0.4)) {
+  if (m.possession === 'us' && m.moment === 6 && (units.has('offense') || units.has('special')) && chance(state, 0.4)) {
+    if (units.has('special')) {
       return {
-        type: 'fourth', title: '4e down !', text: 'Le coach te regard dans les yeux : que fait-on ?',
+        type: 'fourth', title: '4e down · équipes spéciales', text: 'Le coach te regarde : ton pied peut changer le match.',
         options: [
-          { id: 'go', label: 'Tenter le 4e down', hint: 'QI Foot et sang-froid' },
-          { id: 'fg', label: 'Tenter le field goal', hint: '3 points presque assurés' },
-          { id: 'punt', label: 'Punter', hint: 'Rendre la balle proprement' },
+          { id: 'fg', label: 'Tenter le field goal', hint: 'Sang-froid · 3 points presque assurés' },
+          { id: 'coach', label: 'Suivre le plan du coach', hint: 'Laisser le staff choisir' },
         ],
       };
     }
+    const goLabel = hasPosition(p, 'OL') ? 'Gagner la bataille des lignes' : hasPosition(p, 'QB') ? 'Tenter le 4e down' : 'Être l’option du 4e down';
     return {
-      type: 'offense', title: 'À toi de jouer (attaque)', text: 'Choisis l’appel de jeu : tes stats décident de la réussite.',
+      type: 'fourth', title: '4e down !', text: `Le coach attend ta réponse de ${role} : que fait-on ?`,
       options: [
-        { id: 'run', label: 'Course intérieure', hint: 'Force · fiable' },
-        { id: 'short', label: 'Passe courte', hint: 'QI Foot · sûre' },
-        { id: 'deep', label: 'Passe profonde', hint: 'Vitesse · gros gain ou interception' },
-        { id: 'playaction', label: 'Play-action', hint: 'Sang-froid · déséQUILIBRE la défense' },
+        { id: 'go', label: goLabel, hint: 'QI Foot et sang-froid' },
+        { id: 'coach', label: 'Suivre le plan du coach', hint: 'Laisser le staff choisir' },
       ],
     };
   }
+  if (m.possession === 'us') {
+    if (!units.has('offense')) return null;
+    const options = optionsForUnit(p, 'offense');
+    if (!options.length) return null;
+    return {
+      type: 'offense', title: `À toi de jouer (attaque) · ${role}`, text: 'Choisis ton action : tes stats décident de la réussite.',
+      options,
+    };
+  }
+  if (!units.has('defense')) return null;
+  const options = optionsForUnit(p, 'defense');
+  if (!options.length) return null;
   return {
-    type: 'defense', title: 'À toi de jouer (défense)', text: 'L’adversaire prépare son action. Ton ajustement :',
-    options: [
-      { id: 'blitz', label: 'Blitz', hint: 'Force · sack ou gros gain adverse' },
-      { id: 'coverage', label: 'Couverture serrée', hint: 'Agilité · interception possible' },
-      { id: 'runstop', label: 'Stopper la course', hint: 'Endurance · plaquages' },
-    ],
+    type: 'defense', title: `À toi de jouer (défense) · ${role}`, text: 'L’adversaire prépare son action. Ton ajustement :',
+    options,
   };
 }
 
@@ -189,8 +302,8 @@ function simulateUntilChoice(state) {
     const isKey = KEY_MOMENTS.includes(m.moment + 1) || (m.moment + 1 >= m.totalMoments - 1 && Math.abs(m.scoreUs - m.scoreThem) <= 8);
     if (isKey && m.moment + 1 <= m.totalMoments && m.lastChoiceMoment !== m.moment + 1) {
       m.lastChoiceMoment = m.moment + 1;
-      m.awaitChoice = buildChoice(state);
-      return;
+      const choice = buildChoice(state);
+      if (choice) { m.awaitChoice = choice; return; }
     }
     if (m.moment >= m.totalMoments) { finishMatch(state); return; }
     simulateMoment(state);
@@ -200,21 +313,40 @@ function simulateUntilChoice(state) {
 
 export const getMatchChoice = (state) => (state.match && !state.match.done ? state.match.awaitChoice : null);
 
-function successProbability(state, skill, offense) {
+function successProbability(state, skill) {
   const m = state.match;
   const p = state.player;
-  const edge = offense ? (m.teamRating - m.oppRating) : (m.oppRating - m.teamRating);
+  const edge = m.teamRating - m.oppRating;
   return clamp(
     0.5 + (effectiveStat(p, skill) - 50) * 0.007 + edge * 0.004 + (p.stats.footballIQ - 50) * 0.002,
     0.15, 0.9
   );
 }
 
+function matchChoiceSkill(player, optionId, offense) {
+  if (offense) {
+    if (optionId === 'run') return hasPosition(player, 'WR') && !hasPosition(player, 'RB', 'QB', 'TE') ? 'speed' : 'strength';
+    if (optionId === 'short') {
+      if (hasPosition(player, 'OL') && !hasPosition(player, ...OFF_SKILL)) return 'endurance';
+      return hasPosition(player, 'QB') ? 'footballIQ' : 'agility';
+    }
+    if (optionId === 'deep') return hasPosition(player, 'QB') ? 'composure' : 'speed';
+    return 'composure';
+  }
+  if (optionId === 'blitz') {
+    if (hasPosition(player, 'CB')) return 'speed';
+    if (hasPosition(player, 'S')) return 'composure';
+    return 'strength';
+  }
+  if (optionId === 'coverage') return hasPosition(player, 'CB') ? 'agility' : 'footballIQ';
+  return 'endurance';
+}
+
 export function resolveMatchChoice(state, optionId) {
   const m = state.match;
   const p = state.player;
   const choice = m.awaitChoice;
-  if (!choice) return;
+  if (!choice || !choice.options.some((option) => option.id === optionId)) return;
   m.awaitChoice = null;
   const name = fullName(p);
 
@@ -225,13 +357,44 @@ export function resolveMatchChoice(state, optionId) {
       finishMatch(state);
       return;
     }
-    if (optionId === 'hurry') { m.edgeMod += 8; m.turnoverMod += 0.05; log(m, '⚡ No-huddle : le tempo s accélère !'); }
-    else { m.edgeMod += 2; log(m, '🧱 Jeu prudent, on garde le contrôle.'); }
+    if (optionId === 'fg') {
+      if (chance(state, clamp(0.75 + p.stats.composure * 0.002, 0.5, 0.95))) {
+        m.scoreUs += 3;
+        if (hasPosition(p, 'K')) m.stats.fg += 1;
+        log(m, `🥅 Field goal décisif réussi ! [${m.scoreUs}-${m.scoreThem}]`);
+      } else log(m, '❌ Field goal décisif manqué !');
+      m.possession = 'them';
+      simulateUntilChoice(state);
+      return;
+    }
+    if (optionId === 'press') {
+      m.edgeMod += 6;
+      m.turnoverMod += 0.04;
+      log(m, '🛡️ Pressing agressif : la défense attaque la ligne de scrimmage !');
+    } else if (optionId === 'prevent') {
+      m.edgeMod += 3;
+      m.turnoverMod = Math.max(-0.04, m.turnoverMod - 0.03);
+      log(m, '🧱 Défense de prévention : on protège les zones profondes.');
+    } else if (optionId === 'hurry') {
+      m.edgeMod += 8;
+      m.turnoverMod += 0.05;
+      log(m, '⚡ No-huddle : le tempo s accélère !');
+    } else if (optionId === 'coach') {
+      log(m, '📋 Tu suis le plan du staff pour cette possession.');
+    } else {
+      m.edgeMod += 2;
+      log(m, '🧱 Jeu prudent, on garde le contrôle.');
+    }
     simulateUntilChoice(state);
     return;
   }
 
   if (choice.type === 'fourth') {
+    if (optionId === 'coach') {
+      log(m, '📋 Tu laisses le staff choisir sur ce 4e down.');
+      simulateUntilChoice(state);
+      return;
+    }
     if (optionId === 'punt') {
       log(m, '🦵 Punt : on rend la balle.');
       m.possession = 'them';
@@ -243,7 +406,7 @@ export function resolveMatchChoice(state, optionId) {
       } else log(m, '❌ Field goal manqué !');
       m.possession = 'them';
     } else {
-      const prob = successProbability(state, 'footballIQ', true);
+      const prob = successProbability(state, 'footballIQ');
       if (chance(state, prob)) {
         const yards = randInt(state, 4, 14);
         log(m, `✅ 4e down converti ! ${yards} yards gagnés.`);
@@ -258,29 +421,27 @@ export function resolveMatchChoice(state, optionId) {
   }
 
   const offense = choice.type === 'offense';
-  const skillMap = offense
-    ? { run: 'strength', short: 'footballIQ', deep: hasPosition(p, 'QB') ? 'composure' : 'speed', playaction: 'composure' }
-    : { blitz: 'strength', coverage: 'agility', runstop: 'endurance' };
-  const skill = skillMap[optionId] || 'footballIQ';
-  const prob = successProbability(state, skill, offense);
+  const skill = matchChoiceSkill(p, optionId, offense);
+  const prob = successProbability(state, skill);
   const success = chance(state, prob);
-  const share = playerShare(state);
+  const offensiveLine = offense && hasPosition(p, 'OL') && !hasPosition(p, ...OFF_SKILL);
 
   if (offense) {
     if (optionId === 'run') {
       if (success) {
         const yards = randInt(state, 8, 26);
-        log(m, `✅ Course réussie : ${yards} yards${hasPosition(p, ...OFF_SKILL) ? ` pour ${name}` : ''}.`);
+        if (offensiveLine) log(m, `✅ Blocage offensif réussi : la course gagne ${yards} yards.`);
+        else log(m, `✅ Course réussie : ${yards} yards${hasPosition(p, ...OFF_SKILL) ? ` pour ${name}` : ''}.`);
         if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
         if (chance(state, 0.22)) { m.scoreUs += 7; if (hasPosition(p, ...OFF_SKILL)) { m.stats.tds += 1; } log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
-      } else log(m, '❌ Course stoppée pour un petit gain.');
+      } else log(m, offensiveLine ? '❌ Blocage dominé, course stoppée pour un petit gain.' : '❌ Course stoppée pour un petit gain.');
     } else if (optionId === 'short') {
       if (success) {
         const yards = randInt(state, 6, 19);
-        log(m, `✅ Passe courte complétée, ${yards} yards.`);
+        log(m, offensiveLine ? `✅ Protection solide : passe courte complétée de ${yards} yards.` : `✅ Passe courte complétée, ${yards} yards.`);
         if (hasPosition(p, ...OFF_SKILL)) m.stats.yards += yards;
         if (chance(state, 0.12)) { m.scoreUs += 7; if (hasPosition(p, ...OFF_SKILL)) m.stats.tds += 1; log(m, `🎯 TOUCHDOWN ! [${m.scoreUs}-${m.scoreThem}]`); m.possession = 'them'; }
-      } else log(m, '❌ Passe incomplète.');
+      } else log(m, offensiveLine ? '❌ Protection percée, passe précipitée.' : '❌ Passe incomplète.');
     } else if (optionId === 'deep') {
       if (success) {
         const yards = randInt(state, 25, 55);
@@ -306,7 +467,7 @@ export function resolveMatchChoice(state, optionId) {
     if (optionId === 'blitz') {
       if (success) {
         log(m, `💥 Blitz payant : sack dans le backfield${hasPosition(p, ...DEF_POSITIONS) ? ` de ${name}` : ''} !`);
-        if ((hasPosition(p, 'DL', 'LB'))) m.stats.sacks += 1;
+        if (hasPosition(p, ...DEF_POSITIONS)) m.stats.sacks += 1;
         if (chance(state, 0.15)) { log(m, '   → Fumble récupéré !'); m.possession = 'us'; }
       } else {
         const yards = randInt(state, 15, 35);
@@ -316,8 +477,8 @@ export function resolveMatchChoice(state, optionId) {
     } else if (optionId === 'coverage') {
       if (success) {
         if (chance(state, 0.3)) {
-          log(m, `🙌 Interception${(hasPosition(p, 'CB', 'S')) ? ` de ${name}` : ''} !`);
-          if (hasPosition(p, 'CB', 'S')) m.stats.ints += 1;
+          log(m, `🙌 Interception${(hasPosition(p, 'LB', 'CB', 'S')) ? ` de ${name}` : ''} !`);
+          if (hasPosition(p, 'LB', 'CB', 'S')) m.stats.ints += 1;
           m.possession = 'us';
         } else log(m, '✅ Couverture parfaite, passe incomplète.');
       } else log(m, '❌ Réception adverse sur ta couverture.');

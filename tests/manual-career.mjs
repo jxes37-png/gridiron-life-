@@ -60,10 +60,16 @@ function chooseEventOption(view) {
 
 function chooseMatchOption(choice) {
   const p = state.player;
-  if (choice.type === 'fourth') return 'fg';
-  if (choice.type === 'final') return state.match.scoreUs > state.match.scoreThem ? 'kneel' : 'hurry';
-  if (choice.type === 'offense') return effectiveStat(p, 'strength') > effectiveStat(p, 'footballIQ') ? 'run' : 'short';
-  return 'coverage';
+  const ids = choice.options.map((option) => option.id);
+  const valid = (...preferred) => preferred.find((id) => ids.includes(id)) || ids[0];
+  if (choice.type === 'fourth') return valid(p.position === 'K' ? 'fg' : 'go', 'coach');
+  if (choice.type === 'final') {
+    if (ids.includes('press') || ids.includes('prevent')) return valid(state.match.scoreUs < state.match.scoreThem ? 'press' : 'prevent');
+    if (ids.includes('fg')) return valid('fg', 'coach');
+    return valid(state.match.scoreUs > state.match.scoreThem ? 'kneel' : 'hurry', 'safe', 'coach');
+  }
+  if (choice.type === 'offense') return valid(effectiveStat(p, 'strength') > effectiveStat(p, 'footballIQ') ? 'run' : 'short');
+  return valid('coverage', 'runstop', 'blitz');
 }
 
 engine.beginLife(state);

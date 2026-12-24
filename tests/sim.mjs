@@ -1,6 +1,6 @@
 import { createInitialState } from '../js/core/state.js';
 import * as engine from '../js/core/engine.js';
-import { simulateMatchAuto } from '../js/core/match.js';
+import { simulateMatchAuto, playerMatchUnits } from '../js/core/match.js';
 import { randInt, pick } from '../js/core/rng.js';
 import { overall, bmi } from '../js/core/physical.js';
 import { CITIES } from '../js/data/cities.js';
@@ -74,7 +74,28 @@ export function checkInvariants(state) {
     assert(p.positionOptions?.length > 1, 'double rôle confirmé sans deux postes');
     assert(getPositionTrack(p.positionTrack)?.specialization === 'nflOptional', 'double rôle confirmé sur une filière non autorisée');
   } else if (p.flags.positionSpecialized) assert(!p.positionOptions?.length, 'poste définitif avec options hybrides restantes');
+  if (state.match?.awaitChoice) {
+    const choice = state.match.awaitChoice;
+    const units = playerMatchUnits(p);
+    const ids = choice.options.map((option) => option.id);
+    if (choice.type === 'offense') assert(units.has('offense') && state.match.possession === 'us', `défi offensif incompatible avec ${p.position}`);
+    if (choice.type === 'defense') assert(units.has('defense') && state.match.possession === 'them', `défi défensif incompatible avec ${p.position}`);
+    if (choice.type === 'fourth') {
+      if (ids.includes('fg')) assert(units.has('special') && state.match.possession === 'us', 'field goal proposé à un non-botteur');
+      else assert(units.has('offense') && state.match.possession === 'us', '4e down incompatible avec le poste');
+    }
+    if (choice.type === 'final') {
+      if (ids.includes('press') || ids.includes('prevent')) assert(units.has('defense') && state.match.possession === 'them', 'dernière défense incompatible avec le poste');
+      else if (ids.includes('fg')) assert(units.has('special') && state.match.possession === 'us', 'field goal final incompatible avec le poste');
+      else assert(units.has('offense') && state.match.possession === 'us', 'dernière attaque incompatible avec le poste');
+    }
+  }
   const parents = p.npcs.parents || [];
+  for (const parent of parents) {
+    assert(!parent.photoFile, 'ancienne image PNJ intégrée encore active');
+    if (!parent.ageEdited) assert(parent.ageOffset >= 28 && parent.ageOffset <= 45, `écart d’âge parental incohérent : ${parent.ageOffset}`);
+    if (!parent.skinToneEdited) assert(parent.skinTone === p.skinTone, 'carnation parentale non harmonisée');
+  }
   assert(parents.length >= 1 && parents.length <= 2, `nombre de parents invalide : ${parents.length}`);
   if (p.npcs.familyStatus?.type === 'monoparental') {
     assert(parents.length === 1, 'foyer monoparental avec plusieurs parents actifs');

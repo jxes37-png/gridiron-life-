@@ -79,19 +79,22 @@ tests/                Tests unitaires, simulations et outils d'équilibrage (Nod
 - Étapes : enfance → junior → collège → lycée → université → NFL → retraite → reconversion → héritage.
 - Choix de poste dès le junior : 20 filières explicites en attaque, défense, double rôle attaque/défense et équipes spéciales. Les filières hybrides utilisent plusieurs postes pendant les matchs, avec spécialisation à l’université ou en NFL selon la filière. WR/CB et WR/safety peuvent confirmer un double rôle en NFL.
 - Recrutement à étoiles, offres de bourses, NIL, combine, draft, contrats, Pro Bowl, All-Pro, Super Bowl, Hall of Fame.
-- Matchs play-by-play avec choix clés (attaque, défense, 4e down, dernière possession).
+- Matchs play-by-play avec défis adaptés au poste et à la possession : options propres à chaque rôle, doubles rôles suivant la situation, ajustements défensifs et field goals réservés au kicker.
 - Relations avec PNJ qui se souviennent, sponsors, médias, finances, investissements, faillite possible.
-- Édition des PNJ à tout moment via le bouton **PNJ** du bandeau, l’onglet **PNJ** ou les boutons **Modifier** dans **Liens** : prénom, nom, âge évolutif, background, carnation, avatar 2D complet ou photo importée. Les noms modifiés se propagent dans les dialogues et liens familiaux, et les retouches sont conservées dans la sauvegarde.
+- Édition des PNJ à tout moment via le bouton **PNJ** du bandeau, l’onglet **PNJ** ou les boutons **Modifier** dans **Liens** : prénom, nom, lieu de naissance, âge évolutif, background, carnation, avatar 2D complet ou photo personnelle importée. Les noms modifiés se propagent dans les dialogues et liens familiaux, et les retouches sont conservées dans la sauvegarde.
 - Sauvegarde automatique locale et méta-progression (points legacy = potentiel bonus).
 
-## Photos de profil (v0.3)
+## Photos de profil et avatars
 
 - **Toi** : à la création ou dans l’onglet **Look**, choisis « 📷 Ma photo » : elle est recadrée en carré (256×256) et compressée, puis stockée dans ta sauvegarde. Tu peux revenir à l’avatar dessiné à tout moment, sans perdre les personnalisations.
 - **Pendant la partie**, un **petit rond portrait** t’accompagne : en haut de l’écran (cliquable), dans les dialogues, pendant les matchs et dans l’onglet Relations.
-- **Tes PNJ** ont eux aussi leur portrait dans un cercle. Dans l’écran **PNJ**, tu peux choisir un avatar 2D personnalisable, importer une photo compressée ou revenir au portrait d’origine.
-- **Ta banque de photos** : dépose tes images dans [`assets/portraits/`](assets/portraits/README.md), **un dossier par rôle** (`coach/`, `agent/`, `partner/`, `rival/`, `parents/`, `media/`, `doctor/`, `sponsor/`, `friend/`). Le jeu attribue une photo fixe à chaque PNJ. Après ajout via GitHub, préviens-moi : je régénère le build et je pousse.
+- **Tes PNJ** ont par défaut un **avatar vectoriel aléatoire mais stable**, sans image intégrée au jeu. Le modèle distingue visuellement les femmes et les hommes par la silhouette, le visage, les sourcils, les cils, les lèvres, les coiffures et les barbes.
+- **Les parents** sont harmonisés avec le joueur : carnation, couleur de cheveux et lieu de naissance communs par défaut, avec un écart d’âge plausible de 28 à 45 ans qui évolue chaque année. Tes modifications manuelles restent prioritaires.
+- **Photo personnelle facultative** : dans l’éditeur de chaque PNJ, tu peux importer ta propre image. Elle est compressée et enregistrée uniquement dans ta sauvegarde locale ; tu peux revenir à l’avatar 2D à tout moment.
 
 ## Versions
+
+- **Version courante** : suppression des 44 images PNJ intégrées, avatars vectoriels genrés et parents harmonisés, édition du lieu de naissance, et défis de match filtrés par poste et par situation. Le fichier autonome ne contient plus aucune photo PNJ.
 
 - **v0.4.0** (tag Git `v0.4.0`) : **fiches d’identité attachées aux photos** (`genre`, `age`, `ethnie`, `carnation`, `description` dans un `.json` à côté de l’image). Les PNJ **héritent de l’identité de leur photo** (âge, genre, origine, prénom adapté, portrait vectoriel de secours assorti) et ont une **carte de première rencontre** avec grand portrait et description. Nouvelles origines et prénoms féminins, dont l’origine **antillaise/caribéenne**.
 - **v0.3.0** (tag Git `v0.3.0`) : photo de profil au choix pour le joueur, portraits circulaires dans toute l’UI, portraits vectoriels uniques par PNJ et banque de photos PNJ par dossiers de rôles (intégrées au fichier autonome via `npm run build`).

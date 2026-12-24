@@ -7,19 +7,20 @@ import { FEMALE_FIRST } from '../js/data/names.js';
 import { createInitialState, updateDerived, saveGame, loadGame, SAVE_KEY } from '../js/core/state.js';
 import * as engine from '../js/core/engine.js';
 
+const entriesFor = (role, base) => roleEntries(role).filter((entry) => (entry.file || entry.fiche || '').replace(/\.[^.]+$/, '') === base);
+
 const sofiaEntry = [{
-  file: 'sofia.jpg',
-  url: 'assets/portraits/agent/sofia.jpg',
-  meta: { genre: 'femme', age: 35, ethnie: 'antillaise-americaine', carnation: 'peau ébène foncée', description: 'Agent au caractère bien trempé.' },
+  file: null, url: null, fiche: 'sofia.json', meta: { genre: 'femme', age: 35, ethnie: 'antillaise-americaine', carnation: 'peau ébène foncée', description: 'Agent au caractère bien trempé.' },
 }];
 
-test('identité héritée de la photo : genre, âge, origine, carnation, prénom', () => {
+test('identité héritée de la fiche JSON : genre, âge, origine, carnation, prénom', () => {
   const id = buildIdentity('agent', 123, null, sofiaEntry);
   assert.equal(id.gender, 'femme');
   assert.equal(id.age, 35);
   assert.equal(id.origin, 'antillaise');
   assert.equal(id.skinTone, 'foncee');
-  assert.equal(id.photoFile, 'sofia.jpg');
+  assert.equal(id.photoFile, null);
+  assert.equal(id.sourceId, 'sofia');
   assert.equal(id.description, 'Agent au caractère bien trempé.');
   const firstName = id.name.split(' ')[0];
   assert.ok(FEMALE_FIRST.antillaise.includes(firstName), `prénom ${firstName} non antillais féminin`);
@@ -87,12 +88,12 @@ test('les intros ne se déclenchent pas après la fin de l’histoire', () => {
 });
 
 test('nom imposé, âge aligné sur le joueur et origine afro-asiatique', () => {
-  const entries = [{ file: 'partner_1.jpg', url: 'assets/portraits/partner/partner_1.jpg', meta: { nom: 'Kylee Tsubasa', genre: 'femme', ageMode: 'joueur', ethnie: 'afro-asiatique' } }];
+  const entries = [{ file: null, url: null, fiche: 'partner_1.json', meta: { nom: 'Kylee Tsubasa', genre: 'femme', ageMode: 'joueur', ethnie: 'afro-asiatique' } }];
   const id = buildIdentity('partner', 42, null, entries);
   assert.equal(id.name, 'Kylee Tsubasa');
   assert.equal(id.ageMode, 'joueur');
   assert.equal(id.origin, 'afro-asiatique');
-  assert.equal(id.photoFile, 'partner_1.jpg');
+  assert.equal(id.photoFile, null);
   assert.ok(id.description.includes('même âge que le joueur'));
   const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 1 });
   state.player.npcs.identities.partner = id;
@@ -111,18 +112,18 @@ test('origine afro-asiatique reconnue et description aléatoire déterministe', 
 });
 
 test('Joy Guerrero : nom imposé, origine afro-latine et background fixe', () => {
-  const entries = [{ file: 'partner_2.jpg', url: 'assets/portraits/partner/partner_2.jpg', meta: { nom: 'Joy Guerrero', genre: 'femme', ageMode: 'joueur', ethnie: 'afro-latine, originaire de Porto Rico', background: 'Fille d’un coach.' } }];
+  const entries = [{ file: null, url: null, fiche: 'partner_2.json', meta: { nom: 'Joy Guerrero', genre: 'femme', ageMode: 'joueur', ethnie: 'afro-latine, originaire de Porto Rico', background: 'Fille d’un coach.' } }];
   const id = buildIdentity('partner', 5, null, entries);
   assert.equal(id.name, 'Joy Guerrero');
   assert.equal(id.origin, 'afro-latine');
   assert.equal(id.ageMode, 'joueur');
-  assert.equal(id.photoFile, 'partner_2.jpg');
+  assert.equal(id.photoFile, null);
   assert.ok(id.description.includes('Fille d’un coach'));
   assert.equal(originFromEthnie('afro latina'), 'afro-latine');
 });
 
 test('Lahani Lucksum : origine amérindienne, nom imposé et background fixe', () => {
-  const entries = [{ file: 'partner_3.jpg', url: 'assets/portraits/partner/partner_3.jpg', meta: { nom: 'Lahani Lucksum', genre: 'femme', ageMode: 'joueur', ethnie: 'amérindienne', background: 'Fille d’un coach.' } }];
+  const entries = [{ file: null, url: null, fiche: 'partner_3.json', meta: { nom: 'Lahani Lucksum', genre: 'femme', ageMode: 'joueur', ethnie: 'amérindienne', background: 'Fille d’un coach.' } }];
   const id = buildIdentity('partner', 9, null, entries);
   assert.equal(id.name, 'Lahani Lucksum');
   assert.equal(id.origin, 'amerindienne');
@@ -133,7 +134,7 @@ test('Lahani Lucksum : origine amérindienne, nom imposé et background fixe', (
 });
 
 test('Talia Kibasawa : origine antillaise-asiatique et nièce de l’agent 1', () => {
-  const entries = [{ file: 'partner_1.jpg', url: 'assets/portraits/partner/partner_1.jpg', meta: { nom: 'Talia Kibasawa', genre: 'femme', ageMode: 'joueur', ethnie: 'antillaise-asiatique', background: 'Nièce de l’agent 1.' } }];
+  const entries = [{ file: null, url: null, fiche: 'partner_1.json', meta: { nom: 'Talia Kibasawa', genre: 'femme', ageMode: 'joueur', ethnie: 'antillaise-asiatique', background: 'Nièce de l’agent 1.' } }];
   const id = buildIdentity('partner', 17, null, entries);
   assert.equal(id.name, 'Talia Kibasawa');
   assert.equal(id.origin, 'antillaise-asiatique');
@@ -143,7 +144,7 @@ test('Talia Kibasawa : origine antillaise-asiatique et nièce de l’agent 1', (
 });
 
 test('Verónica Montero : 40 ans, doyenne, origine porto-ricaine et contrainte 18+', () => {
-  const entries = [{ file: 'partner_4.jpg', url: 'assets/portraits/partner/partner_4.jpg', meta: { nom: 'Verónica Montero', genre: 'femme', age: 40, ethnie: 'latina, originaire de Porto Rico', background: 'Doyenne de l’université du joueur (ou directrice).', minPlayerAge: 18 } }];
+  const entries = [{ file: null, url: null, fiche: 'partner_4.json', meta: { nom: 'Verónica Montero', genre: 'femme', age: 40, ethnie: 'latina, originaire de Porto Rico', background: 'Doyenne de l’université du joueur (ou directrice).', minPlayerAge: 18 } }];
   const id = buildIdentity('partner', 3, null, entries);
   assert.equal(id.name, 'Verónica Montero');
   assert.equal(id.age, 40);
@@ -174,18 +175,18 @@ test('partnerForPlayer ne propose jamais de partenaire inadapté à l’âge du 
 });
 
 test('coach et parent 52 ans afro-américain, rigoureux et dévoué', () => {
-  const entries = [{ file: 'coach_1.jpg', url: 'assets/portraits/coach/coach_1.jpg', meta: { genre: 'homme', age: 52, ethnie: 'afro-américain', description: 'Rigoureux, passionné, intègre et dévoué.' } }];
+  const entries = [{ file: null, url: null, fiche: 'coach_1.json', meta: { genre: 'homme', age: 52, ethnie: 'afro-américain', description: 'Rigoureux, passionné, intègre et dévoué.' } }];
   const id = buildIdentity('coach', 21, null, entries);
   assert.equal(id.gender, 'homme');
   assert.equal(id.age, 52);
   assert.equal(id.origin, 'africain-americain');
-  assert.equal(id.photoFile, 'coach_1.jpg');
+  assert.equal(id.photoFile, null);
   assert.ok(id.description.includes('Rigoureux'));
   assert.ok(['foncee', 'brune'].includes(id.skinTone));
 });
 
 test('parent 2 : mère élégante, distinguée et déterminée, background combiné', () => {
-  const entries = [{ file: 'parent_2.jpg', url: 'assets/portraits/parents/parent_2.jpg', meta: { genre: 'femme', age: 48, ethnie: 'afro-américaine', background: 'Mère du joueur.', description: 'Élégante, distinguée et déterminée.' } }];
+  const entries = [{ file: null, url: null, fiche: 'parent_2.json', meta: { genre: 'femme', age: 48, ethnie: 'afro-américaine', background: 'Mère du joueur.', description: 'Élégante, distinguée et déterminée.' } }];
   const id = buildIdentity('parents', 31, null, entries);
   assert.equal(id.gender, 'femme');
   assert.equal(id.age, 48);
@@ -195,7 +196,7 @@ test('parent 2 : mère élégante, distinguée et déterminée, background combi
 });
 
 test('parent 3 : homme d’affaires asiatique de 47 ans, reste aléatoire', () => {
-  const entries = [{ file: 'parent_3.jpg', url: 'assets/portraits/parents/parent_3.jpg', meta: { genre: 'homme', age: 47, ethnie: 'asiatique', background: 'Père du joueur. Homme d’affaires.' } }];
+  const entries = [{ file: null, url: null, fiche: 'parent_3.json', meta: { genre: 'homme', age: 47, ethnie: 'asiatique', background: 'Père du joueur. Homme d’affaires.' } }];
   const id = buildIdentity('parents', 47, null, entries);
   assert.equal(id.gender, 'homme');
   assert.equal(id.age, 47);
@@ -207,8 +208,8 @@ test('parent 3 : homme d’affaires asiatique de 47 ans, reste aléatoire', () =
 
 test('liens familiaux résolus : sœur de l’agent 1 et mère de Talia', () => {
   const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 123 });
-  const agent1 = buildIdentity('agent', state.familySeed, null, roleEntries('agent').filter((e) => e.file === 'agent_1.jpg'));
-  const parentEntries = [{ file: 'parent_4.jpg', url: 'assets/portraits/parents/parent_4.jpg', meta: { genre: 'femme', age: 44, ethnie: 'antillaise-américaine', background: 'Sœur de {agent1}. Mère de {partner1}.', description: 'Élégante et chaleureuse.' } }];
+  const agent1 = buildIdentity('agent', state.familySeed, null, entriesFor('agent', 'agent_1'));
+  const parentEntries = [{ file: null, url: null, fiche: 'parent_4.json', meta: { genre: 'femme', age: 44, ethnie: 'antillaise-américaine', background: 'Sœur de {agent1}. Mère de {partner1}.', description: 'Élégante et chaleureuse.' } }];
   state.player.npcs.identities.parents = buildIdentity('parents', 123, null, parentEntries);
   const resolved = resolveIdentity(state, 'parents');
   assert.ok(resolved.description.includes(agent1.name), resolved.description);
@@ -217,7 +218,7 @@ test('liens familiaux résolus : sœur de l’agent 1 et mère de Talia', () => 
   assert.ok(!resolved.description.includes('{partner1}'));
   assert.equal(resolved.age, 44);
   assert.equal(resolved.origin, 'antillaise');
-  const talia = buildIdentity('partner', 123, null, roleEntries('partner').filter((e) => e.file === 'partner_1.jpg'));
+  const talia = buildIdentity('partner', 123, null, entriesFor('partner', 'partner_1'));
   state.player.npcs.identities.partner = talia;
   assert.ok(resolveIdentity(state, 'partner').description.includes(agent1.name), 'Talia est bien la nièce de l’agent 1 nommé');
   const before = resolveIdentity(state, 'parents').description;
@@ -231,7 +232,7 @@ test('buildIdentities produit des identités stables pour une même graine', () 
   assert.deepEqual(a, b);
 });
 
-test('profils complémentaires : genres respectés et portraits à initiales', () => {
+test('profils complémentaires : genres respectés et fiches sans image', () => {
   for (const role of ['coach', 'rival']) {
     const entries = roleEntries(role);
     assert.ok(entries.length >= 4, `${role} doit avoir au moins quatre profils`);
@@ -243,9 +244,9 @@ test('profils complémentaires : genres respectés et portraits à initiales', (
   for (const role of ['doctor', 'media', 'sponsor', 'friend']) {
     const entries = roleEntries(role);
     assert.ok(entries.length >= (role === 'friend' ? 14 : role === 'doctor' ? 4 : 3), `pas assez de profils ${role}`);
-    assert.ok(entries.every((entry) => entry.meta.nom && entry.file?.endsWith('.png')), `nom fixe et portrait à initiales requis pour ${role}`);
+    assert.ok(entries.every((entry) => entry.meta.nom && entry.fiche?.endsWith('.json') && !entry.file), `nom fixe et fiche JSON sans image requis pour ${role}`);
   }
-  const agents = roleEntries('agent').filter((entry) => ['agent_3.png', 'agent_4.png'].includes(entry.file));
+  const agents = ['agent_3', 'agent_4'].flatMap((base) => entriesFor('agent', base));
   assert.deepEqual(agents.map((entry) => entry.meta.nom).sort(), ['Brad Callahan', 'Marcus Reed']);
 });
 
@@ -256,7 +257,7 @@ test('sept amis uniques, stables pendant la partie et variables selon les graine
     const friends = state.player.npcs.friends;
     assert.equal(friends.length, MAX_FRIENDS_PER_GAME);
     assert.equal(new Set(friends.map((friend) => friend.name)).size, MAX_FRIENDS_PER_GAME);
-    assert.ok(friends.every((friend) => friend.ageMode === 'joueur' && friend.photoFile));
+    assert.ok(friends.every((friend) => friend.ageMode === 'joueur' && friend.sourceId && !friend.photoFile));
     combinations.add(friends.map((friend) => friend.name).sort().join('|'));
     const before = friends.map((friend) => friend.name);
     state.rng.s += 999;
@@ -348,7 +349,7 @@ test('au moins un parent porte le nom de famille du joueur en couple', () => {
 
 test('cohérence familiale : Talia exclue des partenaires si la parent 4 est la mère du joueur', () => {
   const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 2 });
-  const parent4 = buildIdentity('parents', 123, null, roleEntries('parents').filter((entry) => entry.file === 'parent_4.jpg'));
+  const parent4 = buildIdentity('parents', 123, null, entriesFor('parents', 'parent_4'));
   state.player.npcs.parents = [parent4];
   state.player.npcs.identities.parents = parent4;
   state.player.age = 20;
@@ -366,12 +367,14 @@ test('registre PNJ et modification complète avec âge évolutif sauvegardé', (
   assert.equal(new Set(entries.map((entry) => entry.key)).size, entries.length);
   assert.deepEqual(new Set(entries.map((entry) => entry.role)), new Set(NPC_ROLES));
   assert.ok(findEditableNpc(state, 'coach'));
+  const avatarSeed = findEditableNpc(state, 'coach').identity.avatarSeed;
   const result = updateNpcIdentity(state, 'coach', {
     name: 'Ada Lovelace', age: 50, description: 'Nouvelle histoire.', skinTone: 'claire',
     appearance: { hairStyle: 'long', hairColor: 'blond', outfit: 'classique' }, portrait: { type: 'avatar' },
   });
   assert.equal(result.ok, true);
   assert.equal(result.identity.nameEdited, true);
+  assert.equal(result.identity.avatarSeed, avatarSeed);
   assert.equal(result.identity.edited, true);
   assert.equal(result.identity.ageOffset, 34);
   assert.equal(resolveIdentity(state, 'coach').age, 50);
@@ -391,33 +394,38 @@ test('registre PNJ et modification complète avec âge évolutif sauvegardé', (
   assert.equal(loaded.player.npcs.identities.coach.portrait.type, 'avatar');
 });
 
-test('migration des anciennes identités vers les identifiants de fiches', () => {
+test('migration des anciennes identités vers les fiches et avatars sans image intégrée', () => {
   const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 3 });
   for (const entry of editableNpcs(state)) delete entry.identity.sourceId;
+  const coach = findEditableNpc(state, 'coach').identity;
+  coach.photoFile = 'coach_1.jpg';
   updateDerived(state);
+  assert.equal(coach.sourceId, 'coach_1');
   for (const entry of editableNpcs(state)) {
     assert.notEqual(entry.identity.sourceId, undefined);
-    if (entry.identity.photoFile) assert.equal(entry.identity.sourceId, entry.identity.photoFile.replace(/\.[^.]+$/, ''));
+    assert.equal(entry.identity.photoFile, null);
   }
 });
 
 test('validation des modifications PNJ et photo personnalisée', () => {
   const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 7 });
   const dataUrl = 'data:image/jpeg;base64,abc123';
-  const result = updateNpcIdentity(state, 'doctor', { description: 'Background modifié.', portrait: { type: 'photo', photoDataUrl: dataUrl } });
+  const result = updateNpcIdentity(state, 'doctor', { description: 'Background modifié.', birthCityId: 'miami', portrait: { type: 'photo', photoDataUrl: dataUrl } });
   assert.equal(result.ok, true);
   assert.equal(result.identity.description, 'Background modifié.');
+  assert.equal(result.identity.birthCityId, 'miami');
   assert.equal(result.identity.portrait.photoDataUrl, dataUrl);
   assert.ok(updateNpcIdentity(state, 'doctor', { name: '' }).error);
   assert.ok(updateNpcIdentity(state, 'doctor', { age: -1 }).error);
+  assert.ok(updateNpcIdentity(state, 'doctor', { birthCityId: 'ville-inconnue' }).error);
   assert.ok(updateNpcIdentity(state, 'doctor', { portrait: { type: 'photo', photoDataUrl: 'https://example.com/photo.jpg' } }).error);
 });
 
 test('les noms modifiés se propagent dans les liens familiaux', () => {
   const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 123 });
-  const agent1 = buildIdentity('agent', state.familySeed, null, roleEntries('agent').filter((entry) => entry.file === 'agent_1.jpg'));
-  const partner1 = buildIdentity('partner', state.familySeed, null, roleEntries('partner').filter((entry) => entry.file === 'partner_1.jpg'));
-  const parent4 = buildIdentity('parents', state.familySeed, null, roleEntries('parents').filter((entry) => entry.file === 'parent_4.jpg'));
+  const agent1 = buildIdentity('agent', state.familySeed, null, entriesFor('agent', 'agent_1'));
+  const partner1 = buildIdentity('partner', state.familySeed, null, entriesFor('partner', 'partner_1'));
+  const parent4 = buildIdentity('parents', state.familySeed, null, entriesFor('parents', 'parent_4'));
   state.player.npcs.identities.agent = agent1;
   state.player.npcs.identities.partner = partner1;
   state.player.npcs.parents = [parent4];
@@ -445,7 +453,7 @@ test('les retouches partenaire respectent les âges et survive aux tirages', () 
   const state = createInitialState({ firstName: 'A', lastName: 'B', seed: 1, birthYear: 2000 });
   state.time.year = 2016;
   updateDerived(state);
-  const partner = buildIdentity('partner', state.familySeed, null, roleEntries('partner').filter((entry) => entry.file === 'partner_1.jpg'));
+  const partner = buildIdentity('partner', state.familySeed, null, entriesFor('partner', 'partner_1'));
   state.player.npcs.identities.partner = partner;
   state.player.npcs.partnerName = partner.name;
   assert.ok(updateNpcIdentity(state, 'partner', { age: 17 }).error);

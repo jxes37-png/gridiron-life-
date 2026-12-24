@@ -21,6 +21,15 @@ function ellipsePath(ctx, x, y, rx, ry) {
   ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2);
 }
 
+function facePath(ctx, cx, cy, rx, ry, jaw) {
+  ctx.beginPath();
+  ctx.moveTo(cx - rx, cy - 8);
+  ctx.bezierCurveTo(cx - rx, cy - ry * 1.1, cx + rx, cy - ry * 1.1, cx + rx, cy - 8);
+  ctx.bezierCurveTo(cx + rx, cy + ry * 0.42, cx + rx * jaw, cy + ry, cx, cy + ry);
+  ctx.bezierCurveTo(cx - rx * jaw, cy + ry, cx - rx, cy + ry * 0.42, cx - rx, cy - 8);
+  ctx.closePath();
+}
+
 function fillEllipse(ctx, x, y, rx, ry, color) {
   ellipsePath(ctx, x, y, rx, ry);
   ctx.fillStyle = color;
@@ -112,11 +121,11 @@ function drawFrontHair(ctx, style, cx, cy, rx, ry, color) {
   }
 }
 
-function drawBeard(ctx, style, cx, cy, rx, ry, color) {
+function drawBeard(ctx, style, cx, cy, rx, ry, color, jaw) {
   if (style === 'aucune') return;
   if (style === 'boucle' || style === 'complete' || style === 'bouc') {
     ctx.save();
-    ellipsePath(ctx, cx, cy, rx, ry);
+    facePath(ctx, cx, cy, rx, ry, jaw);
     ctx.clip();
     ctx.fillStyle = color;
     if (style === 'boucle') {
@@ -145,6 +154,7 @@ function drawBeard(ctx, style, cx, cy, rx, ry, color) {
 function drawEyes(ctx, player, cx, cy, rx, hair) {
   const eyeY = cy - 4;
   const dx = rx * 0.42;
+  const female = player.gender === 'femme';
   if (player.appearance.accessory === 'lunettes') {
     ctx.fillStyle = 'rgba(12,16,22,0.92)';
     for (const side of [-1, 1]) {
@@ -152,7 +162,7 @@ function drawEyes(ctx, player, cx, cy, rx, hair) {
       ctx.fill();
     }
     ctx.strokeStyle = 'rgba(12,16,22,0.92)';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = female ? 3 : 4;
     ctx.beginPath();
     ctx.moveTo(cx - dx + 12, eyeY);
     ctx.lineTo(cx + dx - 12, eyeY);
@@ -167,29 +177,49 @@ function drawEyes(ctx, player, cx, cy, rx, hair) {
   }
   for (const side of [-1, 1]) {
     const x = cx + side * dx;
-    fillEllipse(ctx, x, eyeY, 10, 6.5, '#ffffff');
+    fillEllipse(ctx, x, eyeY, female ? 9 : 10, female ? 7 : 6.5, '#ffffff');
     fillEllipse(ctx, x, eyeY + 0.5, 4.4, 4.4, '#5b3a1e');
     fillEllipse(ctx, x, eyeY + 0.5, 2.1, 2.1, '#14100c');
     fillEllipse(ctx, x - 1.6, eyeY - 1.6, 1.3, 1.3, 'rgba(255,255,255,0.9)');
     ctx.strokeStyle = hair;
-    ctx.lineWidth = 3.4;
+    ctx.lineWidth = female ? 2.2 : 3.4;
     ctx.beginPath();
     ctx.moveTo(x - 10, eyeY - 13);
-    ctx.quadraticCurveTo(x, eyeY - 18, x + 10, eyeY - 13);
+    ctx.quadraticCurveTo(x, eyeY - (female ? 19 : 18), x + 10, eyeY - 13);
     ctx.stroke();
+    if (female) {
+      ctx.strokeStyle = '#2b1b16';
+      ctx.lineWidth = 1.5;
+      for (const offset of [-6, 0, 6]) {
+        ctx.beginPath();
+        ctx.moveTo(x + offset, eyeY - 5);
+        ctx.lineTo(x + offset + side * 2, eyeY - 9);
+        ctx.stroke();
+      }
+    }
   }
 }
 
 function drawMouth(ctx, player, cx, cy) {
   const happy = (player.morale ?? 60) >= 60;
   const sad = (player.morale ?? 60) < 40;
+  const female = player.gender === 'femme';
   const y = cy + 36;
-  ctx.strokeStyle = '#8a4b3a';
-  ctx.lineWidth = 3;
+  const width = female ? 12 : 13;
+  ctx.strokeStyle = female ? '#a55361' : '#8a4b3a';
+  ctx.lineWidth = female ? 4.2 : 3;
   ctx.beginPath();
-  ctx.moveTo(cx - 13, y);
-  ctx.quadraticCurveTo(cx, y + (happy ? 11 : sad ? -3 : 4), cx + 13, y);
+  ctx.moveTo(cx - width, y);
+  ctx.quadraticCurveTo(cx, y + (happy ? 11 : sad ? -3 : 4), cx + width, y);
   ctx.stroke();
+  if (female) {
+    ctx.strokeStyle = 'rgba(255,190,190,0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 7, y + 3);
+    ctx.quadraticCurveTo(cx, y + 7, cx + 7, y + 3);
+    ctx.stroke();
+  }
   if (happy) {
     ctx.strokeStyle = 'rgba(255,255,255,0.65)';
     ctx.lineWidth = 1.6;
@@ -463,13 +493,15 @@ export function drawAvatar(canvas, player, opts = {}) {
   ctx.lineJoin = 'round';
 
   const p = player;
+  const female = p.gender === 'femme';
+  const jaw = female ? 0.58 : p.gender === 'homme' ? 0.86 : 0.78;
   const skin = SKIN_TONES.find((s) => s.id === p.skinTone)?.color || '#d9a066';
   const build = clamp((bmi(p) - 17) / 15, 0, 1.4);
   const cx = W / 2;
   const cy = 104;
   const rx = 50 + build * 9;
   const ry = 60 + build * 5;
-  const shoulder = 62 + build * 20;
+  const shoulder = 62 + build * 20 + (female ? -5 : p.gender === 'homme' ? 4 : 0);
   const hair = hairColorFor(p);
   const jersey = opts.jersey && p.team;
   const outfit = OUTFITS.find((o) => o.id === p.appearance.outfit);
@@ -485,9 +517,10 @@ export function drawAvatar(canvas, player, opts = {}) {
   drawBackHair(ctx, p.appearance.hairStyle, cx, cy, rx, ry, hair);
   drawTorso(ctx, p, cx, shoulder, main, second, jersey, p.appearance.outfit);
 
+  const neck = female ? 25 : 30;
   ctx.fillStyle = skin;
-  ctx.fillRect(cx - 15, cy + ry - 16, 30, 62);
-  fillEllipse(ctx, cx, 202, 30, 17, skin);
+  ctx.fillRect(cx - neck / 2, cy + ry - 16, neck, 62);
+  fillEllipse(ctx, cx, 202, neck / 2, 17, skin);
   fillEllipse(ctx, cx, cy + ry - 8, 21, 8, 'rgba(0,0,0,0.16)');
 
   for (const side of [-1, 1]) {
@@ -495,7 +528,7 @@ export function drawAvatar(canvas, player, opts = {}) {
     fillEllipse(ctx, cx + side * (rx - 1), cy + 10, 4, 7, shade(skin, -18));
   }
 
-  ellipsePath(ctx, cx, cy, rx, ry);
+  facePath(ctx, cx, cy, rx, ry, jaw);
   ctx.fillStyle = skinFill(ctx, cx, cy, rx + ry, skin);
   ctx.fill();
   if (build > 0.45) {
@@ -503,7 +536,7 @@ export function drawAvatar(canvas, player, opts = {}) {
     fillEllipse(ctx, cx + rx * 0.55, cy + 22, 13, 9, shade(skin, 10));
   }
 
-  drawBeard(ctx, p.appearance.beard, cx, cy, rx, ry, hair);
+  drawBeard(ctx, p.appearance.beard, cx, cy, rx, ry, hair, jaw);
   drawEyes(ctx, p, cx, cy, rx, hair);
 
   ctx.strokeStyle = shade(skin, -38);

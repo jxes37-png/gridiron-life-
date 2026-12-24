@@ -120,6 +120,7 @@ export function createInitialState(creation, meta = null) {
     match: null,
     offseasonQueue: [],
   };
+  ensureIdentities(state);
   addHistory(state, `Naissance à ${cityLabel(city)}. Taille adulte visée : ${targetHeight} cm.`);
   addHistory(state, familyStatusText(state));
   return state;
@@ -133,8 +134,8 @@ export function updateDerived(state) {
   if (p.position && p.flags.positionSpecialized === undefined) p.flags.positionSpecialized = !p.positionOptions.length;
   if (p.position && p.flags.twoWayConfirmed === undefined) p.flags.twoWayConfirmed = false;
   if (state.familySeed === undefined) state.familySeed = hashString(`${p.firstName}:${p.lastName}:${p.birthYear}`);
-  ensureIdentities(state);
   p.age = age(state);
+  ensureIdentities(state);
   if (p.age < 25) p.heightCm = heightForAge(p.targetHeightCm, p.age);
 }
 

@@ -54,6 +54,22 @@ test('avatar : tous les styles se dessinent sans erreur', () => {
   }
 });
 
+test('avatar : visage et silhouette distincts selon le genre', () => {
+  const male = samplePlayer();
+  male.gender = 'homme';
+  male.appearance = { ...male.appearance, beard: 'aucune', accessory: 'aucun' };
+  const female = { ...male, gender: 'femme', appearance: { ...male.appearance } };
+  const maleCanvas = fakeCanvas();
+  const femaleCanvas = fakeCanvas();
+  drawAvatar(maleCanvas, male);
+  drawAvatar(femaleCanvas, female);
+  assert.notDeepEqual(maleCanvas.ctx.calls, femaleCanvas.ctx.calls);
+  const lines = (canvas) => canvas.ctx.calls.filter((call) => call[0] === 'lineTo').length;
+  assert.ok(lines(femaleCanvas) > lines(maleCanvas), 'les cils féminins ajoutent des traits visibles');
+  assert.ok(maleCanvas.ctx.calls.some((call) => call[0] === 'bezierCurveTo'));
+  assert.ok(femaleCanvas.ctx.calls.some((call) => call[0] === 'bezierCurveTo'));
+});
+
 test('avatar : tatouages, blessure et vieillesse', () => {
   const p = samplePlayer();
   for (const motif of ['etoile', 'couronne', 'serpent', 'loup', 'couronne-epines', 'nom-ville', 'croix', 'jauge']) {

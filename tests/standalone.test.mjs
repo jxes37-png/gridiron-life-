@@ -35,7 +35,10 @@ function makeDom() {
 }
 
 test('fichier autonome : une carrière complète jouable sans serveur', () => {
-  const { html, js } = buildStandalone();
+  const { html, js, photoCount, dataSize } = buildStandalone();
+  assert.equal(photoCount, 0);
+  assert.equal(dataSize, 0);
+  assert.ok(!html.includes('assets/portraits/coach/coach_1.jpg'));
   assert.ok(html.includes('<style>'));
   assert.ok(html.includes('id="app"'));
   assert.ok(!html.includes('type="module"'));

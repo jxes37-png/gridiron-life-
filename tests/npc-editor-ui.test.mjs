@@ -55,7 +55,7 @@ test('éditeur PNJ autonome : identité, âge, background, apparence et portrait
     click('npc-edit', 'coach');
     assert.ok(elements.get('#screen').innerHTML.includes('npc-photo-input'));
     const values = {
-      '#npc-first-name': 'Ada', '#npc-last-name': 'Lovelace', '#npc-age': '50', '#npc-background': 'Nouvelle histoire.',
+      '#npc-first-name': 'Ada', '#npc-last-name': 'Lovelace', '#npc-birth-city': 'miami', '#npc-age': '50', '#npc-background': 'Nouvelle histoire.',
       '#npc-skin-tone': 'claire', '#npc-hair-style': 'long', '#npc-hair-color': 'blond', '#npc-beard': 'aucune',
       '#npc-tattoo': 'aucun', '#npc-tattoo-zone': 'bras-droit', '#npc-outfit': 'classique', '#npc-accessory': 'lunettes',
     };
@@ -65,13 +65,12 @@ test('éditeur PNJ autonome : identité, âge, background, apparence et portrait
     assert.equal(state.player.npcs.identities.coach.name, 'Ada Lovelace');
     assert.equal(state.player.npcs.identities.coach.ageOffset, 50 - state.player.age);
     assert.equal(state.player.npcs.identities.coach.description, 'Nouvelle histoire.');
+    assert.equal(state.player.npcs.identities.coach.birthCityId, 'miami');
     assert.equal(state.player.npcs.identities.coach.appearance.hairStyle, 'long');
     assert.ok(elements.get('#screen').innerHTML.includes('Ada Lovelace'));
     click('npc-edit', 'coach');
     click('npc-portrait', 'coach:avatar');
     assert.equal(save().player.npcs.identities.coach.portrait.type, 'avatar');
-    click('npc-portrait', 'coach:original');
-    assert.equal(save().player.npcs.identities.coach.portrait, null);
     globalThis.FileReader = class { readAsDataURL() { this.result = 'data:image/jpeg;base64,source'; this.onload(); } };
     globalThis.Image = class { set src(value) { this.width = 640; this.height = 480; this.onload(); } };
     handlers.change({ target: { id: 'npc-photo-input', dataset: { key: 'coach' }, files: [{}] } });

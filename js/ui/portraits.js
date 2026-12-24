@@ -1,11 +1,8 @@
-import { PORTRAIT_FOLDERS } from '../data/portraits.generated.js';
 import { hashString, pick, randInt, chance } from '../core/rng.js';
 import { SKIN_TONES, HAIR_COLORS, BEARDS, OUTFITS, ACCESSORIES, TATTOOS } from '../data/names.js';
 import { healthyWeight } from '../core/physical.js';
 import { resolveIdentity, resolveIdentityData, resolveParents, editableNpcs } from '../core/npc.js';
 import { drawAvatar } from './avatar.js';
-
-const DATA = typeof PORTRAIT_DATA !== 'undefined' ? PORTRAIT_DATA : {};
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -22,28 +19,12 @@ export function npcIdentity(state, role, identityOverride = null) {
 }
 
 export function photoFor(identity) {
-  if (identity?.portrait?.type === 'photo') return identity.portrait.photoDataUrl || null;
-  if (identity?.portrait?.type === 'avatar') return null;
-  if (!identity?.photoFile) return null;
-  const files = PORTRAIT_FOLDERS[identity.role] || [];
-  const idx = files.findIndex((f) => f.split('/').pop() === identity.photoFile);
-  if (idx < 0) return null;
-  const data = DATA[identity.role] || [];
-  return data[idx] || files[idx];
-}
-
-export function photoUrl(role, name) {
-  if (!role || role === 'narrator' || role === 'self') return null;
-  const data = DATA[role] || [];
-  const urls = PORTRAIT_FOLDERS[role] || [];
-  const list = data.length ? data : urls;
-  if (!list.length) return null;
-  return list[hashString(`${role}:${name}`) % list.length];
+  return identity?.portrait?.type === 'photo' ? identity.portrait.photoDataUrl || null : null;
 }
 
 export function npcFakePlayer(identity) {
   const id = typeof identity === 'string' ? { name: identity, role: 'friend' } : identity;
-  const tmp = { rng: { s: hashString(`${id.role}:${id.name}`) } };
+  const tmp = { rng: { s: id.avatarSeed ?? hashString(`${id.role}:${id.name}`) } };
   const parts = String(id.name || 'Inconnu PNJ').trim().split(/\s+/);
   const female = id.gender === 'femme';
   const hairPool = female
@@ -53,12 +34,13 @@ export function npcFakePlayer(identity) {
   const player = {
     firstName: parts[0] || 'Inconnu',
     lastName: parts.slice(1).join(' ') || 'PNJ',
+    gender: female ? 'femme' : 'homme',
     age: id.age ?? 35,
     heightCm,
     weightKg: healthyWeight(heightCm, randInt(tmp, 20, 31)),
     skinTone: id.skinTone || pick(tmp, SKIN_TONES).id,
     morale: 65,
-    birthCityId: 'houston',
+    birthCityId: id.birthCityId || 'houston',
     position: null,
     team: null,
     injury: null,

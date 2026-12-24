@@ -638,7 +638,7 @@ function npcEditHTML() {
   const parts = resolved.name.trim().split(/\s+/);
   const firstName = parts.shift() || '';
   const lastName = parts.join(' ');
-  const portraitMode = identity.portrait?.type || 'original';
+  const portraitMode = identity.portrait?.type || 'avatar';
   return `
     <div class="card">
       <button class="btn" data-act="npc-list">← Tous les PNJ</button>
@@ -650,6 +650,8 @@ function npcEditHTML() {
       <input id="npc-first-name" value="${esc(firstName)}" maxlength="60" />
       <label class="label" for="npc-last-name">Nom</label>
       <input id="npc-last-name" value="${esc(lastName)}" maxlength="60" />
+      <label class="label" for="npc-birth-city">Lieu de naissance</label>
+      <select id="npc-birth-city">${CITIES.map((city) => `<option value="${city.id}" ${city.id === (resolved.birthCityId || 'houston') ? 'selected' : ''}>${esc(cityLabel(city))}</option>`).join('')}</select>
       <label class="label" for="npc-age">Âge</label>
       <input id="npc-age" type="number" min="0" max="120" step="1" value="${resolved.age ?? 0}" />
       ${role === 'partner' ? `<label class="label"><input id="npc-same-age" type="checkbox" ${identity.ageMode === 'joueur' ? 'checked' : ''} /> Même âge que le joueur</label>` : ''}
@@ -661,7 +663,6 @@ function npcEditHTML() {
       <h3>Portrait</h3>
       <div class="chips">
         <button class="chip ${portraitMode === 'avatar' ? 'selected' : ''}" data-act="npc-portrait" data-arg="${key}:avatar">🎨 Avatar 2D</button>
-        <button class="chip ${portraitMode === 'original' ? 'selected' : ''}" data-act="npc-portrait" data-arg="${key}:original">↺ Portrait d’origine</button>
       </div>
       <label class="label" for="npc-photo-input">Importer une photo</label>
       <input type="file" id="npc-photo-input" data-key="${key}" accept="image/*" />
@@ -698,6 +699,7 @@ function applyNpcForm(key) {
     age: Number(ageText),
     description: description === resolved.description ? found.identity.description : description,
     skinTone: $('#npc-skin-tone')?.value,
+    birthCityId: $('#npc-birth-city')?.value,
     appearance: {
       hairStyle: $('#npc-hair-style')?.value,
       hairColor: $('#npc-hair-color')?.value,
