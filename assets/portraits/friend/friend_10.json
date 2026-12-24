@@ -1,0 +1,9 @@
+{
+  "nom": "Noah Williams",
+  "genre": "homme",
+  "ageMode": "joueur",
+  "ethnie": "caucasien américain",
+  "description": "Stable et attentionné, tu peux compter sur lui dans les bons comme dans les mauvais moments.",
+  "background": "Coéquipier devenu ami proche.",
+  "traits": ["stable", "attentionné", "fiable"]
+}

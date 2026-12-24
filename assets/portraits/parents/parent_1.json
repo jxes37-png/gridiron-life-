@@ -1,0 +1,9 @@
+{
+  "genre": "homme",
+  "age": 52,
+  "ethnie": "afro-américain",
+  "background": "Père du joueur.",
+  "description": "Rigoureux, passionné, intègre et dévoué. Un père présent qui a transmis sa passion du football.",
+  "traits": ["rigoureux", "passionné", "intègre", "dévoué"],
+  "style": "sweat à capuche et jogging gris foncé, baskets blanches"
+}

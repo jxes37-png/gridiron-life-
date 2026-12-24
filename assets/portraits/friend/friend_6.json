@@ -1,0 +1,9 @@
+{
+  "nom": "Gabriel Costa",
+  "genre": "homme",
+  "ageMode": "joueur",
+  "ethnie": "latino-américain",
+  "description": "Extraverti et généreux, il connaît du monde et aime rassembler tout le monde.",
+  "background": "Ami rencontré dans une équipe junior.",
+  "traits": ["extraverti", "généreux", "fédérateur"]
+}

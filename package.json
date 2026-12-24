@@ -1,11 +1,12 @@
 {
   "name": "gridiron-life",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "private": true,
   "description": "RPG de vie 2D mobile : une carrière de joueur de football américain, de la naissance à l'héritage.",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/",
-    "sim": "node tests/sim.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "sim": "node tests/sim.mjs",
+    "build": "node build-standalone.mjs"
   }
 }

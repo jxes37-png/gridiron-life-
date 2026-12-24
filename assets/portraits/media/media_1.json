@@ -1,0 +1,10 @@
+{
+  "nom": "Rachel Kim",
+  "genre": "femme",
+  "age": 34,
+  "ethnie": "asiatique-américaine",
+  "description": "Journaliste sportive incisive mais équitable, elle cherche toujours les faits avant de publier.",
+  "background": "Couvre la NFL et les universités.",
+  "traits": ["incisive", "équitable", "curieuse"],
+  "style": "tailleur sombre, micro et carnet"
+}

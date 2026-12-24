@@ -1,0 +1,9 @@
+{
+  "nom": "Chidi Eze",
+  "genre": "homme",
+  "ageMode": "joueur",
+  "ethnie": "africain",
+  "description": "Curieux et ouvert, il s’intéresse à tes projets et te fait découvrir les siens.",
+  "background": "Ami rencontré dans une association sportive.",
+  "traits": ["curieux", "ouvert", "cultivé"]
+}

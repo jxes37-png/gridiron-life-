@@ -1,0 +1,10 @@
+{
+  "nom": "Brian Mitchell",
+  "genre": "homme",
+  "age": 48,
+  "ethnie": "caucasien américain",
+  "description": "Représentant d’une grande marque d’équipement, il recherche des sportifs fiables et populaires.",
+  "background": "Négociateur de contrats nationaux.",
+  "traits": ["professionnel", "stratège", "exigeant"],
+  "style": "costume bleu, chemise blanche et dossier de contrat"
+}

@@ -1,0 +1,9 @@
+{
+  "nom": "Mateo Cruz",
+  "genre": "homme",
+  "ageMode": "joueur",
+  "ethnie": "latino-américain",
+  "description": "Loyal et festif, il transforme les petites occasions en bons souvenirs.",
+  "background": "Ami de vestiaire et compagnon de sorties.",
+  "traits": ["loyal", "festif", "chaleureux"]
+}

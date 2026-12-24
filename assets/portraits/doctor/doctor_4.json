@@ -1,0 +1,10 @@
+{
+  "nom": "Daniel Okafor",
+  "genre": "homme",
+  "age": 45,
+  "ethnie": "afro-américain",
+  "description": "Kinésithérapeute calme et minutieux, il connaît les gestes qui rassurent les joueurs blessés.",
+  "background": "Kinésithérapeute du staff.",
+  "traits": ["calme", "minutieux", "rassurant"],
+  "style": "polo médical vert et serviette autour du cou"
+}

@@ -1,0 +1,9 @@
+{
+  "nom": "Ethan Miller",
+  "genre": "homme",
+  "ageMode": "joueur",
+  "ethnie": "caucasien américain",
+  "description": "Calme et drôle, il sait détendre l’atmosphère après une mauvaise semaine.",
+  "background": "Coéquipier et ami de confiance.",
+  "traits": ["calme", "drôle", "fidèle"]
+}

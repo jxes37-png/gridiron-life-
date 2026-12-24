@@ -1,0 +1,10 @@
+{
+  "nom": "Mateo Ruiz",
+  "genre": "homme",
+  "ageMode": "joueur",
+  "ethnie": "hispanique, latino-américain",
+  "description": "Rapide et imprévisible, il adore prendre l’avantage psychologique avant les matchs.",
+  "background": "Adversaire direct sur le terrain.",
+  "traits": ["rapide", "imprévisible", "audacieux"],
+  "style": "maillot noir et bandeau rouge"
+}

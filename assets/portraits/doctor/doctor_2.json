@@ -1,0 +1,10 @@
+{
+  "nom": "Aisha Grant",
+  "genre": "femme",
+  "age": 38,
+  "ethnie": "afro-américaine",
+  "description": "Kinésithérapeute exigeante et bienveillante, elle accompagne chaque retour de blessure étape par étape.",
+  "background": "Kinésithérapeute du staff.",
+  "traits": ["exigeante", "bienveillante", "patiente"],
+  "style": "tenue de kinésithérapie bleu clair"
+}

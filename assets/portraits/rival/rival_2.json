@@ -1,0 +1,10 @@
+{
+  "nom": "Cole Bennett",
+  "genre": "homme",
+  "ageMode": "joueur",
+  "ethnie": "caucasien américain",
+  "description": "Travailleur méthodique et têtu, il ne laisse rien au hasard pour gagner sa place.",
+  "background": "Rival pour les titularisations et les bourses.",
+  "traits": ["méthodique", "têtu", "travailleur"],
+  "style": "tee-shirt blanc et casque d’entraînement"
+}

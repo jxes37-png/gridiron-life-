@@ -1,0 +1,10 @@
+{
+  "nom": "Kofi Mensah",
+  "genre": "homme",
+  "ageMode": "joueur",
+  "ethnie": "africain",
+  "description": "Ambitieux et discret, il observe tes progrès et attend le bon moment pour te dépasser.",
+  "background": "Rival rencontré dans les camps de détection.",
+  "traits": ["ambitieux", "discret", "observateur"],
+  "style": "survêtement bleu électrique"
+}

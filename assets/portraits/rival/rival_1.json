@@ -1,0 +1,10 @@
+{
+  "nom": "Deon Carter",
+  "genre": "homme",
+  "ageMode": "joueur",
+  "ethnie": "afro-américain",
+  "description": "Compétiteur orgueilleux et bavard, il transforme chaque duel en défi personnel.",
+  "background": "Rival direct depuis le collège.",
+  "traits": ["compétiteur", "orgueilleux", "bavard"],
+  "style": "survêtement rouge et noir"
+}

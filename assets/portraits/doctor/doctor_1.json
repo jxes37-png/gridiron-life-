@@ -1,0 +1,10 @@
+{
+  "nom": "Elena Brooks",
+  "genre": "femme",
+  "age": 42,
+  "ethnie": "caucasienne américaine",
+  "description": "Médecin du sport attentive et rassurante, elle explique chaque décision avec pédagogie.",
+  "background": "Médecin du staff.",
+  "traits": ["attentive", "rassurante", "pédagogue"],
+  "style": "blouse blanche et tenue de sport"
+}
